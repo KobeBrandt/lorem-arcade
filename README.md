@@ -1,6 +1,6 @@
 # Lorem Arcade
 
-Six small puzzle and arcade games in one Android app, in one dark glass
+Seven small puzzle and arcade games in one Android app, in one dark glass
 style. Stars from every game add up and unlock color themes for all of them.
 
 <p>
@@ -59,6 +59,16 @@ column and every region, and no two kings may touch, not even diagonally.
 Tap a cell to place a king, tap it again to take it off. Cells a king rules
 out are crossed out on their own. A king that clashes turns red, and both a
 clash and taking a king off cost a star.
+
+### Douse
+Your water runs up the track on its own; drag to steer it. Rows of gates
+split the track, and the water runs through the one it is in: gates add,
+subtract, multiply or divide it, and the best pick often depends on how
+much water you have right now. Fires block the track and burn up water
+until one of them is gone. Douse the burning fort at the end; more water
+left gives more stars. Later levels add rows where every gate hurts, x3 and
+/3 gates and rows of three gates. Or play **Endless**: wave after wave of
+gates and fires, and your score is the number of waves you clear.
 
 ## Features
 
