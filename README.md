@@ -11,6 +11,7 @@ style. Stars from every game add up and unlock color themes for all of them.
   <img src="docs/screenshots/gate_drop.png" width="200" alt="Gate Drop">
   <img src="docs/screenshots/shikaku.png" width="200" alt="Shikaku">
   <img src="docs/screenshots/kings.png" width="200" alt="Kings">
+  <img src="docs/screenshots/douse.png" width="200" alt="Douse">
 </p>
 
 ## Games
