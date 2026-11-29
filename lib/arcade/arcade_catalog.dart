@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../games/bead_belt/bead_belt_game.dart';
 import '../games/cog_clash/cog_clash_game.dart';
+import '../games/douse/douse_game.dart';
 import '../games/gate_drop/gate_drop_game.dart';
 import '../games/kings/kings_game.dart';
 import '../games/moo_munch/moo_munch_game.dart';
@@ -44,6 +45,13 @@ enum ArcadeGame {
     'Crown one king in every row, column and color. Kings may never touch.',
     Icons.workspace_premium_outlined,
     KingsGame.new,
+  ),
+  douse(
+    'Douse',
+    'Steer your water through the better gates and douse the fires.',
+    Icons.water_drop_outlined,
+    DouseGame.new,
+    DouseGame.endless,
   ),
 
   /// Secret game, see [HubGame.mooMunch]. Its levels play here; its

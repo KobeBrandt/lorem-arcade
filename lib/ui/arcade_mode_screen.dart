@@ -56,6 +56,15 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           'Wave after wave on new shafts, each horde tougher. '
           '${Progress.endlessPointsPerStar} waves give 1 star.',
     ),
+    ArcadeGame.douse => (
+      intro:
+          'Drag to steer your water through gates that add, subtract, '
+          'multiply or divide it. Fires block the way.',
+      levels: 'Douse the burning fort at the end. More water left gives more stars.',
+      endless:
+          'Wave after wave of gates and fires, each a bit tougher. '
+          '${Progress.endlessPointsPerStar} waves give 1 star.',
+    ),
     _ => (
       intro:
           'Swipe or use the arrows to steer. Every carrot makes the '

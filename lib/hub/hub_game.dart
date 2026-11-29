@@ -10,6 +10,7 @@ enum HubGame {
   gateDrop,
   shikaku,
   kings,
+  douse,
 
   /// Secret game: it joins the hub the first time every other game is
   /// hidden, and stays from then on.
@@ -23,6 +24,7 @@ enum HubGame {
     HubGame.gateDrop => ArcadeGame.gateDrop,
     HubGame.shikaku => ArcadeGame.shikaku,
     HubGame.kings => ArcadeGame.kings,
+    HubGame.douse => ArcadeGame.douse,
     HubGame.mooMunch => ArcadeGame.mooMunch,
   };
 

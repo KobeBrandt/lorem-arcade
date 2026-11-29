@@ -22,6 +22,7 @@ const _visible = [
   HubGame.gateDrop,
   HubGame.shikaku,
   HubGame.kings,
+  HubGame.douse,
 ];
 
 void main() {
@@ -71,6 +72,7 @@ void main() {
         HubGame.cogClash,
         HubGame.shikaku,
         HubGame.kings,
+        HubGame.douse,
         HubGame.mooMunch,
       ]);
       // Nothing moves past the edge.
@@ -93,7 +95,7 @@ void main() {
     Progress progress,
     Settings settings,
   ) async {
-    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.physicalSize = const Size(1080, 3600);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -168,6 +170,7 @@ void main() {
       'Bead Belt',
       'Shikaku',
       'Kings',
+      'Douse',
     ]);
   });
 
