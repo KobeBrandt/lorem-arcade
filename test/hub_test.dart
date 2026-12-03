@@ -23,6 +23,19 @@ const _visible = [
   HubGame.shikaku,
   HubGame.kings,
   HubGame.douse,
+  HubGame.loopTurn,
+  HubGame.icePush,
+  HubGame.railLay,
+  HubGame.isleLink,
+  HubGame.arrowOut,
+  HubGame.bankShot,
+  HubGame.diceForge,
+  HubGame.gridGuard,
+  HubGame.powerClimb,
+  HubGame.pinDrop,
+  HubGame.beamBend,
+  HubGame.inkRamp,
+  HubGame.totterTower,
 ];
 
 void main() {
@@ -73,6 +86,19 @@ void main() {
         HubGame.shikaku,
         HubGame.kings,
         HubGame.douse,
+        HubGame.loopTurn,
+        HubGame.icePush,
+        HubGame.railLay,
+        HubGame.isleLink,
+        HubGame.arrowOut,
+        HubGame.bankShot,
+        HubGame.diceForge,
+        HubGame.gridGuard,
+        HubGame.powerClimb,
+        HubGame.pinDrop,
+        HubGame.beamBend,
+        HubGame.inkRamp,
+        HubGame.totterTower,
         HubGame.mooMunch,
       ]);
       // Nothing moves past the edge.
@@ -95,7 +121,7 @@ void main() {
     Progress progress,
     Settings settings,
   ) async {
-    tester.view.physicalSize = const Size(1080, 3600);
+    tester.view.physicalSize = const Size(1080, 16000);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -171,6 +197,19 @@ void main() {
       'Shikaku',
       'Kings',
       'Douse',
+      'Loop Turn',
+      'Ice Push',
+      'Rail Lay',
+      'Isle Link',
+      'Arrow Out',
+      'Bank Shot',
+      'Dice Forge',
+      'Grid Guard',
+      'Power Climb',
+      'Pin Drop',
+      'Beam Bend',
+      'Ink Ramp',
+      'Totter Tower',
     ]);
   });
 

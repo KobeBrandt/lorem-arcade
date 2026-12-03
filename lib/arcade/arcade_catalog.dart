@@ -1,12 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../games/arrow_out/arrow_out_game.dart';
+import '../games/bank_shot/bank_shot_game.dart';
+import '../games/beam_bend/beam_bend_game.dart';
 import '../games/bead_belt/bead_belt_game.dart';
 import '../games/cog_clash/cog_clash_game.dart';
+import '../games/dice_forge/dice_forge_game.dart';
 import '../games/douse/douse_game.dart';
 import '../games/gate_drop/gate_drop_game.dart';
+import '../games/ice_push/ice_push_game.dart';
+import '../games/isle_link/isle_link_game.dart';
+import '../games/grid_guard/grid_guard_game.dart';
+import '../games/ink_ramp/ink_ramp_game.dart';
 import '../games/kings/kings_game.dart';
+import '../games/loop_turn/loop_turn_game.dart';
 import '../games/moo_munch/moo_munch_game.dart';
+import '../games/rail_lay/rail_lay_game.dart';
+import '../games/pin_drop/pin_drop_game.dart';
+import '../games/power_climb/power_climb_game.dart';
 import '../games/shikaku/shikaku_game.dart';
+import '../games/totter_tower/totter_tower_game.dart';
 import 'arcade_level_game.dart';
 
 /// The level games in the hub, next to Color Flow.
@@ -52,6 +65,85 @@ enum ArcadeGame {
     Icons.water_drop_outlined,
     DouseGame.new,
     DouseGame.endless,
+  ),
+  loopTurn(
+    'Loop Turn',
+    'Turn the tiles until every line meets another and no loose end is left.',
+    Icons.all_inclusive_rounded,
+    LoopTurnGame.new,
+  ),
+  icePush(
+    'Ice Push',
+    'Slide across the ice and kick every crate onto a goal ring.',
+    Icons.ac_unit_rounded,
+    IcePushGame.new,
+  ),
+  railLay(
+    'Rail Lay',
+    'Lay the tiles you draw to link each pair of same-colored stations.',
+    Icons.train_outlined,
+    RailLayGame.new,
+  ),
+  isleLink(
+    'Isle Link',
+    'Build bridges so every island gets its number and all islands join up.',
+    Icons.hub_outlined,
+    IsleLinkGame.new,
+  ),
+  arrowOut(
+    'Arrow Out',
+    'Tap arrow blocks to slide them off the board. Bumping costs a heart.',
+    Icons.open_with_rounded,
+    ArrowOutGame.new,
+  ),
+  bankShot(
+    'Bank Shot',
+    'Ricochet the ball off the walls to pop every orb within your shots.',
+    Icons.sports_baseball_outlined,
+    BankShotGame.new,
+  ),
+  diceForge(
+    'Dice Forge',
+    'Feed your dice into the parts of your machine and fire it at the foe.',
+    Icons.casino_outlined,
+    DiceForgeGame.new,
+  ),
+  gridGuard(
+    'Grid Guard',
+    'Play movement cards, dodge the red squares and clear the room.',
+    Icons.shield_outlined,
+    GridGuardGame.new,
+  ),
+  powerClimb(
+    'Power Climb',
+    'Beat weaker foes to grow, and climb the towers in the right order.',
+    Icons.stairs_outlined,
+    PowerClimbGame.new,
+  ),
+  pinDrop(
+    'Pin Drop',
+    'Pull the pins in the right order and drop the gold into the cart.',
+    Icons.vertical_align_bottom_rounded,
+    PinDropGame.new,
+  ),
+  beamBend(
+    'Beam Bend',
+    'Place mirrors, splitters and filters to bend the light onto every target.',
+    Icons.flare_rounded,
+    BeamBendGame.new,
+  ),
+  inkRamp(
+    'Ink Ramp',
+    'Draw ramps with a little ink and roll the balls into the cup.',
+    Icons.gesture_rounded,
+    InkRampGame.new,
+  ),
+  totterTower(
+    'Totter Tower',
+    'Stack wobbly blocks up to the goal line and keep the tower standing.',
+    Icons.view_in_ar_outlined,
+    TotterTowerGame.new,
+    TotterTowerGame.endless,
   ),
 
   /// Secret game, see [HubGame.mooMunch]. Its levels play here; its
