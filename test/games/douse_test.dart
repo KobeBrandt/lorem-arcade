@@ -174,6 +174,17 @@ void main() {
       expect(game.chosen[0], lane);
     });
 
+    test('the water stays on the track at the edges', () {
+      final game = _game(8)..start();
+      for (var t = 0; t < 60 * 20 && game.result.value == null; t++) {
+        game.steerTo(t.isEven ? -50 : trackWidth + 50);
+        game.tick(1 / 60);
+        final half = game.waterWidth / 2;
+        expect(game.squadX - half, greaterThanOrEqualTo(0));
+        expect(game.squadX + half, lessThanOrEqualTo(trackWidth));
+      }
+    });
+
     test('a fight takes soldiers from both sides', () {
       final game = _game(2)..start();
       final index = game.rows.indexWhere((r) => r.kind == RowKind.enemies);

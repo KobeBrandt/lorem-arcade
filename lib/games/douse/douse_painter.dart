@@ -279,8 +279,7 @@ class DousePainter {
     final count = game.squad;
     if (count <= 0) return;
     final s = game.scale;
-    final lanes = game.nextGates?.gates.length ?? 2;
-    final width = (trackWidth / lanes - 8) * s;
+    final width = game.waterWidth * s;
     final height = min(16.0, 5 + 1.1 * sqrt(count)) * s;
     final phase = game.clock * 7;
     final left = center.dx - width / 2;

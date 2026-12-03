@@ -245,7 +245,20 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
     squadX = steerX;
   }
 
-  void _aim(double x) => steerX = x.clamp(4.0, trackWidth - 4);
+  /// Width of the water in track units: one lane of the next gate row
+  /// (two lanes when no gates come next), minus a small gap.
+  double get waterWidth =>
+      trackWidth / (nextGates?.gates.length ?? 2) - waterGap;
+
+  /// Track units between the water and the lane edges.
+  static const double waterGap = 8;
+
+  /// Aims at [x], kept far enough from the edges that the whole water
+  /// stays on the track.
+  void _aim(double x) {
+    final half = waterWidth / 2 + 1;
+    steerX = x.clamp(half, trackWidth - half);
+  }
 
   @override
   void pauseEngine() {
@@ -291,16 +304,28 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   void tick(double dt) {
     final frame = min(dt, 0.05);
     clock += frame;
-    squadX += (steerX - squadX) * min(1.0, frame * glide);
     _updateEffects(frame);
-    if (result.value != null || !started) return;
-    if (fighting) {
-      _fight(frame);
-    } else {
-      _run(frame);
+    if (result.value == null && started) {
+      if (fighting) {
+        _fight(frame);
+      } else {
+        _run(frame);
+      }
+      _updateStatus();
     }
-    _updateStatus();
+    _glide(frame);
   }
+
+  /// Glides the water toward the aim, keeping all of it on the track. It
+  /// runs after the rows: the next row may have more or fewer lanes, so
+  /// the water may have just grown wider.
+  void _glide(double frame) {
+    _aim(steerX);
+    squadX += (steerX - squadX) * min(1.0, frame * glide);
+    final half = waterWidth / 2;
+    squadX = squadX.clamp(half, trackWidth - half);
+  }
+
 
   void _updateEffects(double frame) {
     shake = max(0, shake - frame * 3);
