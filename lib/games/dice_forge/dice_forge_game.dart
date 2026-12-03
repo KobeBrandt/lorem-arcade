@@ -1,0 +1,453 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flame/events.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../../arcade/arcade_level_game.dart';
+import 'forge_levels.dart';
+import 'forge_model.dart';
+import 'forge_painter.dart';
+
+/// A floating number over the foe or over your health bar.
+class ForgePop {
+  ForgePop(this.text, this.color, {required this.onFoe});
+
+  final String text;
+  final Color color;
+  final bool onFoe;
+  double age = 0;
+}
+
+/// Dice Forge: roll five dice and feed them into the parts of your
+/// machine, then fire it at the foe.
+///
+/// Every part has a rule (any die, a pair, a 5 or 6, a run of three...)
+/// and an effect (deal damage, block, heal, double the next part, give a
+/// reroll). The foe shows what it will do this round, so you choose
+/// between hitting hard and blocking. Dice left in the tray are lost.
+/// A tap picks a die and a tap on a part puts it in; dice can also be
+/// dragged. A tap on a placed die sends it back.
+///
+/// [ForgeBattle] holds every rule; this class lays the screen out and
+/// passes the taps on. The level is won when the last foe falls, with
+/// stars from the health left, see [forgeStars]; it is lost when your
+/// health runs out.
+class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
+  DiceForgeGame(super.setup)
+    : battle = ForgeBattle(buildForgeLevel(setup.level)) {
+    _updateStatus();
+  }
+
+  /// Widest layout on tablets, in logical pixels.
+  static const double maxWidth = 480;
+
+  /// Seconds a floating number lives.
+  static const double popLife = 1.1;
+
+  final ForgeBattle battle;
+  final ForgePainter _painter = ForgePainter();
+
+  /// Die picked by a tap, waiting for a part.
+  int? selected;
+
+  /// Die being dragged and where the finger is.
+  int? dragDie;
+  Offset dragAt = Offset.zero;
+  int? _pointer;
+
+  /// What the last firing did, in words.
+  String log = '';
+
+  /// Shake of the foe card and of your health bar, from 1 down to 0.
+  double foeHit = 0;
+  double youHit = 0;
+
+  final List<ForgePop> pops = [];
+  double clock = 0;
+  bool _touched = false;
+
+  // Screen layout, set in onGameResize.
+  Rect foeRect = Rect.zero;
+  Rect logRect = Rect.zero;
+  Rect machineRect = Rect.zero;
+  Rect playerRect = Rect.zero;
+  Rect trayRect = Rect.zero;
+  Rect rerollRect = Rect.zero;
+  Rect fireRect = Rect.zero;
+  double dieSize = 0;
+
+  @override
+  bool get hasProgress => _touched;
+
+  @override
+  Color backgroundColor() => const Color(0x00000000);
+
+  bool get laidOut => dieSize > 0;
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    const pad = 12.0, gap = 10.0;
+    final width = min(size.x, maxWidth) - pad * 2;
+    final left = (size.x - width) / 2;
+    final h = size.y;
+    final foeH = (h * 0.16).clamp(100.0, 140.0);
+    foeRect = Rect.fromLTWH(left, pad, width, foeH);
+    logRect = Rect.fromLTWH(left, foeRect.bottom + 4, width, 24);
+    const buttonH = 58.0;
+    rerollRect = Rect.fromLTWH(
+      left,
+      h - pad - buttonH,
+      width * 0.42 - gap / 2,
+      buttonH,
+    );
+    fireRect = Rect.fromLTRB(
+      rerollRect.right + gap,
+      rerollRect.top,
+      left + width,
+      rerollRect.bottom,
+    );
+    dieSize = min(72.0, (width - gap * 4) / forgeDiceCount);
+    trayRect = Rect.fromLTWH(
+      left,
+      rerollRect.top - gap - dieSize - 16,
+      width,
+      dieSize + 16,
+    );
+    playerRect = Rect.fromLTWH(left, trayRect.top - gap - 46, width, 46);
+    machineRect = Rect.fromLTRB(
+      left,
+      logRect.bottom + 4,
+      left + width,
+      playerRect.top - gap,
+    );
+  }
+
+  /// Rectangle of part [slot] of the machine: two columns, as many rows
+  /// as needed.
+  Rect slotRect(int slot) {
+    const gap = 10.0;
+    final count = battle.machine.length;
+    final rows = max(2, (count + 1) ~/ 2);
+    final h = min(108.0, (machineRect.height - gap * (rows - 1)) / rows);
+    final w = (machineRect.width - gap) / 2;
+    final top =
+        machineRect.top +
+        (machineRect.height - rows * h - (rows - 1) * gap) / 2;
+    return Rect.fromLTWH(
+      machineRect.left + (slot % 2) * (w + gap),
+      top + (slot ~/ 2) * (h + gap),
+      w,
+      h,
+    );
+  }
+
+  /// Size of a die well inside a part.
+  double wellSize(int slot) {
+    final r = slotRect(slot);
+    return min(40.0, min(r.height * 0.42, (r.width - 64) / 3 - 6));
+  }
+
+  /// Rectangle of well [index] of part [slot].
+  Rect wellRect(int slot, int index) {
+    final r = slotRect(slot);
+    final s = wellSize(slot);
+    return Rect.fromLTWH(
+      r.left + 10 + index * (s + 6),
+      r.bottom - 10 - s,
+      s,
+      s,
+    );
+  }
+
+  /// Rectangle of die [die] in the tray.
+  Rect trayDieRect(int die) {
+    final gap =
+        (trayRect.width - dieSize * forgeDiceCount) / (forgeDiceCount - 1);
+    return Rect.fromLTWH(
+      trayRect.left + die * (dieSize + gap),
+      trayRect.top + 8,
+      dieSize,
+      dieSize,
+    );
+  }
+
+  /// Where die [die] is drawn now: in the tray or in a well.
+  Rect dieRect(int die) {
+    final slot = battle.slotOf(die);
+    if (slot < 0) return trayDieRect(die);
+    return wellRect(slot, battle.machine[slot].dice.indexOf(die));
+  }
+
+  /// Rectangle of offer card [index] while picking a new part.
+  Rect offerRect(int index) {
+    const gap = 12.0;
+    final top = machineRect.top + 36;
+    final h = min(96.0, (machineRect.bottom - top - gap * 2) / 3);
+    return Rect.fromLTWH(
+      machineRect.left,
+      top + index * (h + gap),
+      machineRect.width,
+      h,
+    );
+  }
+
+  int? _dieAt(Offset p) {
+    for (var d = 0; d < battle.dice.length; d++) {
+      if (dieRect(d).inflate(4).contains(p)) return d;
+    }
+    return null;
+  }
+
+  int? _slotAt(Offset p) {
+    for (var s = 0; s < battle.machine.length; s++) {
+      if (slotRect(s).contains(p)) return s;
+    }
+    return null;
+  }
+
+  @override
+  void onTapUp(TapUpEvent event) {
+    if (!laidOut || result.value != null) return;
+    tapAt(event.canvasPosition.toOffset());
+  }
+
+  /// Handles a tap at [p] on the screen. Public for tests.
+  @visibleForTesting
+  void tapAt(Offset p) {
+    if (battle.phase == ForgePhase.choosing) {
+      for (var i = 0; i < battle.offers.length; i++) {
+        if (offerRect(i).contains(p)) choose(i);
+      }
+      return;
+    }
+    if (battle.phase != ForgePhase.placing) return;
+    if (fireRect.contains(p)) {
+      fire();
+      return;
+    }
+    if (rerollRect.contains(p)) {
+      final die = selected;
+      if (die == null || !rerollDie(die)) setup.sounds.blocked();
+      return;
+    }
+    final die = _dieAt(p);
+    if (die != null) {
+      tapDie(die);
+      return;
+    }
+    final slot = _slotAt(p);
+    if (slot != null) tapSlot(slot);
+  }
+
+  /// A tap on die [die]: a tray die gets picked (or unpicked), a placed
+  /// die goes back to the tray.
+  void tapDie(int die) {
+    if (battle.inTray(die)) {
+      selected = selected == die ? null : die;
+      setup.sounds.tap();
+      if (setup.haptics) HapticFeedback.selectionClick();
+      return;
+    }
+    if (battle.unplace(die)) {
+      _touched = true;
+      setup.sounds.tap();
+      _updateStatus();
+    } else {
+      setup.sounds.blocked();
+    }
+  }
+
+  /// A tap on part [slot]: puts the picked die in.
+  void tapSlot(int slot) {
+    final die = selected;
+    if (die == null) return;
+    placeDie(die, slot);
+  }
+
+  /// Puts die [die] into part [slot]. Returns false when it does not fit.
+  bool placeDie(int die, int slot) {
+    final ok = battle.place(die, slot);
+    if (ok) {
+      _touched = true;
+      selected = null;
+      setup.sounds.tap();
+      if (setup.haptics) HapticFeedback.lightImpact();
+    } else {
+      setup.sounds.blocked();
+      if (setup.haptics) HapticFeedback.selectionClick();
+    }
+    _updateStatus();
+    return ok;
+  }
+
+  /// Rerolls die [die] in the tray. Returns false without rerolls.
+  bool rerollDie(int die) {
+    if (!battle.reroll(die)) return false;
+    _touched = true;
+    setup.sounds.whoosh();
+    _updateStatus();
+    return true;
+  }
+
+  /// Fires the machine; the foe acts after.
+  void fire() {
+    final foeName = battle.foe.name;
+    final report = battle.fire();
+    if (report == null) return;
+    _touched = true;
+    selected = null;
+    final parts = <String>[];
+    if (report.dealt > 0 || report.soaked > 0) {
+      parts.add(
+        report.soaked > 0
+            ? 'Hit ${report.dealt} (${report.soaked} guarded)'
+            : 'Hit ${report.dealt}',
+      );
+      pops.add(
+        ForgePop('-${report.dealt}', ForgePainter.hitColor, onFoe: true),
+      );
+      if (report.dealt > 0) foeHit = 1;
+    }
+    if (report.healed > 0) {
+      parts.add('Healed ${report.healed}');
+      pops.add(
+        ForgePop('+${report.healed}', ForgePainter.healColor, onFoe: false),
+      );
+    }
+    if (report.killed) {
+      parts.add('$foeName is down!');
+    } else {
+      if (report.taken > 0 || report.blocked > 0) {
+        parts.add(
+          report.blocked > 0
+              ? 'Took ${report.taken} (${report.blocked} blocked)'
+              : 'Took ${report.taken}',
+        );
+      }
+      if (report.taken > 0) {
+        youHit = 1;
+        pops.add(
+          ForgePop('-${report.taken}', ForgePainter.hitColor, onFoe: false),
+        );
+        if (setup.haptics) HapticFeedback.mediumImpact();
+      }
+      if (report.foeHealed > 0) parts.add('Foe healed ${report.foeHealed}');
+    }
+    log = parts.isEmpty ? 'The machine idled' : parts.join(' · ');
+    if (report.killed) {
+      setup.sounds.complete(min(battle.fight + 2, 5));
+    } else if (report.dealt > 0) {
+      setup.sounds.complete(1);
+    } else {
+      setup.sounds.whoosh();
+    }
+    _afterFire();
+  }
+
+  void _afterFire() {
+    _updateStatus();
+    switch (battle.phase) {
+      case ForgePhase.won:
+        if (setup.haptics) HapticFeedback.heavyImpact();
+        finish(ArcadeResult.won(forgeStars(battle.hp, battle.maxHp)));
+      case ForgePhase.lost:
+        finish(ArcadeResult.lost('${battle.foe.name} broke your forge'));
+      case ForgePhase.placing || ForgePhase.choosing:
+        break;
+    }
+  }
+
+  /// Picks offer [index] while choosing a new part.
+  void choose(int index) {
+    if (!battle.choose(index)) return;
+    setup.sounds.complete(2);
+    if (setup.haptics) HapticFeedback.lightImpact();
+    log = 'New foe: ${battle.foe.name}';
+    _updateStatus();
+  }
+
+  @override
+  void onDragStart(DragStartEvent event) {
+    super.onDragStart(event);
+    if (_pointer != null || !laidOut || result.value != null) return;
+    if (battle.phase != ForgePhase.placing) return;
+    final p = event.canvasPosition.toOffset();
+    final die = _dieAt(p);
+    if (die == null) return;
+    final slot = battle.slotOf(die);
+    if (slot >= 0 && battle.machine[slot].locked) return;
+    _pointer = event.pointerId;
+    dragDie = die;
+    dragAt = p;
+    selected = null;
+  }
+
+  @override
+  void onDragUpdate(DragUpdateEvent event) {
+    if (event.pointerId != _pointer) return;
+    dragAt += event.localDelta.toOffset();
+  }
+
+  @override
+  void onDragEnd(DragEndEvent event) {
+    super.onDragEnd(event);
+    if (event.pointerId != _pointer) return;
+    _pointer = null;
+    final die = dragDie;
+    dragDie = null;
+    if (die != null) dropDie(die, dragAt);
+  }
+
+  @override
+  void onDragCancel(DragCancelEvent event) {
+    super.onDragCancel(event);
+    if (event.pointerId != _pointer) return;
+    _pointer = null;
+    dragDie = null;
+  }
+
+  /// Drops die [die] at [p]: into the part there, or back to the tray
+  /// when not over a part.
+  @visibleForTesting
+  void dropDie(int die, Offset p) {
+    final from = battle.slotOf(die);
+    final target = _slotAt(p);
+    if (target == null) {
+      if (from >= 0) tapDie(die);
+      return;
+    }
+    if (target == from) return;
+    if (from >= 0) battle.unplace(die);
+    if (!placeDie(die, target) && from >= 0) battle.place(die, from);
+  }
+
+  void _updateStatus() {
+    final b = battle;
+    final fights = b.level.foes.length;
+    final fight = fights > 1 ? 'Fight ${b.fight + 1}/$fights · ' : '';
+    status.value = '${fight}HP ${b.hp}/${b.maxHp} · Round ${b.round}';
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    final frame = min(dt, 0.05);
+    clock += frame;
+    foeHit = max(0, foeHit - frame * 2.5);
+    youHit = max(0, youHit - frame * 2.5);
+    for (final pop in pops) {
+      pop.age += frame;
+    }
+    pops.removeWhere((pop) => pop.age > popLife);
+  }
+
+  @override
+  void render(Canvas canvas) {
+    if (laidOut) _painter.render(canvas, this);
+    super.render(canvas);
+  }
+}
