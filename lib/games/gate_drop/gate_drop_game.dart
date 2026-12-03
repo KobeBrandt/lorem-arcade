@@ -15,7 +15,9 @@ import 'gate_drop_shaft.dart';
 /// Gate Drop: pour balls through multiplier gates to stop a horde.
 ///
 /// A cup at the top of the shaft follows the finger and pours balls while
-/// the finger is down. Gates multiply the balls, traps halve them, refill
+/// the finger is down. Walls section the shaft into lanes, and every gate
+/// fills its lane, so the lane a ball is poured into decides the gates it
+/// meets. Gates multiply the balls, traps halve them, refill
 /// gates send them back to the cup, bumpers kick them sideways and locks
 /// swallow balls until they open. Every ball that reaches the pipe at
 /// the bottom fires a shot at the horde for 1 damage (2 in a fever).
@@ -523,12 +525,14 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
       _popPending[g] += hits;
       final gate = layout.gates[g];
       if (gate.kind == GateKind.multiply) multiplies += hits;
+      if (_simTime - _lastGatePop[g] < 0.22) continue;
+      // A jackpot lane can carry a stream of balls: burst at the pop rate.
       if (gate.isJackpot) {
         gateFlash[g] = 1;
         _burstAtGate(g, const Color(0xFFFFD36E), 14);
         shake = max(shake, 0.6);
       }
-      if (_simTime - _lastGatePop[g] >= 0.22) _popGate(g);
+      _popGate(g);
     }
     if (multiplies == 0) {
       if (_simTime - _lastMultiply > 0.8) {

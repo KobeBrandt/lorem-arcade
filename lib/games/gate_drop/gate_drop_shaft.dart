@@ -6,11 +6,16 @@ import 'gate_drop_layout.dart';
 /// Ball physics of the shaft, in shaft units, with a fixed time step.
 ///
 /// Balls are points with a radius in fixed-size arrays. They fall, bounce
-/// off the walls, pegs, bumpers and bars, multiply at open gates, get
+/// off the walls, lane walls, pegs, bumpers and bars, multiply at open gates, get
 /// halved by traps, go back to the cup through refill gates and get
 /// swallowed by locked gates. The sloped floor rolls every ball into the
 /// pipe in the middle. When the shaft is full, new copies merge into
 /// their parent ball as extra weight, so no value is lost.
+///
+/// Balls spread little: a drop lands within [dropJitter] of the cup and
+/// copies leave a gate at most [copySpread] times half the multiplier
+/// faster sideways than their parent. Lane walls keep them in their lane,
+/// so where a pour ends up follows from where it was poured, not luck.
 class GateDropShaft {
   GateDropShaft(GateDropLayout layout, {int seed = 1})
     : gates = layout.gates,
@@ -48,7 +53,15 @@ class GateDropShaft {
   static const double gravity = 260;
   static const double maxFallSpeed = 160;
   static const double bounce = 0.45;
-  static const double copySpread = 18;
+
+  /// Extra sideways speed of each pair of copies at a multiply gate.
+  static const double copySpread = 5;
+
+  /// Widest offset of a dropped ball from the cup, either way.
+  static const double dropJitter = 0.2;
+
+  /// Widest sideways speed of a dropped ball, either way.
+  static const double dropSpin = 0.5;
   static const double pipeHalfWidth = 8;
 
   /// Least speed a bumper gives a ball, away from its center.
@@ -151,11 +164,11 @@ class GateDropShaft {
   /// when the shaft is full.
   bool drop(double atX, {double atY = 8}) {
     if (count >= maxBalls) return false;
-    final jitter = (_random.nextDouble() - 0.5) * 1.2;
+    final jitter = (_random.nextDouble() * 2 - 1) * dropJitter;
     _add(
       (atX + jitter).clamp(ballRadius, shaftWidth - ballRadius),
       atY,
-      (_random.nextDouble() - 0.5) * 8,
+      (_random.nextDouble() * 2 - 1) * dropSpin,
       20,
       0,
       1,

@@ -11,7 +11,7 @@ import 'gate_drop_layout.dart';
 import 'gate_drop_shaft.dart';
 
 /// Draws Gate Drop: the horde strip with its HP bar, the fever meter, the
-/// glass shaft with its gates, pegs, bumpers and balls, the cup, the shot
+/// glass shaft with its lane walls, gates, pegs, bumpers and balls, the cup, the shot
 /// streaks, pop-up texts, sparks and banners. Paints and texts are cached,
 /// so a frame only allocates a few small objects.
 class GateDropPainter {
@@ -573,6 +573,19 @@ class GateDropPainter {
     }
     if (solid.isPeg) {
       canvas.drawCircle(a, solid.radius * s, _fill);
+      return;
+    }
+    if (solid.wall) {
+      final keepStroke = _stroke.color;
+      _stroke
+        ..strokeWidth = max(2.0, solid.radius * 2 * s)
+        ..color = AppColors.accentLavender.withValues(alpha: 0.55);
+      canvas.drawLine(
+        a,
+        Offset(game.toScreenX(solid.bx), game.toScreenY(solid.by)),
+        _stroke,
+      );
+      _stroke.color = keepStroke;
       return;
     }
     _stroke.strokeWidth = solid.radius * 2 * s;

@@ -78,7 +78,8 @@ class GateSpec {
 }
 
 /// A solid round bar from (ax, ay) to (bx, by). A peg is a bar with both
-/// ends in the same place. A bumper is a peg that kicks balls away.
+/// ends in the same place. A bumper is a peg that kicks balls away. A
+/// wall sections the shaft into lanes, or funnels a lane into a chute.
 class SolidSpec {
   const SolidSpec(
     this.ax,
@@ -87,7 +88,15 @@ class SolidSpec {
     this.by, {
     this.radius = 1.2,
     this.bumper = false,
+    this.wall = false,
   });
+
+  /// A lane wall or funnel bar from (ax, ay) to (bx, by).
+  const SolidSpec.wall(double ax, double ay, double bx, double by)
+    : this(ax, ay, bx, by, radius: wallRadius, wall: true);
+
+  /// Half the thickness of a lane wall.
+  static const double wallRadius = 1.0;
 
   /// A round peg at (x, y).
   const SolidSpec.peg(double x, double y, {double radius = 1.8})
@@ -104,7 +113,19 @@ class SolidSpec {
   final double radius;
   final bool bumper;
 
+  /// Whether this bar is a lane wall (drawn stronger than a deflector).
+  final bool wall;
+
   bool get isPeg => ax == bx && ay == by;
+}
+
+/// One step of a pour plan: pour [balls] balls with the cup at shaft x
+/// [x]. A [balls] of 0 pours the rest of the cup.
+class PourStep {
+  const PourStep(this.x, this.balls);
+
+  final double x;
+  final int balls;
 }
 
 /// Everything one level needs: the shaft parts, the balls in the cup and
@@ -119,11 +140,13 @@ class GateDropLayout {
     required this.bestX,
     this.kind = LevelKind.normal,
     this.shieldGate = -1,
+    this.plan = const [],
   });
 
   final List<GateSpec> gates;
 
-  /// Pegs and deflector bars. The floor is added by the shaft itself.
+  /// Lane walls, funnels, pegs and deflector bars. The floor is added by
+  /// the shaft itself.
   final List<SolidSpec> solids;
 
   /// Balls in the cup at the start.
@@ -145,6 +168,11 @@ class GateDropLayout {
   /// Index of the lock gate that holds the boss shield, or -1.
   final int shieldGate;
 
+  /// A pour plan that wins the level: the one the horde hit points are
+  /// measured with. Its last step pours at [bestX]. Empty means: pour the
+  /// whole cup at [bestX].
+  final List<PourStep> plan;
+
   /// A copy with other horde numbers.
   GateDropLayout copyWith({int? hordeHp, double? hordeSeconds}) =>
       GateDropLayout(
@@ -156,6 +184,7 @@ class GateDropLayout {
         bestX: bestX,
         kind: kind,
         shieldGate: shieldGate,
+        plan: plan,
       );
 }
 
