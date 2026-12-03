@@ -19,6 +19,11 @@ class CogShot {
 /// the current [powers], which the game updates whenever the board
 /// changes.
 ///
+/// The weapons have different jobs. The first one fires fast and hits
+/// the front enemy. The second one is a burst: it fires slowly, but each
+/// shot hits every enemy still standing, so it shines against big waves
+/// and fades as the wave thins out.
+///
 /// The first wave comes after [countdown] seconds, the next one
 /// [waveGap] seconds after a wave falls. The fighter does not heal. A
 /// level is won when its last wave falls; the endless run only ends
@@ -29,9 +34,7 @@ class CogShot {
 class CogBattle {
   CogBattle(this.config, List<int> powers)
     : powers = List.of(powers),
-      _fireTimers = [
-        for (var i = 0; i < powers.length; i++) fireInterval * i / 2,
-      ] {
+      _fireTimers = [for (var i = 0; i < powers.length; i++) _firstShot(i)] {
     _startWave(0);
     waitLeft = countdown;
   }
@@ -44,6 +47,9 @@ class CogBattle {
   static const double contactX = 17;
   static const double enemySpacing = 9;
   static const double fireInterval = 0.6;
+
+  /// Seconds between two shots of the burst weapon (the second one).
+  static const double burstInterval = 1.5;
   static const double shotSpeed = 110;
   static const double fighterMaxHp = 100;
 
@@ -124,6 +130,27 @@ class CogBattle {
     }
   }
 
+  /// True when weapon [weapon] is the burst weapon that hits the whole
+  /// wave.
+  static bool isBurst(int weapon) => weapon == 1;
+
+  /// Seconds between two shots of weapon [weapon].
+  static double intervalOf(int weapon) =>
+      isBurst(weapon) ? burstInterval : fireInterval;
+
+  static double _firstShot(int weapon) => intervalOf(weapon) * weapon / 4;
+
+  /// HP the wave loses when a shot of [damage] hits: the front enemy only,
+  /// or with [burst] every enemy still standing, each at most its share.
+  int damageOf(int damage, {required bool burst}) {
+    if (!burst) return min(damage, waveHp);
+    final share = wave.hp / wave.enemyCount;
+    final alive = aliveCount;
+    final frontHp = waveHp - (alive - 1) * share;
+    final dealt = min(damage, frontHp) + (alive - 1) * min(damage, share);
+    return min(waveHp, dealt.round());
+  }
+
   void _startWave(int index) {
     waveIndex = index;
     wave = config.wave(index);
@@ -163,7 +190,7 @@ class CogBattle {
         if (powers[w] <= 0) continue;
         _fireTimers[w] -= step;
         if (_fireTimers[w] <= 0) {
-          _fireTimers[w] += fireInterval;
+          _fireTimers[w] += intervalOf(w);
           shots.add(CogShot(fighterX + 4, w, powers[w]));
         }
       }
@@ -173,7 +200,7 @@ class CogBattle {
       shot.x += shotSpeed * step;
       if (waveHp > 0 && shot.x >= enemyX[front] - 2) {
         shots.remove(shot);
-        waveHp = max(0, waveHp - shot.damage);
+        waveHp -= damageOf(shot.damage, burst: isBurst(shot.weapon));
         onHit?.call(shot.damage, shot.weapon);
       }
     }
@@ -197,7 +224,7 @@ class CogBattle {
       _startWave(waveIndex + 1);
       waitLeft = waveGap;
       for (var w = 0; w < _fireTimers.length; w++) {
-        _fireTimers[w] = fireInterval * w / 2;
+        _fireTimers[w] = _firstShot(w);
       }
       return;
     }

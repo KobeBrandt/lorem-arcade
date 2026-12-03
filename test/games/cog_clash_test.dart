@@ -135,13 +135,45 @@ void main() {
       expect(b.powerOf(5), 0);
     });
 
-    test('a chain can feed two weapons', () {
+    test('a chain that touches both weapons jams', () {
       final b = CogBoard(weapons: const [5, 9])
         ..place(6, const Gear.number(1))
-        ..place(7, const Gear.number(2))
+        ..place(7, const Gear.number(2));
+      expect(b.powers, [3, 0]);
+      expect(b.isJammed(5), isFalse);
+      b.place(8, const Gear.number(4));
+      expect(b.isJammed(5), isTrue);
+      expect(b.isJammed(9), isTrue);
+      expect(b.powers, [0, 0]);
+      expect(b.turning, isEmpty);
+      expect(b.powered, {6, 7, 8});
+    });
+
+    test('separate chains feed their own weapon', () {
+      final b = CogBoard(weapons: const [5, 9])
+        ..place(6, const Gear.number(3))
         ..place(8, const Gear.number(4));
-      expect(b.powers, [7, 7]);
-      expect(b.totalPower, 14);
+      expect(b.powers, [3, 4]);
+    });
+
+    test('a multiplier only boosts the number gears next to it', () {
+      // 3 at 6, 2x at 7, 4 at 8, 5 at 13 (under 8, not next to the 2x).
+      final b = board()
+        ..place(6, const Gear.number(3))
+        ..place(7, const Gear.multiplier(2))
+        ..place(8, const Gear.number(4))
+        ..place(13, const Gear.number(5));
+      expect(b.powerOf(5), 3 * 2 + 4 * 2 + 5);
+    });
+
+    test('multipliers around one number gear stack', () {
+      // 4 at 11 with 2x at 6 above it and 3x at 12 right of it.
+      final b = CogBoard(weapons: const [10])
+        ..place(11, const Gear.number(4))
+        ..place(6, const Gear.multiplier(2))
+        ..place(12, const Gear.multiplier(3));
+      expect(b.boostAt(11), 6);
+      expect(b.powerOf(10), 24);
     });
 
     test('equal number gears side by side merge into the sum', () {
@@ -283,6 +315,23 @@ void main() {
         expect(battle.wavesCleared, 0);
       });
     }
+
+    test('the burst weapon hits every enemy still standing', () {
+      final battle = CogBattle(CogLevel.forLevel(6), [0, 0]);
+      final wave = battle.wave;
+      final share = wave.hp / wave.enemyCount;
+      final small = (share / 2).floor();
+      expect(battle.damageOf(small, burst: false), small);
+      expect(
+        battle.damageOf(small, burst: true),
+        (small * wave.enemyCount).round(),
+      );
+      // Each enemy loses at most its share.
+      expect(battle.damageOf(1 << 20, burst: true), wave.hp);
+      expect(CogBattle.isBurst(0), isFalse);
+      expect(CogBattle.isBurst(1), isTrue);
+      expect(CogBattle.intervalOf(1), greaterThan(CogBattle.intervalOf(0)));
+    });
 
     test('the endless run only ends when the fighter falls', () {
       final battle = CogBattle(CogLevel.endless(), [60, 60]);

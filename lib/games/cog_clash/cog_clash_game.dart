@@ -14,9 +14,12 @@ import 'cog_model.dart';
 import 'cog_painter.dart';
 
 /// Cog Clash: buy gears and link them to your weapon gears while waves
-/// of enemies walk in. Weapon power is the sum of the linked number
-/// gears times the product of the linked multipliers, and it changes the
-/// moment the board changes. Defeated enemies pay coins.
+/// of enemies walk in. Each linked number gear adds its value times the
+/// multipliers right next to it, so where a gear goes matters. A chain
+/// that touches both weapons jams and powers neither. The first weapon
+/// fires fast at the front enemy, the second is a slow burst that hits
+/// the whole wave (see [CogBattle]). Power changes the moment the board
+/// changes. Defeated enemies pay coins.
 ///
 /// A level has 2 to 4 waves; stars by fighter HP left after the last
 /// one: 3 above 2/3, 2 above 1/3, else 1. The endless run
@@ -52,8 +55,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   final List<_Popup> _popups = [];
   final TextCache _text = TextCache();
 
-  /// Total power gain of placing the picked offer in each empty socket.
-  /// Only sockets with a gain are in the map.
+  /// Total power change of placing the picked offer in each empty
+  /// socket; negative when it would jam a chain. Sockets without a change
+  /// are not in the map.
   Map<int, int> _preview = const {};
 
   /// What a rejected tap hit, for the red shake; null when none.
@@ -81,7 +85,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   /// True once the run ended (won, lost or ended).
   bool get isOver => result.value != null;
 
-  /// Power gain of placing the picked offer in [socket], or 0.
+  /// Power change of placing the picked offer in [socket], or 0.
   @visibleForTesting
   int previewGain(int socket) => _preview[socket] ?? 0;
 
@@ -259,7 +263,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       for (var s = 0; s < board.socketCount; s++)
         if (board.isEmpty(s))
           s: (board.copy()..place(s, gear)).totalPower - before,
-    }..removeWhere((_, gain) => gain <= 0);
+    }..removeWhere((_, gain) => gain == 0);
   }
 
   /// With a picked offer: buys it and places it in [socket]. Without one:
@@ -463,7 +467,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   void _renderHeader(Canvas canvas) {
     for (var i = 0; i < board.weapons.length; i++) {
       final w = board.weapons[i];
-      final label = 'Power ${board.powerOf(w)}';
+      final label = board.isJammed(w)
+          ? 'Jammed'
+          : '${_roleOf(i)} ${board.powerOf(w)}';
       final p = _text.get(label, size: 14, color: AppColors.text);
       final onLeft = board.colOf(w) < board.cols / 2;
       final pill = Rect.fromLTWH(
@@ -477,6 +483,12 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       canvas.drawRRect(r, _stroke(_weaponColor(i).withValues(alpha: 0.6)));
       p.paint(canvas, pill.center - Offset(p.width / 2, p.height / 2));
     }
+  }
+
+  /// Header name of weapon [weapon]: its job when there are two.
+  String _roleOf(int weapon) {
+    if (board.weapons.length < 2) return 'Power';
+    return CogBattle.isBurst(weapon) ? 'Burst' : 'Front';
   }
 
   Color _weaponColor(int weapon) =>
@@ -495,7 +507,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       const Radius.circular(AppRadii.card),
     );
     _glassPanel(canvas, panel);
-    final powered = board.powered;
+    final powered = board.turning;
     final glowing = <int>{
       if (selectedOffer != null) ...board.linkedEmptySockets,
       if (!_placed && config.hintSocket != null) config.hintSocket!,
@@ -531,10 +543,11 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
         if (gain != null) {
           _text.paintCentered(
             canvas,
-            '+$gain',
+            gain > 0 ? '+$gain' : '$gain',
             c,
             size: _cell * 0.2,
-            color: AppColors.accentMint.withValues(alpha: 0.6 + 0.4 * pulse),
+            color: (gain > 0 ? AppColors.accentMint : AppColors.danger)
+                .withValues(alpha: 0.6 + 0.4 * pulse),
           );
         }
         continue;

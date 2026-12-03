@@ -158,20 +158,46 @@ class CogBoard {
   /// Gear sockets that turn (linked to any weapon).
   Set<int> get powered => {for (final w in weapons) ...chainOf(w)};
 
-  /// Weapon power: the sum of the linked number gears times the product
-  /// of the linked multipliers. 0 without a linked number gear.
+  /// Gear sockets that turn: linked to a weapon whose chain is not
+  /// jammed.
+  Set<int> get turning => {
+    for (final w in weapons)
+      if (!isJammed(w)) ...chainOf(w),
+  };
+
+  /// True when the chain of [weapon] also touches another weapon. Two
+  /// weapons pulling on one chain jam it: neither gets power from it.
+  bool isJammed(int weapon) {
+    final chain = chainOf(weapon);
+    for (final other in weapons) {
+      if (other == weapon) continue;
+      if (neighbors(other).any(chain.contains)) return true;
+    }
+    return false;
+  }
+
+  /// Weapon power: each linked number gear adds its value times the
+  /// multipliers right next to it (orthogonally). A multiplier only boosts
+  /// its neighbors, not the whole chain. 0 when the chain is jammed, see
+  /// [isJammed].
   int powerOf(int weapon) {
-    var sum = 0;
-    var factor = 1;
+    if (isJammed(weapon)) return 0;
+    var total = 0;
     for (final s in chainOf(weapon)) {
       final g = _gears[s]!;
-      if (g.isNumber) {
-        sum += g.value;
-      } else {
-        factor *= g.value;
-      }
+      if (g.isNumber) total += g.value * boostAt(s);
     }
-    return sum * factor;
+    return total;
+  }
+
+  /// Product of the multiplier gears next to [socket]; 1 without any.
+  int boostAt(int socket) {
+    var factor = 1;
+    for (final n in neighbors(socket)) {
+      final g = _gears[n];
+      if (g != null && !g.isNumber) factor *= g.value;
+    }
+    return factor;
   }
 
   /// Power of each weapon, in the order of [weapons].
