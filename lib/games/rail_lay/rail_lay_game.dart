@@ -1,0 +1,195 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flame/events.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/services.dart';
+
+import '../../arcade/arcade_level_game.dart';
+import 'rail_lay_board.dart';
+import 'rail_lay_generator.dart';
+import 'rail_lay_painter.dart';
+
+/// Rail Lay: link each pair of same-colored stations with track.
+///
+/// Tiles come one at a time from a queue; the next two are shown. Tap
+/// the tile in hand to turn it, tap an empty cell to lay it. Laid tiles
+/// stay. Lines of two colors may never join. One free skip throws the
+/// tile in hand away. The level is won once every pair is linked, and
+/// lost when the queue runs out first. Stars come from the tiles left
+/// (closed loops count as one more each), see [railStars].
+///
+/// Levels are endless; [generateRailPuzzle] builds each from its level
+/// number, so the same level is always the same puzzle.
+class RailLayGame extends ArcadeLevelGame with TapCallbacks {
+  RailLayGame(super.setup)
+    : board = RailBoard(generateRailPuzzle(setup.level)) {
+    _updateStatus();
+  }
+
+  /// Widest grid on tablets, in logical pixels.
+  static const double maxGridSize = 520;
+
+  final RailBoard board;
+  final RailLayPainter _painter = RailLayPainter();
+
+  bool _touched = false;
+
+  /// Grid rectangle on screen and the size of one cell.
+  Rect gridRect = Rect.zero;
+  double cell = 0;
+
+  /// The tile in hand (tap to turn), the skip button and the two
+  /// upcoming tiles.
+  Rect handRect = Rect.zero;
+  Rect skipRect = Rect.zero;
+  List<Rect> nextRects = const [];
+
+  /// Real time since the start, for the hand pulse.
+  double clock = 0;
+
+  @override
+  bool get hasProgress => _touched;
+
+  @override
+  Color backgroundColor() => const Color(0x00000000);
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    const pad = 20.0;
+    const gap = 14.0;
+    final unit = min(1.0, (size.x - pad * 2) / 340);
+    final hand = 96.0 * unit;
+    final small = 64.0 * unit;
+    final trayHeight = hand;
+    final side = min(
+      maxGridSize,
+      min(size.x - pad * 2, size.y - trayHeight - pad * 3),
+    );
+    cell = max(1.0, side / board.size);
+    final w = cell * board.size;
+    final top = max(pad, (size.y - w - trayHeight - pad * 2) / 2);
+    gridRect = Rect.fromLTWH((size.x - w) / 2, top, w, w);
+
+    final trayWidth = small * 3 + hand + gap * 3;
+    var x = (size.x - trayWidth) / 2;
+    final trayTop = gridRect.bottom + pad * 1.5;
+    final mid = trayTop + hand / 2;
+    skipRect = Rect.fromCenter(
+      center: Offset(x + small / 2, mid),
+      width: small,
+      height: small,
+    );
+    x += small + gap;
+    handRect = Rect.fromLTWH(x, trayTop, hand, hand);
+    x += hand + gap;
+    nextRects = [
+      for (var i = 0; i < RailBoard.preview; i++)
+        Rect.fromCenter(
+          center: Offset(x + small / 2 + i * (small + gap), mid),
+          width: small,
+          height: small,
+        ),
+    ];
+  }
+
+  @override
+  void onTapDown(TapDownEvent event) {
+    if (cell <= 1) return;
+    final p = event.canvasPosition.toOffset();
+    if (handRect.inflate(6).contains(p)) {
+      rotateHand();
+    } else if (skipRect.inflate(6).contains(p)) {
+      skipHand();
+    } else if (gridRect.contains(p)) {
+      final col = ((p.dx - gridRect.left) / cell).floor();
+      final row = ((p.dy - gridRect.top) / cell).floor();
+      tapCell(row, col);
+    }
+  }
+
+  /// Turns the tile in hand. Public for tests.
+  void rotateHand() {
+    if (result.value != null) return;
+    if (board.rotate()) {
+      setup.sounds.tap();
+      if (setup.haptics) HapticFeedback.selectionClick();
+    }
+  }
+
+  /// Uses the free skip. Public for tests.
+  bool skipHand() {
+    if (result.value != null) return false;
+    if (!board.skip()) {
+      setup.sounds.blocked();
+      return false;
+    }
+    _touched = true;
+    setup.sounds.whoosh();
+    if (setup.haptics) HapticFeedback.lightImpact();
+    _afterMove();
+    return true;
+  }
+
+  /// A tap on the cell at [row], [col]. Public for tests.
+  RailPlaceOutcome tapCell(int row, int col) {
+    if (result.value != null) return RailPlaceOutcome.ignored;
+    final n = board.size;
+    if (row < 0 || col < 0 || row >= n || col >= n) {
+      return RailPlaceOutcome.ignored;
+    }
+    final outcome = board.place(row * n + col);
+    switch (outcome) {
+      case RailPlaceOutcome.ignored:
+        setup.sounds.blocked();
+        return outcome;
+      case RailPlaceOutcome.placed:
+        setup.sounds.tap();
+        if (setup.haptics) HapticFeedback.selectionClick();
+      case RailPlaceOutcome.linked:
+        setup.sounds.complete(board.layout.linked);
+        if (setup.haptics) HapticFeedback.lightImpact();
+      case RailPlaceOutcome.clash:
+        if (setup.haptics) HapticFeedback.heavyImpact();
+    }
+    _touched = true;
+    _afterMove();
+    return outcome;
+  }
+
+  void _afterMove() {
+    _updateStatus();
+    if (board.won) {
+      if (setup.haptics) HapticFeedback.heavyImpact();
+      final stars = railStars(
+        board.tilesLeft,
+        board.layout.loops,
+        board.puzzle.spares,
+      );
+      finish(ArcadeResult.won(stars));
+    } else if (board.lostReason != null) {
+      finish(ArcadeResult.lost(board.lostReason!));
+    }
+  }
+
+  void _updateStatus() {
+    final layout = board.layout;
+    final loops = layout.loops > 0 ? ' · Loops ${layout.loops}' : '';
+    status.value =
+        'Lines ${layout.linked}/${board.puzzle.colors} · '
+        'Tiles ${board.tilesLeft}$loops';
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    clock += min(dt, 0.1);
+  }
+
+  @override
+  void render(Canvas canvas) {
+    if (cell > 1) _painter.render(canvas, this);
+    super.render(canvas);
+  }
+}
