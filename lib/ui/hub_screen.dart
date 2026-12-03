@@ -763,19 +763,32 @@ class HubTile extends StatelessWidget {
       onLongPress: onLongPress,
       child: GlassCard(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _IconBadge(icon: icon, size: 56),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: AppText.title.copyWith(fontSize: 18),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            GlassPill(text: status),
-          ],
+        // Fill the column, so every tile is as wide as the others.
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _IconBadge(icon: icon, size: 56),
+              const SizedBox(height: 12),
+              // One line each, shrunk to fit, so every tile is as tall
+              // as the others.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  style: AppText.title.copyWith(fontSize: 18),
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: GlassPill(text: status),
+              ),
+            ],
+          ),
         ),
       ),
     );
