@@ -127,11 +127,11 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   /// How far the squad ran, in track units.
   double distance = 0;
 
-  /// Track x of the water on screen. It glides toward [targetX].
+  /// Track x of the water on screen. It glides toward [steerX].
   double squadX = trackWidth / 2;
 
-  /// Track x the finger aims at. The water takes the gate of the lane
-  /// under it, see [aimLane].
+  /// Track x the finger aims at. The water follows it freely and takes
+  /// the gate of the lane under it, see [aimLane].
   double steerX = trackWidth / 2;
 
   /// True once the run started (the first drag).
@@ -226,7 +226,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   /// How far the water moves per pixel the finger moves.
   static const double steerGain = 1.3;
 
-  /// How fast the water glides into its lane, per second.
+  /// How fast the water glides toward the finger, per second.
   static const double glide = 14;
 
   /// The next row of gates, or null while a fight comes first.
@@ -238,18 +238,11 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   /// The lane of [nextGates] the water will run through.
   int? get aimLane => nextGates?.laneAt(steerX);
 
-  /// Where the water settles: the middle of [aimLane], or the finger when
-  /// no gates come next.
-  double get targetX {
-    final row = nextGates;
-    return row == null ? steerX : row.laneCenter(row.laneAt(steerX));
-  }
-
-  /// Aims at track x [x] and puts the water in its lane at once.
+  /// Aims at track x [x] and puts the water there at once.
   @visibleForTesting
   void steerTo(double x) {
     _aim(x);
-    squadX = targetX;
+    squadX = steerX;
   }
 
   void _aim(double x) => steerX = x.clamp(4.0, trackWidth - 4);
@@ -298,7 +291,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   void tick(double dt) {
     final frame = min(dt, 0.05);
     clock += frame;
-    squadX += (targetX - squadX) * min(1.0, frame * glide);
+    squadX += (steerX - squadX) * min(1.0, frame * glide);
     _updateEffects(frame);
     if (result.value != null || !started) return;
     if (fighting) {
