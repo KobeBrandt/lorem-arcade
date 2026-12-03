@@ -39,11 +39,13 @@ level, or play **Endless**: the waves never stop, and your score is the
 number of waves you clear.
 
 ### Gate Drop
-Hold and drag to pour balls from a cup through x2, x3 and x5 gates and past
-lock bars. Every ball that reaches the pipe fires at the horde. Stop it
-before it breaks through. Watch out for /2 traps, bounce off bumpers, send
-balls back to the cup through refill gates and hit the small, fast x10
-jackpot. Multiplies fill the fever meter for a few seconds of double
+Hold and drag to pour balls from a cup into lanes walled off from each
+other. Every gate fills its lane, so the lane you pick decides which x2, x3
+and x5 gates, lock bars and /2 traps your balls meet. Later shafts have two
+tiers, where upper lanes funnel into lower ones. Every ball that reaches the
+pipe fires at the horde. Stop it before it breaks through. Plan your pour:
+pay a lock to open a stronger lane, send balls back to the cup through a
+refill lane, or buy into the locked x10 jackpot. Multiplies fill the fever meter for a few seconds of double
 damage, and big bursts push the horde back. Every 5th level is a shielded
 boss, every 7th a bonus level without a horde. Or play **Endless**: wave
 after wave on new shafts, and your score is the number of waves you clear.
