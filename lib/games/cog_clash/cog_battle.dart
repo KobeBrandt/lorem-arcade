@@ -20,9 +20,14 @@ class CogShot {
 /// changes.
 ///
 /// The weapons have different jobs. The first one fires fast and hits
-/// the front enemy. The second one is a burst: it fires slowly, but each
+/// the front enemy (what it does beyond that enemy's HP is lost). The second one is a burst: it fires slowly, but each
 /// shot hits every enemy still standing, so it shines against big waves
 /// and fades as the wave thins out.
+///
+/// Waves differ by [CogWave.trait] (see [CogLevel.traitOf]): armored
+/// enemies take less from every hit, a swarm has twice the enemies (food
+/// for the burst), runners walk fast. [nextWave] tells what comes next,
+/// so the player can rebuild in time.
 ///
 /// The first wave comes after [countdown] seconds, the next one
 /// [waveGap] seconds after a wave falls. The fighter does not heal. A
@@ -92,12 +97,21 @@ class CogBattle {
   /// Null while running; then true (won) or false (lost).
   bool? won;
 
-  /// Called when a shot hits the wave, with its damage and weapon index.
+  /// Called when a shot hits the wave, with its damage per enemy after
+  /// armor and its weapon index.
   void Function(int damage, int weapon)? onHit;
 
   /// Called for each defeated enemy, with its arena position and the
   /// coins it paid.
   void Function(double x, int coins)? onKill;
+
+  /// The wave after the current one, or null when the current one is the
+  /// last of the level.
+  CogWave? get nextWave {
+    final last = config.waveCount;
+    if (last != null && waveIndex + 1 >= last) return null;
+    return config.wave(waveIndex + 1);
+  }
 
   /// True while the board is built before a wave (or between waves).
   bool get isWaiting => waitLeft > 0;
@@ -140,15 +154,19 @@ class CogBattle {
 
   static double _firstShot(int weapon) => intervalOf(weapon) * weapon / 4;
 
-  /// HP the wave loses when a shot of [damage] hits: the front enemy only,
-  /// or with [burst] every enemy still standing, each at most its share.
+  /// HP the wave loses when a shot of [damage] hits: the front enemy only
+  /// (at most the HP it has left, so a swarm of small enemies wastes big
+  /// hits), or with [burst] every enemy still standing, each at most its
+  /// share. Armor ([CogWave.hitOf]) takes its part from every enemy hit,
+  /// so it costs a burst once per enemy.
   int damageOf(int damage, {required bool burst}) {
-    if (!burst) return min(damage, waveHp);
+    final hit = wave.hitOf(damage);
     final share = wave.hp / wave.enemyCount;
     final alive = aliveCount;
     final frontHp = waveHp - (alive - 1) * share;
-    final dealt = min(damage, frontHp) + (alive - 1) * min(damage, share);
-    return min(waveHp, dealt.round());
+    final others = burst ? (alive - 1) * min(hit, share) : 0;
+    final dealt = min(hit.toDouble(), frontHp) + others;
+    return min(waveHp, max(1, dealt.round()));
   }
 
   void _startWave(int index) {
@@ -201,7 +219,7 @@ class CogBattle {
       if (waveHp > 0 && shot.x >= enemyX[front] - 2) {
         shots.remove(shot);
         waveHp -= damageOf(shot.damage, burst: isBurst(shot.weapon));
-        onHit?.call(shot.damage, shot.weapon);
+        onHit?.call(wave.hitOf(shot.damage), shot.weapon);
       }
     }
     final waveKills = wave.enemyCount - aliveCount;

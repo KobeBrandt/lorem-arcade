@@ -257,6 +257,133 @@ void main() {
     });
   });
 
+  group('traits', () {
+    List<CogTrait> traits(CogLevel config, [int count = 4]) => [
+      for (var k = 0; k < (config.waveCount ?? count); k++) config.traitOf(k),
+    ];
+
+    test('levels 1 to 3 are plain', () {
+      for (var level = 1; level <= 3; level++) {
+        final config = CogLevel.forLevel(level);
+        expect(traits(config).toSet(), {CogTrait.plain});
+        for (var k = 0; k < config.waveCount!; k++) {
+          expect(config.wave(k).armor, 0);
+        }
+      }
+    });
+
+    test('traits come in one at a time, later levels mix them all', () {
+      Set<CogTrait> upTo(int level) => {
+        for (var l = 1; l <= level; l++) ...traits(CogLevel.forLevel(l)),
+      };
+      expect(upTo(5), {CogTrait.plain, CogTrait.swarm});
+      expect(upTo(7), {CogTrait.plain, CogTrait.swarm, CogTrait.runners});
+      expect(upTo(8), CogTrait.values.toSet());
+      for (var level = 10; level <= 30; level++) {
+        final config = CogLevel.forLevel(level);
+        expect(traits(config).toSet(), CogTrait.values.toSet());
+        expect(config.traitOf(0), isNot(CogTrait.armored));
+        expect(config.traitOf(0), isNot(CogTrait.runners));
+      }
+      final endless = traits(CogLevel.endless(), 12);
+      expect(endless.take(2), [CogTrait.plain, CogTrait.plain]);
+      expect(endless.toSet(), CogTrait.values.toSet());
+    });
+
+    test('traits and waves are the same every time', () {
+      for (final level in [4, 9, 13, 20]) {
+        final a = CogLevel.forLevel(level);
+        final b = CogLevel.forLevel(level);
+        for (var k = 0; k < a.waveCount!; k++) {
+          expect(a.traitOf(k), b.traitOf(k));
+          expect(a.wave(k).toString(), b.wave(k).toString());
+          expect(a.wave(k).armor, b.wave(k).armor);
+          expect(a.wave(k).speed, b.wave(k).speed);
+        }
+      }
+      expect(CogLevel.endless().traitOf(9), CogLevel.endless().traitOf(9));
+    });
+
+    test('a swarm has more enemies with less HP each', () {
+      final plain = CogWave.ofStrength(8, 5);
+      final swarm = CogWave.ofStrength(8, 5, CogTrait.swarm);
+      expect(swarm.trait, CogTrait.swarm);
+      expect(swarm.enemyCount, greaterThan(plain.enemyCount));
+      expect(swarm.hp, lessThanOrEqualTo(plain.hp));
+      expect(
+        swarm.hp / swarm.enemyCount,
+        lessThan(plain.hp / plain.enemyCount),
+      );
+      expect(
+        CogWave.ofStrength(8, 8, CogTrait.swarm).enemyCount,
+        CogWave.maxSwarm,
+      );
+    });
+
+    test('runners walk faster with a bit less HP', () {
+      final plain = CogWave.ofStrength(8, 5);
+      final runners = CogWave.ofStrength(8, 5, CogTrait.runners);
+      expect(runners.speed, greaterThan(plain.speed));
+      expect(runners.hp, lessThan(plain.hp));
+      expect(runners.hp, greaterThan(plain.hp * 0.6));
+      expect(runners.armor, 0);
+    });
+
+    test('a runner wave reaches the fighter sooner', () {
+      double contactTime(CogWave wave) =>
+          (CogBattle.arenaLength + 4 - CogBattle.contactX) / wave.speed;
+      expect(
+        contactTime(CogWave.ofStrength(8, 5, CogTrait.runners)),
+        lessThan(contactTime(CogWave.ofStrength(8, 5)) * 0.7),
+      );
+    });
+
+    test('armor takes damage off every hit, but at least 1 stays', () {
+      final plain = CogWave.ofStrength(10, 6);
+      final armored = CogWave.ofStrength(10, 6, CogTrait.armored);
+      expect(plain.armor, 0);
+      expect(plain.hitOf(20), 20);
+      expect(armored.armor, greaterThanOrEqualTo(2));
+      expect(armored.enemyCount, lessThan(plain.enemyCount));
+      expect(armored.hitOf(100), 100 - armored.armor);
+      expect(armored.hitOf(armored.armor), 1);
+      expect(armored.hitOf(1), 1);
+    });
+
+    test('armor costs the front shot once and the burst per enemy', () {
+      // Level 9: runners, then armored, then a swarm.
+      final config = CogLevel.forLevel(9);
+      expect(config.traitOf(1), CogTrait.armored);
+      final battle = CogBattle(config, [1 << 20, 0]);
+      while (battle.waveIndex < 1) {
+        battle.advance(0.1);
+      }
+      final wave = battle.wave;
+      expect(wave.trait, CogTrait.armored);
+      final a = wave.armor;
+      final share = wave.hp / wave.enemyCount;
+      final hit = a + 5;
+      expect(hit, lessThan(share));
+      expect(battle.damageOf(hit, burst: false), 5);
+      expect(battle.damageOf(hit, burst: true), 5 * wave.enemyCount);
+      // Below the armor every enemy still loses 1.
+      expect(battle.damageOf(1, burst: false), 1);
+      expect(battle.damageOf(1, burst: true), wave.enemyCount);
+    });
+
+    test('the next wave is known before it walks in', () {
+      final config = CogLevel.forLevel(9);
+      final battle = CogBattle(config, [1 << 20, 0]);
+      expect(battle.nextWave!.trait, config.traitOf(1));
+      while (battle.waveIndex < config.waveCount! - 1) {
+        battle.advance(0.1);
+      }
+      expect(battle.isWaiting, isTrue);
+      expect(battle.wave.trait, config.traitOf(config.waveCount! - 1));
+      expect(battle.nextWave, isNull);
+    });
+  });
+
   group('battle', () {
     test('the first wave waits for the countdown', () {
       final battle = CogBattle(CogLevel.forLevel(1), [5]);
@@ -326,8 +453,10 @@ void main() {
         battle.damageOf(small, burst: true),
         (small * wave.enemyCount).round(),
       );
-      // Each enemy loses at most its share.
+      // Each enemy loses at most its share; a front shot only finishes
+      // the front enemy.
       expect(battle.damageOf(1 << 20, burst: true), wave.hp);
+      expect(battle.damageOf(1 << 20, burst: false), share.round());
       expect(CogBattle.isBurst(0), isFalse);
       expect(CogBattle.isBurst(1), isTrue);
       expect(CogBattle.intervalOf(1), greaterThan(CogBattle.intervalOf(0)));
@@ -441,7 +570,9 @@ void main() {
       },
     );
 
-    testWithGame<CogClashGame>('reroll costs one coin', _game(3), (game) async {
+    testWithGame<CogClashGame>('the first reroll costs one coin', _game(3), (
+      game,
+    ) async {
       _prepare(game);
       final coins = game.shop.coins;
       expect(game.reroll(), isTrue);
@@ -471,6 +602,14 @@ void main() {
         expect(game.socketRect(0).width, greaterThanOrEqualTo(48));
         expect(game.offerRect(0).height, greaterThanOrEqualTo(48));
         expect(game.rerollRect.width, greaterThanOrEqualTo(48));
+        for (var i = 0; i < CogShop.offerCount; i++) {
+          final lock = game.lockRect(i);
+          expect(lock.width, greaterThanOrEqualTo(48));
+          expect(lock.height, greaterThanOrEqualTo(48));
+          final card = game.offerRect(i);
+          expect(card.contains(lock.topLeft), isTrue);
+          expect(card.contains(lock.bottomRight - const Offset(1, 1)), isTrue);
+        }
         expect(game.rerollRect.bottom, lessThanOrEqualTo(size.y));
         expect(game.arenaRect.height, greaterThanOrEqualTo(120));
         expect(game.arenaRect.bottom, lessThan(game.socketRect(0).top));
@@ -479,6 +618,164 @@ void main() {
       expect(game.arenaRect.width, lessThanOrEqualTo(460));
       game.disposeNotifiers();
     });
+  });
+
+  group('coin timing', () {
+    test('interest is 1 coin per 5 kept, at most 3', () {
+      expect(CogShop.interestFor(0), 0);
+      expect(CogShop.interestFor(4), 0);
+      expect(CogShop.interestFor(5), 1);
+      expect(CogShop.interestFor(9), 1);
+      expect(CogShop.interestFor(10), 2);
+      expect(CogShop.interestFor(15), 3);
+      expect(CogShop.interestFor(40), 3, reason: 'capped');
+      final shop = CogShop(CogLevel.forLevel(4))..coins = 12;
+      expect(shop.interest, 2);
+      expect(shop.waveCleared(), 2);
+      expect(shop.coins, 14);
+    });
+
+    test('the reroll price rises in a wave and resets when it falls', () {
+      final shop = CogShop(CogLevel.forLevel(4))..coins = 20;
+      expect(shop.rerollPrice, 1);
+      expect(shop.reroll(), isTrue);
+      expect(shop.coins, 19);
+      expect(shop.rerollPrice, 2);
+      expect(shop.reroll(), isTrue);
+      expect(shop.coins, 17);
+      expect(shop.reroll(), isTrue);
+      expect(shop.coins, 14);
+      expect(shop.rerollPrice, 4);
+      shop.coins = 3;
+      expect(shop.reroll(), isFalse, reason: 'price above the coins');
+      expect(shop.coins, 3);
+      shop.waveCleared();
+      expect(shop.rerollPrice, 1);
+    });
+
+    test('a locked offer survives rerolls and clears on buy', () {
+      final shop = CogShop(CogLevel.forLevel(6))..coins = 100;
+      shop.toggleLock(1);
+      final kept = shop.offers[1];
+      final seen = <Gear>{};
+      for (var i = 0; i < 6; i++) {
+        expect(shop.reroll(), isTrue);
+        expect(shop.offers[1], kept);
+        seen.addAll([shop.offers[0], shop.offers[2]]);
+      }
+      expect(seen.length, greaterThan(1), reason: 'the others change');
+      shop.toggleLock(2);
+      expect(shop.lockedOffer, 2, reason: 'one lock at a time');
+      shop.toggleLock(2);
+      expect(shop.lockedOffer, isNull, reason: 'a second tap frees it');
+      shop.toggleLock(0);
+      expect(shop.buy(1), isNotNull);
+      expect(shop.lockedOffer, 0, reason: 'buying another offer keeps it');
+      expect(shop.buy(0), isNotNull);
+      expect(shop.lockedOffer, isNull);
+    });
+
+    test('shops with the same level and choices deal the same gears', () {
+      List<Gear> run() {
+        final shop = CogShop(CogLevel.forLevel(7))..coins = 50;
+        shop.toggleLock(0);
+        shop.reroll();
+        shop.buy(2);
+        shop.reroll();
+        return List.of(shop.offers);
+      }
+
+      expect(run(), run());
+    });
+
+    testWithGame<CogClashGame>(
+      'a wave falling pays interest and resets the reroll price',
+      _game(4),
+      (game) async {
+        _prepare(game);
+        game.shop.coins = 20;
+        expect(game.reroll(), isTrue);
+        expect(game.reroll(), isTrue);
+        expect(game.shop.rerollPrice, 3);
+        game.battle.setPowers([999, 999]);
+        for (var i = 0; i < 60 * 60 && game.battle.wavesCleared == 0; i++) {
+          game.update(1 / 60);
+        }
+        expect(game.battle.wavesCleared, 1);
+        expect(game.shop.rerollPrice, 1);
+        expect(game.interestPaid, 3);
+        expect(game.shop.coins, 17 + game.battle.coinsEarned + 3);
+      },
+    );
+
+    testWithGame<CogClashGame>(
+      'the lock button locks an offer without picking it',
+      _game(4),
+      (game) async {
+        _prepare(game);
+        game.onTapDown(_tap(game, game.lockRect(2).center));
+        expect(game.shop.lockedOffer, 2);
+        expect(game.selectedOffer, isNull);
+        final kept = game.shop.offers[2];
+        expect(game.reroll(), isTrue);
+        expect(game.shop.offers[2], kept);
+        game.onTapDown(_tap(game, game.offerRect(2).topLeft + Offset(8, 8)));
+        expect(game.selectedOffer, 2);
+      },
+    );
+
+    testWithGame<CogClashGame>(
+      'from level 4 sockets hide the gain but still warn of a jam',
+      _game(4),
+      (game) async {
+        _prepare(game);
+        expect(game.showsGains, isFalse);
+        // 2 at 6 and 4 at 7 feed weapon 5. A 2 at 11 merges into 6 as a
+        // 4, which merges into 7 as an 8: socket 6 empties and the chain
+        // jams.
+        game.board
+          ..place(6, const Gear.number(2))
+          ..place(7, const Gear.number(4));
+        game.shop.offers[0] = const Gear.number(2);
+        game.shop.coins = 10;
+        expect(game.selectOffer(0), isTrue);
+        expect(game.previewGain(11), lessThan(0));
+        expect(game.previewLabel(11), CogClashGame.jamLabel);
+        expect(game.previewGain(8), greaterThan(0));
+        expect(game.previewLabel(8), isNull, reason: 'numbers hidden');
+      },
+    );
+
+    testWithGame<CogClashGame>(
+      'levels up to 3 show the exact gain and the jam',
+      _game(3),
+      (game) async {
+        _prepare(game);
+        expect(game.showsGains, isTrue);
+        expect(CogClashGame.showGainsUntilLevel, 3);
+        game.board
+          ..place(6, const Gear.number(2))
+          ..place(7, const Gear.number(4));
+        game.shop.offers[0] = const Gear.number(2);
+        game.shop.coins = 10;
+        expect(game.selectOffer(0), isTrue);
+        expect(game.previewLabel(11), '${game.previewGain(11)}');
+        expect(game.previewLabel(8), '+${game.previewGain(8)}');
+      },
+    );
+
+    testWithGame<CogClashGame>(
+      'the endless run hides the gain numbers',
+      _endless(),
+      (game) async {
+        _prepare(game);
+        expect(game.showsGains, isFalse);
+        expect(game.selectOffer(0) || game.selectOffer(1), isTrue);
+        for (var s = 0; s < game.board.socketCount; s++) {
+          expect(game.previewLabel(s), isNull);
+        }
+      },
+    );
   });
 
   group('live run', () {
@@ -581,30 +878,36 @@ void main() {
     expect(cache.length, lessThanOrEqualTo(TextCache.maxEntries));
   });
 
-  testWithGame<CogClashGame>(
-    'renders the countdown and the fight on phone and tablet sizes',
-    _game(5),
-    (game) async {
-      void paint() {
-        final recorder = PictureRecorder();
-        game.render(Canvas(recorder));
-        recorder.endRecording().dispose();
-      }
+  // Level 5 has swarms, level 9 runners and armored waves.
+  for (final level in [5, 9]) {
+    testWithGame<CogClashGame>(
+      'renders the countdown and the fight of level $level on phone and '
+      'tablet sizes',
+      _game(level),
+      (game) async {
+        void paint() {
+          final recorder = PictureRecorder();
+          game.render(Canvas(recorder));
+          recorder.endRecording().dispose();
+        }
 
-      for (final size in [Vector2(411, 700), Vector2(1024, 1300)]) {
-        game.onGameResize(size);
+        for (final size in [Vector2(411, 700), Vector2(1024, 1300)]) {
+          game.onGameResize(size);
+          paint();
+        }
+        for (var i = 0; i < 60 * 40 && game.result.value == null; i++) {
+          if (i % 30 == 0) {
+            _buyWhatHelps(game);
+            paint();
+          }
+          game.update(1 / 60);
+        }
+        _autoPlay(game);
         paint();
-      }
-      for (var i = 0; i < 60 * 12; i++) {
-        if (i % 30 == 0) _buyWhatHelps(game);
-        game.update(1 / 60);
-        if (i % 30 == 0) paint();
-      }
-      _autoPlay(game);
-      paint();
-      expect(game.result.value, isNotNull);
-    },
-  );
+        expect(game.result.value, isNotNull);
+      },
+    );
+  }
 }
 
 final _sounds = _FakeSounds();

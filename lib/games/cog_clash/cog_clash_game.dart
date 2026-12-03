@@ -21,6 +21,23 @@ import 'cog_painter.dart';
 /// the whole wave (see [CogBattle]). Power changes the moment the board
 /// changes. Defeated enemies pay coins.
 ///
+/// From level 4 waves come in kinds ([CogTrait]): armored waves shrug
+/// off small hits, a swarm feeds the burst, runners arrive early. The
+/// arena names the kind of the current wave, and the countdown and a
+/// corner note name the next one with a tip, so the player can rebuild
+/// before it walks in.
+///
+/// Coin timing ([CogShop]): when a wave falls, unspent coins earn
+/// interest (+1 per 5, at most +3), shown next to the coin count before
+/// the player commits. Rerolls cost 1, 2, 3... within a wave and reset
+/// to 1 when a wave falls. One offer can be locked with the lock button
+/// on its card so a reroll keeps it; buying it frees the lock.
+///
+/// A picked offer lights the sockets that would link to a weapon. Up to
+/// level [showGainsUntilLevel] each socket also shows the exact power it
+/// would add; later levels and the endless run hide those numbers and
+/// only mark sockets where placing would jam a chain (lower the power).
+///
 /// A level has 2 to 4 waves; stars by fighter HP left after the last
 /// one: 3 above 2/3, 2 above 1/3, else 1. The endless run
 /// ([CogClashGame.endless]) never stops; its score is the waves cleared.
@@ -73,6 +90,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   /// Bursts shown for defeated enemies so far.
   int _killBursts = 0;
 
+  /// Interest coins paid so far.
+  int _interestPaid = 0;
+
   /// Longest frame the game steps at once (for example after a pause).
   static const double maxFrame = 0.1;
 
@@ -80,18 +100,45 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   static const double _shakeLife = 0.25;
   static const int _maxPopups = 12;
 
+  /// Last level whose sockets show the exact power gain of the picked
+  /// offer (a tutorial). Later levels and the endless run hide it.
+  static const int showGainsUntilLevel = 3;
+
+  /// Label drawn on a socket where placing would jam a chain, when the
+  /// exact numbers are hidden.
+  static const String jamLabel = 'jam';
+
   bool get isEndless => config.isEndless;
 
   /// True once the run ended (won, lost or ended).
   bool get isOver => result.value != null;
 
-  /// Power change of placing the picked offer in [socket], or 0.
+  /// True when sockets show the exact power gain of the picked offer:
+  /// levels 1 to [showGainsUntilLevel], never in the endless run.
+  bool get showsGains => !isEndless && config.level <= showGainsUntilLevel;
+
+  /// Power change of placing the picked offer in [socket], or 0. Negative
+  /// when placing would jam a chain.
   @visibleForTesting
   int previewGain(int socket) => _preview[socket] ?? 0;
+
+  /// Text drawn on empty [socket] for the picked offer, or null: the
+  /// exact change while [showsGains], else only [jamLabel] on a jam.
+  @visibleForTesting
+  String? previewLabel(int socket) {
+    final gain = _preview[socket];
+    if (gain == null) return null;
+    if (showsGains) return gain > 0 ? '+$gain' : '$gain';
+    return gain < 0 ? jamLabel : null;
+  }
 
   /// Bursts shown for defeated enemies so far.
   @visibleForTesting
   int get killBursts => _killBursts;
+
+  /// Interest coins paid at wave ends so far.
+  @visibleForTesting
+  int get interestPaid => _interestPaid;
 
   @override
   bool get hasProgress => _placed || battle.hasStarted;
@@ -110,6 +157,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   late Rect _boardPanel;
   late Rect _caption;
   late List<Rect> _offerRects;
+  late List<Rect> _lockRects;
   late Rect _rerollRect;
   late Rect _wavePill;
   late Path _gearSmall;
@@ -120,9 +168,13 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   static const double _pad = 10;
   static const double _headerHeight = 28;
   static const double _captionHeight = 26;
-  static const double _offerHeight = 88;
+  static const double _offerHeight = 100;
+
+  /// Side of the lock button in the bottom right of an offer card.
+  static const double _lockSize = 48;
   static const double _buttonHeight = 52;
   static const double _gap = 10;
+  static const double _offerGearRadius = 24;
 
   @override
   void onGameResize(Vector2 size) {
@@ -167,6 +219,15 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       for (var i = 0; i < CogShop.offerCount; i++)
         Rect.fromLTWH(left + i * (offerW + 10), offerTop, offerW, _offerHeight),
     ];
+    _lockRects = [
+      for (final r in _offerRects)
+        Rect.fromLTWH(
+          r.right - _lockSize,
+          r.bottom - _lockSize,
+          _lockSize,
+          _lockSize,
+        ),
+    ];
     final buttonTop = offerTop + _offerHeight + _gap;
     final rerollW = (cw - 10) / 3;
     _rerollRect = Rect.fromLTWH(left, buttonTop, rerollW, _buttonHeight);
@@ -178,7 +239,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     );
     _gearSmall = gearPath(_cell * 0.42, 10);
     _gearWeapon = gearPath(_cell * 0.47, 12, depth: 0.2);
-    _gearOffer = gearPath(min(28, _offerHeight * 0.3), 10);
+    _gearOffer = gearPath(_offerGearRadius, 10);
     _layoutReady = true;
   }
 
@@ -192,6 +253,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
 
   Rect offerRect(int offer) => _offerRects[offer];
 
+  /// Tap area of the lock button on offer [offer].
+  Rect lockRect(int offer) => _lockRects[offer];
+
   Rect get rerollRect => _rerollRect;
 
   /// The fight area at the top.
@@ -203,6 +267,12 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   void onTapDown(TapDownEvent event) {
     if (!_layoutReady || isOver) return;
     final p = event.canvasPosition.toOffset();
+    for (var i = 0; i < _lockRects.length; i++) {
+      if (_lockRects[i].contains(p)) {
+        toggleLock(i);
+        return;
+      }
+    }
     for (var i = 0; i < _offerRects.length; i++) {
       if (_offerRects[i].contains(p)) {
         if (!selectOffer(i)) _shakeAt(_offerRects[i]);
@@ -310,7 +380,18 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     return true;
   }
 
-  /// New offers for [CogShop.rerollPrice] coin.
+  /// Locks offer [offer] so rerolls keep it, or frees it (see
+  /// [CogShop.toggleLock]).
+  bool toggleLock(int offer) {
+    if (isOver) return false;
+    shop.toggleLock(offer);
+    setup.sounds.tap();
+    _haptic();
+    return true;
+  }
+
+  /// New offers (all but the locked one) for [CogShop.rerollPrice]
+  /// coins; the price goes up by one until the wave falls.
   bool reroll() {
     if (isOver || !shop.reroll()) {
       _reject();
@@ -362,8 +443,11 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     final wave = isEndless
         ? 'Wave ${b.waveIndex + 1}'
         : 'Wave ${b.waveIndex + 1}/${config.waveCount}';
+    final trait = b.wave.trait == CogTrait.plain
+        ? ''
+        : ' ${b.wave.trait.label}';
     status.value =
-        'Coins ${shop.coins} · $wave · Fighter ${b.fighterHp.ceil()}';
+        'Coins ${shop.coins} · $wave$trait · Fighter ${b.fighterHp.ceil()}';
   }
 
   // ---------------------------------------------------------------- update
@@ -391,16 +475,17 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     final clearedBefore = battle.wavesCleared;
     battle.advance(frame);
     if (wasWaiting && !battle.isWaiting) setup.sounds.whoosh();
-    if (battle.wavesCleared > clearedBefore) {
-      setup.sounds.complete(min(battle.wavesCleared + 1, 6));
-      _haptic();
-    }
     // Defeated enemies pay coins.
     final earned = battle.coinsEarned - _coinsSeen;
     if (earned > 0) {
       _coinsSeen = battle.coinsEarned;
       shop.coins += earned;
       _refreshPreview();
+    }
+    if (battle.wavesCleared > clearedBefore) {
+      setup.sounds.complete(min(battle.wavesCleared + 1, 6));
+      _haptic();
+      if (!battle.isOver) _payInterest();
     }
     _updateStatus();
     if (battle.isOver) {
@@ -411,6 +496,16 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       } else {
         finish(const ArcadeResult.lost('Your fighter fell'));
       }
+    }
+  }
+
+  /// A wave fell: interest on the coins kept (the last kills included)
+  /// and the reroll price back to the start.
+  void _payInterest() {
+    final paid = shop.waveCleared();
+    _interestPaid += paid;
+    if (paid > 0 && _layoutReady) {
+      _addPopup('+$paid interest', _arena.center, AppColors.accentMint);
     }
   }
 
@@ -538,18 +633,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       }
       final gear = board.gearAt(s);
       if (gear == null) {
-        // Power the picked offer would add here.
-        final gain = _preview[s];
-        if (gain != null) {
-          _text.paintCentered(
-            canvas,
-            gain > 0 ? '+$gain' : '$gain',
-            c,
-            size: _cell * 0.2,
-            color: (gain > 0 ? AppColors.accentMint : AppColors.danger)
-                .withValues(alpha: 0.6 + 0.4 * pulse),
-          );
-        }
+        _drawPreview(canvas, s, c, pulse);
         continue;
       }
       final on = powered.contains(s);
@@ -563,6 +647,25 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
         _cell * 0.26,
       );
     }
+  }
+
+  /// What the picked offer would do in empty [socket]: the exact change
+  /// in early levels, later only a red warning on a jam.
+  void _drawPreview(Canvas canvas, int socket, Offset c, double pulse) {
+    final label = previewLabel(socket);
+    if (label == null) return;
+    final jam = previewGain(socket) < 0;
+    final color = jam ? AppColors.danger : AppColors.accentMint;
+    if (jam) {
+      canvas.drawCircle(c, _cell * 0.34, _stroke(AppColors.danger, 2.5));
+    }
+    _text.paintCentered(
+      canvas,
+      label,
+      c,
+      size: _cell * 0.2,
+      color: color.withValues(alpha: 0.6 + 0.4 * pulse),
+    );
   }
 
   void _drawWeapon(Canvas canvas, Offset c, int weapon, double angle) {
@@ -657,21 +760,23 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       final spin = selectedOffer == i ? _time * 2 : 0.0;
       _drawGear(
         canvas,
-        Offset(rect.center.dx, rect.top + 34),
+        Offset(rect.center.dx, rect.top + _offerGearRadius + 4),
         gear,
         _gearOffer,
         spin,
         afford ? 1 : 0.35,
-        15,
+        14,
       );
+      final lock = _lockRects[i];
       _text.paintCentered(
         canvas,
         gear.price == 1 ? '1 coin' : '${gear.price} coins',
-        Offset(rect.center.dx, rect.bottom - 14),
+        Offset((rect.left + lock.left) / 2 + 4, lock.center.dy),
         size: 13,
         color: afford ? AppColors.text : AppColors.textMuted,
         weight: FontWeight.w600,
       );
+      _drawLock(canvas, lock.center, shop.lockedOffer == i);
     }
     // Reroll: glass pill.
     final reroll = RRect.fromRectAndRadius(
@@ -682,23 +787,72 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     canvas.drawRRect(reroll, _stroke(AppColors.glassBorder));
     _text.paintCentered(
       canvas,
-      'Reroll · ${CogShop.rerollPrice}',
+      'Reroll · ${shop.rerollPrice}',
       _rerollRect.center,
       size: 16,
-      color: shop.coins >= CogShop.rerollPrice
-          ? AppColors.text
-          : AppColors.textMuted,
+      color: shop.canReroll ? AppColors.text : AppColors.textMuted,
     );
     // Coins and the wave state.
     final pill = RRect.fromRectAndRadius(_wavePill, const Radius.circular(999));
     canvas.drawRRect(pill, _fill(AppColors.glassStrong));
     canvas.drawRRect(pill, _stroke(AppColors.glassBorder));
+    final hint = _interestHint;
+    final lift = hint == null ? 0.0 : 8.0;
     _text.paintCentered(
       canvas,
       'Coins ${shop.coins} · $_waveLabel',
-      _wavePill.center,
+      _wavePill.center - Offset(0, lift),
       size: 15,
       color: AppColors.text,
+    );
+    if (hint != null) {
+      _text.paintCentered(
+        canvas,
+        hint,
+        _wavePill.center + const Offset(0, 11),
+        size: 11,
+        color: shop.interest > 0 ? AppColors.accentMint : AppColors.textMuted,
+        weight: FontWeight.w600,
+      );
+    }
+  }
+
+  /// What the coins kept now would earn when the wave falls, or null on
+  /// the last wave of a level (no wave end to pay at).
+  String? get _interestHint {
+    final last = config.waveCount;
+    if (last != null && battle.waveIndex >= last - 1) return null;
+    final paid = shop.interest;
+    if (paid == 0) {
+      return 'Keep ${CogShop.coinsPerInterest} coins: +1 at wave end';
+    }
+    final cap = paid >= CogShop.maxInterest ? ' (max)' : '';
+    return '+$paid at wave end$cap';
+  }
+
+  /// Padlock: closed and bright when the offer is locked.
+  void _drawLock(Canvas canvas, Offset c, bool locked) {
+    final color = locked ? AppColors.accentMint : AppColors.textMuted;
+    final body = Rect.fromCenter(
+      center: c + const Offset(0, 3),
+      width: 14,
+      height: 11,
+    );
+    if (locked) {
+      canvas.drawCircle(c, 15, _fill(AppColors.glassStrong));
+      canvas.drawCircle(c, 15, _stroke(AppColors.accentMint, 1.5));
+    }
+    // Shackle: closed over the body, or lifted open.
+    final shackle = Rect.fromLTWH(
+      body.left + 3,
+      body.top - 7,
+      body.width - 6,
+      12,
+    ).shift(locked ? Offset.zero : const Offset(0, -3));
+    canvas.drawArc(shackle, pi, pi, false, _stroke(color, 2));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(2)),
+      _fill(color),
     );
   }
 
@@ -764,23 +918,49 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       _renderCountdown(canvas, b);
     } else {
       _renderWave(canvas, b, unit);
+      _renderNextNote(canvas, b);
     }
     canvas.restore();
   }
 
-  /// Big "Wave 2 in 3" while the board is built between waves.
+  /// True when the run has waves of more than one kind, so the arena
+  /// names them. Levels 1 to 3 only have plain waves.
+  late final bool _hasTraits =
+      isEndless ||
+      [for (var k = 0; k < config.waveCount!; k++) config.traitOf(k)]
+          .any((t) => t != CogTrait.plain);
+
+  /// Color of the enemies and labels of [trait]; null for plain waves.
+  static Color? _traitColor(CogTrait trait) => switch (trait) {
+    CogTrait.plain => null,
+    CogTrait.armored => const Color(0xFFA9B8CC),
+    CogTrait.swarm => const Color(0xFFFFC870),
+    CogTrait.runners => const Color(0xFFFF9478),
+  };
+
+  /// Short name of [wave] for labels, with the armor of an armored wave.
+  static String _traitText(CogWave wave) => wave.trait == CogTrait.armored
+      ? '${wave.trait.label} · armor ${wave.armor}'
+      : wave.trait.label;
+
+  /// Big "Wave 2 in 3" while the board is built between waves, with the
+  /// kind of the coming wave and how to beat it.
   void _renderCountdown(Canvas canvas, CogBattle b) {
     final secs = b.waitLeft.ceil();
     final k = b.waitLeft - b.waitLeft.floor();
+    final wave = b.wave;
+    final named = _hasTraits;
     final center = Offset(
       _arena.center.dx + _arena.width * 0.12,
-      _arena.center.dy - 8,
+      _arena.center.dy - (named ? 14 : 8),
     );
     final title = _text.get(
-      'Wave ${b.waveIndex + 1}',
+      named
+          ? 'Wave ${b.waveIndex + 1} · ${_traitText(wave)}'
+          : 'Wave ${b.waveIndex + 1}',
       size: 15,
-      color: AppColors.textMuted,
-      weight: FontWeight.w600,
+      color: _traitColor(wave.trait) ?? AppColors.textMuted,
+      weight: FontWeight.w700,
     );
     title.paint(canvas, center - Offset(title.width / 2, title.height + 18));
     final number = _text.get(
@@ -795,6 +975,30 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     );
     number.paint(canvas, center - Offset(number.width / 2, number.height / 2));
     canvas.restore();
+    if (named && wave.trait.hint.isNotEmpty) {
+      _text.paintCentered(
+        canvas,
+        wave.trait.hint,
+        center + Offset(0, number.height / 2 + 10),
+        size: 13,
+        color: AppColors.text,
+        weight: FontWeight.w600,
+      );
+    }
+  }
+
+  /// "Next: Swarm" in the top-left corner while a wave walks, so the
+  /// player can start the rebuild early.
+  void _renderNextNote(Canvas canvas, CogBattle b) {
+    final next = b.nextWave;
+    if (!_hasTraits || next == null) return;
+    final label = _text.get(
+      'Next: ${_traitText(next)}',
+      size: 12,
+      color: _traitColor(next.trait) ?? AppColors.textMuted,
+      weight: FontWeight.w600,
+    );
+    label.paint(canvas, Offset(_arena.left + 22, _arena.top + 10));
   }
 
   void _renderWave(Canvas canvas, CogBattle b, double unit) {
@@ -804,38 +1008,14 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       final x = b.enemyX[i];
       if (x > CogBattle.arenaLength + 6) continue;
       final bob = (sin(_time * 9 + i) * 0.5 + 0.5) * unit * 0.15;
-      final base = _arenaPoint(x, bob);
       // The front enemy flashes white when a shot lands.
-      final tint = _palette[(i.isEven ? 0 : 4) % _palette.length];
-      final hit = i == b.front && _hitFlash > 0;
-      final color = hit
-          ? Color.lerp(tint, const Color(0xFFFFFFFF), 0.6)!
-          : tint;
-      final body = Rect.fromCenter(
-        center: base - Offset(0, unit * 0.75),
-        width: unit * 1.3,
-        height: unit * 1.5,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          body,
-          topLeft: Radius.circular(unit * 0.65),
-          topRight: Radius.circular(unit * 0.65),
-          bottomLeft: Radius.circular(unit * 0.2),
-          bottomRight: Radius.circular(unit * 0.2),
-        ),
-        _fill(color),
-      );
-      final eye = _fill(AppColors.well);
-      canvas.drawCircle(
-        body.center + Offset(-unit * 0.28, -unit * 0.2),
-        unit * 0.1,
-        eye,
-      );
-      canvas.drawCircle(
-        body.center + Offset(unit * 0.05, -unit * 0.2),
-        unit * 0.1,
-        eye,
+      _drawEnemy(
+        canvas,
+        _arenaPoint(x, bob),
+        unit,
+        i,
+        b.wave.trait,
+        hit: i == b.front && _hitFlash > 0,
       );
     }
     // Shots.
@@ -861,6 +1041,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       );
       final y = max(a.top + 6 + label.height, mid.dy);
       label.paint(canvas, Offset(x - label.width / 2, y - label.height));
+      _traitPill(canvas, b.wave, x, y - label.height - 4);
       _bar(
         canvas,
         Rect.fromCenter(center: Offset(x, y + 6), width: 90, height: 6),
@@ -868,6 +1049,116 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
         _palette[0],
       );
     }
+  }
+
+  /// Pill with the kind of [wave], centered on [x] with its bottom at
+  /// [bottom] (kept inside the arena). Nothing for plain waves.
+  void _traitPill(Canvas canvas, CogWave wave, double x, double bottom) {
+    final color = _traitColor(wave.trait);
+    if (color == null) return;
+    final p = _text.get(
+      _traitText(wave),
+      size: 12,
+      color: color,
+      weight: FontWeight.w700,
+    );
+    final a = _arena;
+    final w = p.width + 18;
+    final h = p.height + 4;
+    final left = (x - w / 2).clamp(a.left + 12, a.right - 12 - w);
+    final top = max(a.top + 4, bottom - h);
+    final r = RRect.fromRectAndRadius(
+      Rect.fromLTWH(left, top, w, h),
+      const Radius.circular(999),
+    );
+    canvas.drawRRect(r, _fill(AppColors.well.withValues(alpha: 0.7)));
+    canvas.drawRRect(r, _stroke(color.withValues(alpha: 0.7), 1.5));
+    p.paint(canvas, Offset(left + 9, top + 2));
+  }
+
+  /// One enemy standing on [base]. Its look tells the kind of wave:
+  /// armored ones are wide and steel gray with a visor, a swarm is small
+  /// and amber, runners are slim, lean forward and leave speed lines.
+  void _drawEnemy(
+    Canvas canvas,
+    Offset base,
+    double unit,
+    int index,
+    CogTrait trait, {
+    required bool hit,
+  }) {
+    final tint =
+        _traitColor(trait) ??
+        _palette[(index.isEven ? 0 : 4) % _palette.length];
+    final shade = index.isEven ? tint : Color.lerp(tint, AppColors.well, 0.2)!;
+    final color = hit
+        ? Color.lerp(shade, const Color(0xFFFFFFFF), 0.6)!
+        : shade;
+    final (wide, tall) = switch (trait) {
+      CogTrait.plain => (1.3, 1.5),
+      CogTrait.armored => (1.5, 1.6),
+      CogTrait.swarm => (0.9, 1.0),
+      CogTrait.runners => (1.0, 1.5),
+    };
+    canvas.save();
+    canvas.translate(base.dx, base.dy);
+    if (trait == CogTrait.runners) {
+      // Speed lines behind, then lean into the walk (to the left).
+      for (var k = 0; k < 2; k++) {
+        final y = -unit * (0.5 + 0.45 * k);
+        canvas.drawLine(
+          Offset(unit * 0.7, y),
+          Offset(unit * (1.2 + 0.25 * k), y),
+          _stroke(tint.withValues(alpha: 0.5), 2),
+        );
+      }
+      canvas.rotate(-0.18);
+    }
+    final body = Rect.fromCenter(
+      center: Offset(0, -unit * tall / 2),
+      width: unit * wide,
+      height: unit * tall,
+    );
+    final round = Radius.circular(unit * wide / 2);
+    final rbody = RRect.fromRectAndCorners(
+      body,
+      topLeft: round,
+      topRight: round,
+      bottomLeft: Radius.circular(unit * 0.2),
+      bottomRight: Radius.circular(unit * 0.2),
+    );
+    canvas.drawRRect(rbody, _fill(color));
+    final eyeY = body.center.dy - unit * 0.2 * tall / 1.5;
+    final eyeR = unit * 0.1 * (trait == CogTrait.swarm ? 0.8 : 1);
+    if (trait == CogTrait.armored) {
+      // Plate rim and a dark visor with light eyes.
+      canvas.drawRRect(
+        rbody,
+        _stroke(AppColors.well.withValues(alpha: 0.5), 2),
+      );
+      final visor = Rect.fromCenter(
+        center: Offset(-unit * 0.1, eyeY),
+        width: unit * 1.0,
+        height: unit * 0.3,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(visor, Radius.circular(unit * 0.15)),
+        _fill(AppColors.well),
+      );
+      for (final dx in [-0.3, 0.05]) {
+        canvas.drawCircle(
+          Offset(unit * dx, eyeY),
+          eyeR * 0.8,
+          _fill(AppColors.danger),
+        );
+      }
+    } else {
+      final eye = _fill(AppColors.well);
+      final spread = unit * wide / 1.3;
+      canvas.drawCircle(Offset(-spread * 0.28, eyeY), eyeR, eye);
+      canvas.drawCircle(Offset(spread * 0.05, eyeY), eyeR, eye);
+    }
+    canvas.restore();
   }
 
   void _renderFighter(Canvas canvas, CogBattle b, double unit) {

@@ -218,6 +218,34 @@ class CogBoard {
   CogBoard copy() => CogBoard._copy(this);
 }
 
+/// What kind of enemies a wave holds. Each kind calls for another
+/// build, so the player rebuilds between waves.
+enum CogTrait {
+  /// Nothing special.
+  plain('Plain', ''),
+
+  /// Half the enemies, and every hit loses [CogWave.armor] damage per
+  /// enemy (at least 1 stays), so a few big Front hits beat many small
+  /// Burst hits.
+  armored('Armored', 'Big Front hits beat armor'),
+
+  /// Twice the enemies with half the HP each, so the Burst weapon (one
+  /// shot hits them all) does double work.
+  swarm('Swarm', 'Burst hits them all'),
+
+  /// Fast walkers with a bit less HP: they reach the fighter early, so
+  /// the power has to be there early.
+  runners('Runners', 'Fast! Build power early');
+
+  const CogTrait(this.label, this.hint);
+
+  /// Name shown in the arena, for example 'Swarm'.
+  final String label;
+
+  /// Short tip on how to beat the trait; empty for [plain].
+  final String hint;
+}
+
 /// One wave of enemies. They share [hp]; each defeated enemy pays
 /// [coinsPerKill] coins.
 class CogWave {
@@ -227,6 +255,8 @@ class CogWave {
     required this.speed,
     required this.dps,
     required this.coinsPerKill,
+    this.trait = CogTrait.plain,
+    this.armor = 0,
   });
 
   /// Shared HP of the whole wave.
@@ -241,18 +271,76 @@ class CogWave {
 
   final int coinsPerKill;
 
+  /// What kind of enemies the wave holds.
+  final CogTrait trait;
+
+  /// Damage each hit loses per enemy; 0 unless [CogTrait.armored].
+  final int armor;
+
+  /// Most enemies in a swarm wave.
+  static const int maxSwarm = 12;
+
   /// Wave with strength [s]: 0 is the first wave of level 1, and every
-  /// step up is a little harder.
-  factory CogWave.ofStrength(double s, int enemyCount) {
+  /// step up is a little harder. [trait] changes the numbers:
+  ///
+  /// * armored: half the enemies (at least 2) with 0.8x HP in all, twice
+  ///   the coins per kill and an armor of 1.2% of the plain wave HP (at
+  ///   least 2).
+  /// * swarm: twice the enemies (at most [maxSwarm]), the same total HP,
+  ///   1.3x damage per second and about half the coins per kill.
+  /// * runners: 0.8x HP and 1.7x speed.
+  factory CogWave.ofStrength(
+    double s,
+    int enemyCount, [
+    CogTrait trait = CogTrait.plain,
+  ]) {
     final capped = min(s, 24.0);
-    return CogWave(
-      hp: (24 * pow(1.32, s) + 6 * s).round(),
-      enemyCount: enemyCount,
-      speed: 6 + 0.45 * capped,
-      dps: 8 + 0.7 * capped,
-      coinsPerKill: 1 + (s ~/ 4),
-    );
+    final hp = 24 * pow(1.32, s) + 6 * s;
+    final speed = 6 + 0.45 * capped;
+    final dps = 8 + 0.7 * capped;
+    final coins = 1 + (s ~/ 4);
+    return switch (trait) {
+      CogTrait.plain => CogWave(
+        hp: hp.round(),
+        enemyCount: enemyCount,
+        speed: speed,
+        dps: dps,
+        coinsPerKill: coins,
+      ),
+      CogTrait.armored => CogWave(
+        hp: (hp * 0.8).round(),
+        enemyCount: max(2, (enemyCount + 1) ~/ 2),
+        speed: speed,
+        dps: dps,
+        coinsPerKill: coins * 2,
+        trait: trait,
+        armor: max(2, (hp * 0.01).round()),
+      ),
+      CogTrait.swarm => CogWave(
+        hp: hp.round(),
+        enemyCount: min(maxSwarm, enemyCount * 2),
+        speed: speed,
+        dps: dps * 1.3,
+        coinsPerKill: (coins + 1) ~/ 2,
+        trait: trait,
+      ),
+      CogTrait.runners => CogWave(
+        hp: (hp * 0.8).round(),
+        enemyCount: enemyCount,
+        speed: speed * 1.7,
+        dps: dps,
+        coinsPerKill: coins,
+        trait: trait,
+      ),
+    };
   }
+
+  /// Damage one hit of [damage] deals to one enemy: [armor] less, but at
+  /// least 1.
+  int hitOf(int damage) => armor == 0 ? damage : max(1, damage - armor);
+
+  @override
+  String toString() => '${trait.label}(hp $hp, x$enemyCount)';
 }
 
 /// Numbers for one level, or for the endless run. Enemies come in waves
@@ -352,12 +440,71 @@ class CogLevel {
   CogWave wave(int index) => CogWave.ofStrength(
     strength + strengthPerWave * index,
     isEndless ? min(8, enemyCount + index ~/ 3) : enemyCount,
+    traitOf(index),
   );
+
+  /// Traits of levels 4 to 9, one list per level. Each level brings in
+  /// at most one new trait: swarm at 4 (with the Burst weapon), runners
+  /// at 6, armored at 8.
+  static const List<List<CogTrait>> _introTraits = [
+    [CogTrait.plain, CogTrait.swarm, CogTrait.plain],
+    [CogTrait.swarm, CogTrait.plain, CogTrait.swarm],
+    [CogTrait.plain, CogTrait.runners, CogTrait.swarm],
+    [CogTrait.runners, CogTrait.swarm, CogTrait.runners],
+    [CogTrait.plain, CogTrait.armored, CogTrait.swarm],
+    [CogTrait.runners, CogTrait.armored, CogTrait.swarm],
+  ];
+
+  /// From level 10 every level has each trait once, in one of these
+  /// orders (by the level). Armored and runners never open a level: the
+  /// player needs a few kills first to afford the counter.
+  static const List<List<CogTrait>> _mixTraits = [
+    [CogTrait.swarm, CogTrait.armored, CogTrait.runners, CogTrait.plain],
+    [CogTrait.plain, CogTrait.swarm, CogTrait.armored, CogTrait.runners],
+    [CogTrait.swarm, CogTrait.plain, CogTrait.runners, CogTrait.armored],
+    [CogTrait.plain, CogTrait.runners, CogTrait.armored, CogTrait.swarm],
+  ];
+
+  /// Endless traits after the first two plain waves, repeating.
+  static const List<CogTrait> _endlessTraits = [
+    CogTrait.swarm,
+    CogTrait.runners,
+    CogTrait.armored,
+    CogTrait.plain,
+    CogTrait.armored,
+    CogTrait.swarm,
+    CogTrait.runners,
+  ];
+
+  /// Trait of wave [index] (0-based). Fixed by the level and the index:
+  /// levels 1 to 3 are plain, levels 4 to 9 bring in one trait at a time,
+  /// later levels and the endless run mix all of them.
+  CogTrait traitOf(int index) {
+    if (isEndless) {
+      if (index < 2) return CogTrait.plain;
+      return _endlessTraits[(index - 2) % _endlessTraits.length];
+    }
+    if (level <= 3) return CogTrait.plain;
+    if (level <= 9) {
+      final traits = _introTraits[level - 4];
+      return traits[index % traits.length];
+    }
+    final traits = _mixTraits[level % _mixTraits.length];
+    return traits[index % traits.length];
+  }
 
   CogBoard newBoard() => CogBoard(cols: cols, rows: rows, weapons: weapons);
 }
 
 /// The coins and the three offers of the shop.
+///
+/// Coin timing: a reroll costs [baseRerollPrice] and every further
+/// reroll in the same wave costs one coin more (1, 2, 3...). When a wave
+/// falls, [waveCleared] pays interest on the unspent coins (see
+/// [interestFor]) and resets the reroll price. One offer can be locked
+/// ([toggleLock]) so a reroll keeps it. Offers come from a random seeded
+/// with the level number, so a level always deals the same gears for
+/// the same choices.
 class CogShop {
   CogShop(this.config) : coins = config.coins, _random = Random(config.level) {
     for (var i = 0; i < offerCount; i++) {
@@ -366,36 +513,84 @@ class CogShop {
   }
 
   static const int offerCount = 3;
-  static const int rerollPrice = 1;
+
+  /// Price of the first reroll in a wave.
+  static const int baseRerollPrice = 1;
+
+  /// Unspent coins that earn one coin of interest when a wave falls.
+  static const int coinsPerInterest = 5;
+
+  /// Most interest paid for one wave.
+  static const int maxInterest = 3;
 
   final CogLevel config;
   final Random _random;
   int coins;
   final List<Gear> offers = [];
 
+  /// Rerolls bought since the last wave fell.
+  int _rerolls = 0;
+
+  /// Offer that a reroll keeps, or null.
+  int? lockedOffer;
+
+  /// Interest paid on [coins] unspent coins when a wave falls: one coin
+  /// per [coinsPerInterest], at most [maxInterest].
+  static int interestFor(int coins) =>
+      min(maxInterest, max(0, coins) ~/ coinsPerInterest);
+
+  /// Interest the current coins would earn when the wave falls.
+  int get interest => interestFor(coins);
+
+  /// Price of the next reroll: [baseRerollPrice] plus one per reroll
+  /// already bought in this wave.
+  int get rerollPrice => baseRerollPrice + _rerolls;
+
   bool canAfford(int offer) => offers[offer].price <= coins;
 
-  /// Pays for offer [offer] and puts a new offer in its place.
-  /// Returns null when there are not enough coins.
+  bool get canReroll => coins >= rerollPrice;
+
+  /// Pays for offer [offer] and puts a new offer in its place. Buying
+  /// the locked offer frees the lock. Returns null when there are not
+  /// enough coins.
   Gear? buy(int offer) {
     if (!canAfford(offer)) return null;
     final gear = offers[offer];
     coins -= gear.price;
     offers[offer] = _roll();
+    if (lockedOffer == offer) lockedOffer = null;
     return gear;
   }
 
   /// Adds the sell price of [gear] to the coins.
   void sell(Gear gear) => coins += gear.sellPrice;
 
-  /// Replaces all offers for [rerollPrice]. False without coins.
+  /// Locks [offer] so rerolls keep it, or frees it when it is already
+  /// locked. Only one offer is locked at a time: locking another one
+  /// moves the lock.
+  void toggleLock(int offer) =>
+      lockedOffer = lockedOffer == offer ? null : offer;
+
+  /// Replaces every offer but the locked one for [rerollPrice], which
+  /// then goes up by one. False without enough coins.
   bool reroll() {
-    if (coins < rerollPrice) return false;
+    if (!canReroll) return false;
     coins -= rerollPrice;
+    _rerolls++;
     for (var i = 0; i < offerCount; i++) {
-      offers[i] = _roll();
+      if (i != lockedOffer) offers[i] = _roll();
     }
     return true;
+  }
+
+  /// Call when a wave falls: pays [interest] on the unspent coins,
+  /// resets the reroll price to [baseRerollPrice] and returns the
+  /// interest paid.
+  int waveCleared() {
+    final paid = interest;
+    coins += paid;
+    _rerolls = 0;
+    return paid;
   }
 
   Gear _roll() {
