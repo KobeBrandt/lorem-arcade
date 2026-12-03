@@ -1,0 +1,260 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flame/events.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/services.dart';
+
+import '../../arcade/arcade_level_game.dart';
+import 'isle_link_board.dart';
+import 'isle_link_generator.dart';
+import 'isle_link_painter.dart';
+
+/// Isle Link: link numbered islands with bridges. Every island needs as
+/// many bridges as its number, a pair of islands holds at most two
+/// bridges, bridges run straight and never cross, and in the end all
+/// islands form one group.
+///
+/// Drag from an island toward a neighbour, or tap the water between two
+/// islands, to step their bridges 0 -> 1 -> 2 -> 0. A bridge that would
+/// cross another is not built; a bridge onto a full island turns it red.
+/// Both count as a mistake, and stars come from the mistakes, see
+/// [isleLinkStars]. There is no way to lose.
+///
+/// Levels are endless; [generateIsleLinkPuzzle] builds each from its
+/// level number, so the same level is always the same puzzle.
+class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
+  IsleLinkGame(ArcadeSetup setup)
+    : this.withPuzzle(setup, generateIsleLinkPuzzle(setup.level));
+
+  /// A game on a given [puzzle] instead of the level's. For tests.
+  IsleLinkGame.withPuzzle(super.setup, IsleLinkPuzzle puzzle)
+    : board = IsleLinkBoard(puzzle) {
+    _mapCells();
+    _updateStatus();
+  }
+
+  /// Widest grid on tablets, in logical pixels.
+  static const double maxGridSize = 520;
+
+  /// A drag must go this far from the island, in cells, to pick an edge.
+  static const double dragReach = 0.35;
+
+  final IsleLinkBoard board;
+  final IsleLinkPainter _painter = IsleLinkPainter();
+
+  IsleLinkPuzzle get puzzle => board.puzzle;
+
+  bool _touched = false;
+
+  /// Grid rectangle on screen and the size of one cell.
+  Rect gridRect = Rect.zero;
+  double cell = 0;
+
+  /// Real time since the start, for pulses.
+  double clock = 0;
+
+  /// Island the current drag started on, or null.
+  int? dragIsland;
+
+  /// Edge the current drag points at, or -1.
+  int dragEdge = -1;
+
+  /// Edge of the last refused crossing and a flash that fades 1 to 0.
+  int flashEdge = -1;
+  double flash = 0;
+
+  int? _pointer;
+  Offset _dragFrom = Offset.zero;
+
+  /// Horizontal and vertical edge running over each water cell, or -1.
+  late final List<int> _hEdgeAt;
+  late final List<int> _vEdgeAt;
+
+  @override
+  bool get hasProgress => _touched;
+
+  @override
+  Color backgroundColor() => const Color(0x00000000);
+
+  void _mapCells() {
+    final n = puzzle.size;
+    _hEdgeAt = List.filled(n * n, -1);
+    _vEdgeAt = List.filled(n * n, -1);
+    for (var e = 0; e < puzzle.edges.length; e++) {
+      final map = puzzle.edges[e].horizontal ? _hEdgeAt : _vEdgeAt;
+      for (final (row, col) in puzzle.cellsOf(e)) {
+        map[row * n + col] = e;
+      }
+    }
+  }
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    const pad = 24.0;
+    final side = min(maxGridSize, min(size.x, size.y) - pad * 2);
+    cell = max(1.0, side / puzzle.size);
+    final w = cell * puzzle.size;
+    gridRect = Rect.fromLTWH((size.x - w) / 2, (size.y - w) / 2, w, w);
+  }
+
+  /// Screen center of a cell.
+  Offset cellCenter(int row, int col) => Offset(
+    gridRect.left + (col + 0.5) * cell,
+    gridRect.top + (row + 0.5) * cell,
+  );
+
+  /// Screen center of an island.
+  Offset islandCenter(int island) =>
+      cellCenter(puzzle.islands[island].row, puzzle.islands[island].col);
+
+  /// The island whose center is nearest to [point], within 0.75 cell.
+  int? islandNear(Offset point) {
+    int? best;
+    var bestDist = cell * 0.75;
+    for (var i = 0; i < puzzle.islands.length; i++) {
+      final d = (islandCenter(i) - point).distance;
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  // ---------------------------------------------------------------- input
+
+  @override
+  void onDragStart(DragStartEvent event) {
+    super.onDragStart(event);
+    if (_pointer != null || result.value != null || cell <= 1) return;
+    final point = event.localPosition.toOffset();
+    final island = islandNear(point);
+    if (island == null) return;
+    _pointer = event.pointerId;
+    _dragFrom = point;
+    dragIsland = island;
+    dragEdge = -1;
+  }
+
+  @override
+  void onDragUpdate(DragUpdateEvent event) {
+    if (event.pointerId != _pointer) return;
+    final to = event.localEndPosition.toOffset();
+    dragEdge = (to - _dragFrom).distance < cell * dragReach
+        ? -1
+        : edgeToward(dragIsland!, to);
+  }
+
+  /// The edge from [island] in the main direction of [point], or -1
+  /// when [point] is still on the island or no neighbour lies that way.
+  int edgeToward(int island, Offset point) {
+    final delta = point - islandCenter(island);
+    if (delta.distance < cell * dragReach) return -1;
+    return delta.dx.abs() >= delta.dy.abs()
+        ? puzzle.edgeFrom(island, 0, delta.dx.sign.toInt())
+        : puzzle.edgeFrom(island, delta.dy.sign.toInt(), 0);
+  }
+
+  @override
+  void onDragEnd(DragEndEvent event) {
+    super.onDragEnd(event);
+    if (event.pointerId != _pointer) return;
+    final edge = dragEdge;
+    _endDrag();
+    if (edge >= 0) cycleEdge(edge);
+  }
+
+  @override
+  void onDragCancel(DragCancelEvent event) {
+    super.onDragCancel(event);
+    if (event.pointerId != _pointer) return;
+    _endDrag();
+  }
+
+  void _endDrag() {
+    _pointer = null;
+    dragIsland = null;
+    dragEdge = -1;
+  }
+
+  @override
+  void onTapUp(TapUpEvent event) {
+    final edge = edgeAt(event.localPosition.toOffset());
+    if (edge >= 0) cycleEdge(edge);
+  }
+
+  /// The edge whose water is under [point], or -1. Where a row and a
+  /// column edge meet, a built one wins, else the one whose line is
+  /// nearer to the tap.
+  int edgeAt(Offset point) {
+    if (cell <= 1 || !gridRect.contains(point)) return -1;
+    final col = ((point.dx - gridRect.left) / cell).floor();
+    final row = ((point.dy - gridRect.top) / cell).floor();
+    final index = row * puzzle.size + col;
+    final h = _hEdgeAt[index], v = _vEdgeAt[index];
+    if (h < 0 || v < 0) return max(h, v);
+    if (board.bridgesOn(h) > 0) return h;
+    if (board.bridgesOn(v) > 0) return v;
+    final center = cellCenter(row, col);
+    return (point.dy - center.dy).abs() <= (point.dx - center.dx).abs() ? h : v;
+  }
+
+  /// Steps the bridges of [edge]. Public for tests.
+  IsleLinkOutcome cycleEdge(int edge) {
+    if (result.value != null) return IsleLinkOutcome.ignored;
+    final outcome = board.cycle(edge);
+    switch (outcome) {
+      case IsleLinkOutcome.ignored:
+        return outcome;
+      case IsleLinkOutcome.added:
+        setup.sounds.tap();
+        if (setup.haptics) HapticFeedback.lightImpact();
+      case IsleLinkOutcome.removed:
+        setup.sounds.whoosh();
+        if (setup.haptics) HapticFeedback.selectionClick();
+      case IsleLinkOutcome.over:
+      case IsleLinkOutcome.crossed:
+        setup.sounds.blocked();
+        if (setup.haptics) HapticFeedback.mediumImpact();
+    }
+    if (outcome == IsleLinkOutcome.crossed) {
+      flashEdge = edge;
+      flash = 1;
+    }
+    _touched = true;
+    _updateStatus();
+    if (board.solved) {
+      setup.sounds.complete(3);
+      if (setup.haptics) HapticFeedback.heavyImpact();
+      finish(ArcadeResult.won(isleLinkStars(board.mistakes)));
+    }
+    return outcome;
+  }
+
+  void _updateStatus() {
+    final mistakes = 'Mistakes ${board.mistakes}';
+    final groups = board.groups;
+    if (board.allSatisfied && groups > 1) {
+      status.value = 'Numbers met, but $groups groups: link them · $mistakes';
+      return;
+    }
+    status.value =
+        'Isles ${board.satisfiedCount}/${puzzle.islands.length} · $mistakes';
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    final step = min(dt, 0.1);
+    clock += step;
+    if (flash > 0) flash = max(0, flash - step * 1.5);
+  }
+
+  @override
+  void render(Canvas canvas) {
+    if (cell > 1) _painter.render(canvas, this);
+    super.render(canvas);
+  }
+}
