@@ -36,8 +36,18 @@ of enemies walk in. Number gears add power, 2x and 3x gears multiply the
 number gears right next to them, and equal gears next to each other merge.
 A chain that touches both weapons jams, so keep them apart: the front weapon
 fires fast at the first enemy, the burst weapon fires slowly at the whole
-wave. Power changes the moment you place or
-sell a gear, and defeated enemies pay coins for more. Beat 2 to 4 waves per
+wave. Power changes the moment you place or sell a gear, and defeated
+enemies pay coins for more. From level 4 the waves come in kinds: a
+**swarm** of small enemies is food for the burst, **armored** enemies shrug
+off small hits so the front weapon has to hit hard, and **runners** reach
+you fast. The arena names the next wave ahead of time, so you can rebuild
+before it walks in. Spend now or save: when a wave falls, every 5 unspent
+coins pay 1 coin of interest (up to 3). Rerolls cost 1, then 2, then 3
+coins within a wave and drop back to 1 when the wave falls, and the lock on
+an offer card keeps that gear through a reroll. In levels 1 to 3 each
+socket shows the exact power a gear would add; after that you work it out
+yourself, and only sockets where a gear would jam a chain are marked in
+red. Beat 2 to 4 waves per
 level, or play **Endless**: the waves never stop, and your score is the
 number of waves you clear.
 
@@ -75,6 +85,118 @@ until one of them is gone. Douse the burning fort at the end; more water
 left gives more stars. Later levels add rows where every gate hurts, x3 and
 /3 gates and rows of three gates. Or play **Endless**: wave after wave of
 gates and fires, and your score is the number of waves you clear.
+
+### Loop Turn
+Every tile holds a piece of line: an end, a straight, a curve, a T or a
+cross. Tap a tile to turn it a quarter, and turn them until every line end
+meets another one and no loose end is left. Any closed layout counts.
+Closed shapes glow as you go. Later levels add locked tiles that never
+turn, a power source every tile must connect to, and pairs of tinted tiles
+that turn together. Reach the par in taps for three stars.
+
+### Ice Push
+A frozen grid with crates and goal rings. Swipe or use the arrows to send
+your skater sliding until something stops it; a crate it ends up against
+gets kicked and slides on its own. Get every crate onto a ring. Later
+levels add rough patches that stop whatever slides onto them, holes that a
+crate fills to make new ice, and colored crates that only count on rings
+of their color. Undo is free to use but every move still counts; match
+the level's par for 3 stars.
+
+### Rail Lay
+Link each pair of same-colored stations with track. Tiles come one at a
+time, and you can see the next two: tap the tile in hand to turn it, then
+tap an empty cell to lay it. Laid track stays put, and two lines of
+different colors may never touch. One free skip per level throws a tile
+away. Run out of tiles first and the level is lost; more tiles left (and
+any closed loops) give more stars. Later levels add rocks, lakes, tees,
+crossings and bridges.
+
+### Isle Link
+Numbered islands sit in open water. Link them with straight bridges so
+every island ends up with exactly its number of bridges. A pair of islands
+takes at most two bridges, bridges never cross, and in the end all islands
+must form one group. Drag from an island toward a neighbour, or tap the
+water between them, to go from one bridge to two to none. Building over a
+number or across another bridge costs a star.
+
+### Arrow Out
+A grid packed with arrow blocks. Tap a block and it slides the way its arrow
+points: with a clear way it leaves the board, but if another block is in the
+way it bumps into it, slides back and costs one of your three hearts. Clear
+every block to win; fewer bumps give more stars. Later levels bring long
+blocks, frozen blocks that thaw once their neighbours leave, keys that open
+locks and cracked stones that stop a block halfway and break.
+
+### Bank Shot
+Pull back anywhere like a slingshot to aim and set the power, then let go.
+The dotted guide only shows the path up to the first bounce; the rest is
+your own geometry. The ball ricochets off the walls, slows down and pops
+every orb it touches, and where it stops is where the next shot starts.
+Clear every orb within your shots; fewer shots against par give more stars.
+Later levels add slanted walls, bumpers, orbs that need two hits, portals,
+sand, a sliding bar and pits that cost a shot.
+
+### Dice Forge
+Roll five dice each round and feed them into the parts of your machine:
+a Hammer takes any die, a Twin Press wants a pair, a Bulwark only a 5 or 6.
+The foe shows what it will do this round, so you choose between hitting
+hard and blocking its blow; dice you leave in the tray are lost. Later
+levels add rerolls, Bellows that double the next part, foes that guard,
+charge up and heal, and runs of two or three fights where you pick a new
+part after each win. More health left gives more stars.
+
+### Grid Guard
+Turn-based tactics on a small board. Every foe shows in red where it will
+hit when your turn ends. Each turn play one of three movement cards: tap a
+card, then a lit square. Walk into a foe to strike it and push it back;
+pushing it into a wall, a pit, another foe or a red square does the rest.
+Biters bite, Shells shrug off strikes, Spitters shoot down a line and Rams
+charge. Later rooms grow and give you two or three guards. Clear the room
+within the turn limit; fewer turns and no damage give more stars.
+
+### Power Climb
+Your little climber has a power number. Tap a room in one of the towers to
+hop there: beat a foe with less power and its power becomes yours, but meet
+one as strong as you and the climb is over. You can only go to rooms next
+to ones you already cleared, so the order is the puzzle. Potions add,
+scrolls multiply (take them late), traps subtract, curses halve (take them
+early) and keys open locked doors. Beat the boss on top of the last tower;
+more spare power gives more stars.
+
+### Pin Drop
+A rock vault full of gold, lava, water, sand and the odd bomb, held up by
+pins. Tap a pin to pull it and everything on it falls. Get the gold into
+the cart at the bottom, but mind the order: lava that reaches the cart
+burns it, lava melts gold, and water cools lava into harmless stone. Pour
+sand first to fill the gaps in the ramp, and drop lava on a bomb to blow a
+cracked floor open. More gold in the cart gives more stars.
+
+### Beam Bend
+Light runs from the emitters in straight lines. Pick a mirror from the
+tray and tap a cell to put it down, tap it again to flip it, and
+long-press or drag it off the grid to take it back. Bend the beams onto
+every target and keep the dark targets dark. Later levels add walls,
+fixed pieces, splitters that send the light both ways, two colors of light
+and filters that tint it. Match the par to earn three stars.
+
+### Ink Ramp
+Draw lines with your finger, then tap Go: balls drop from the spout and
+roll down your ink. Get enough of them into the cup. Ink is limited, and
+the less you use the more stars you get. Ink will not go in striped zones
+or through solid blocks. Later levels bring spikes that pop balls, bouncy
+pads, fans, sliding gates, colored balls that need their own cup, and
+stars to roll through for full marks. Reset keeps your lines; Clear wipes
+them.
+
+### Totter Tower
+A block hangs above your tower: drag to move it, tap to turn it, let go to
+drop it. Stack boxes, planks, wedges, ells and round stones up to the goal
+line and keep the wobbly tower standing there for three seconds. The next
+block shows in the corner, so plan the order and the turns. Blocks that
+fall off cost one of your three lives; fewer lost blocks and staying within
+par give more stars. Later levels build on a narrow pillar, a sloped rock or
+a seesaw, with gusts of wind. Or play **Endless**: stack as high as you can.
 
 ## Features
 
