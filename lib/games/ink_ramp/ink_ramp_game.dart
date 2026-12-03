@@ -1,0 +1,417 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flame/events.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show BuildContext, Widget;
+
+import '../../arcade/arcade_level_game.dart';
+import 'ink_ramp_controls.dart';
+import 'ink_ramp_levels.dart';
+import 'ink_ramp_model.dart';
+import 'ink_ramp_painter.dart';
+
+/// Where a level stands.
+enum InkPhase {
+  /// Lines can be drawn.
+  drawing,
+
+  /// The balls are rolling.
+  running,
+
+  /// The run ended without enough balls in the cups.
+  missed,
+
+  /// Enough balls landed.
+  won,
+}
+
+/// A short burst where a ball popped or landed, in world units.
+class InkPuff {
+  InkPuff(this.at, this.color);
+
+  final Offset at;
+  final Color color;
+  double age = 0;
+}
+
+/// Ink Ramp: draw lines with a finger, then tap Go. Balls drop from the
+/// spout and roll on the lines; get enough of them into the cup.
+///
+/// Ink is limited; less ink gives more stars, see [inkStars]. Striped
+/// zones and solid blocks take no ink. Later levels add spikes that pop
+/// balls, bouncy pads, fans, sliding gates, colored balls that need the
+/// cup of their color, and stars to roll through for full marks.
+///
+/// Reset puts the balls back and keeps the lines; Clear wipes the lines.
+class InkRampGame extends ArcadeLevelGame with DragCallbacks {
+  InkRampGame(super.setup) : board = buildInkLevel(setup.level) {
+    _updateStatus();
+  }
+
+  /// Seconds between the winning ball and the result card.
+  static const double winDelay = 0.7;
+
+  /// Seconds a puff shows.
+  static const double puffLife = 0.45;
+
+  /// Finger moves shorter than this (world units) add no point.
+  static const double pointStep = 2;
+
+  final InkLevel board;
+
+  /// Lines drawn so far, as points in world units.
+  final List<List<Offset>> strokes = [];
+
+  /// The line under the finger, or null.
+  List<Offset>? current;
+
+  final ValueNotifier<InkPhase> phase = ValueNotifier(InkPhase.drawing);
+
+  /// The run while balls roll, and after it until Reset.
+  InkSim? sim;
+
+  /// Real time since the start, for animations.
+  double clock = 0;
+
+  /// Shows briefly after a line hit a no-ink spot.
+  double blockedFlash = 0;
+
+  /// Where the last no-ink hit was.
+  Offset blockedAt = Offset.zero;
+
+  final List<InkPuff> puffs = [];
+
+  // Screen layout, set in onGameResize.
+  Rect boardRect = Rect.zero;
+  double scale = 0;
+
+  final InkRampPainter _painter = InkRampPainter();
+  int? _pointer;
+  bool _waitForClear = false;
+  double _winLeft = -1;
+  double _lastHaptic = -10;
+  String _statusText = '';
+
+  @override
+  bool get hasProgress => strokes.isNotEmpty;
+
+  @override
+  Color backgroundColor() => const Color(0x00000000);
+
+  @override
+  Widget? buildControls(BuildContext context) => InkRampControls(game: this);
+
+  /// Ink used by all lines, the current one too.
+  double get inkUsed =>
+      inkOf(strokes) + (current == null ? 0 : strokeLength(current!));
+
+  double get inkLeft => max(0, board.budget - inkUsed);
+
+  /// Stars the current ink would give, before missed pickups.
+  int get inkStarsNow => inkStars(inkUsed, board.par, board.budget);
+
+  Color colorOf(int id) {
+    if (id < 0) return InkRampPainter.plainBall;
+    final palette = setup.style.palette;
+    return palette[id % palette.length];
+  }
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    const pad = 10.0;
+    final w = max(1.0, size.x - pad * 2);
+    final h = max(1.0, size.y - pad * 2);
+    scale = min(w / worldWidth, h / worldHeight);
+    final bw = worldWidth * scale;
+    final bh = worldHeight * scale;
+    boardRect = Rect.fromLTWH((size.x - bw) / 2, (size.y - bh) / 2, bw, bh);
+  }
+
+  Offset toWorld(Offset screen) =>
+      (screen - boardRect.topLeft) / (scale <= 0 ? 1 : scale);
+
+  Offset toScreen(Offset world) => boardRect.topLeft + world * scale;
+
+  // ---- Drawing ----
+
+  /// Starts a line at world point [p]. False when no line may start.
+  @visibleForTesting
+  bool beginStroke(Offset p) {
+    if (phase.value != InkPhase.drawing || result.value != null) return false;
+    _waitForClear = false;
+    if (inkLeft <= 0.5) {
+      _block(p);
+      return false;
+    }
+    if (!board.canDrawAt(p)) {
+      _block(p);
+      _waitForClear = true;
+      return false;
+    }
+    current = [p];
+    return true;
+  }
+
+  /// Moves the finger to world point [p] while drawing.
+  @visibleForTesting
+  void extendStroke(Offset p) {
+    if (phase.value != InkPhase.drawing) return;
+    final line = current;
+    if (line == null) {
+      // After a no-ink spot, a new line starts once the finger is clear.
+      if (_waitForClear && board.canDrawAt(p) && inkLeft > 0.5) {
+        _waitForClear = false;
+        current = [p];
+      }
+      return;
+    }
+    final last = line.last;
+    var next = p;
+    final step = (next - last).distance;
+    if (step < pointStep) return;
+    final left = inkLeft;
+    var outOfInk = false;
+    if (step > left) {
+      next = last + (next - last) * (left / step);
+      outOfInk = true;
+    }
+    if (!board.canDrawSegment(last, next)) {
+      _block(next);
+      endStroke();
+      _waitForClear = true;
+      return;
+    }
+    line.add(next);
+    if (outOfInk) {
+      _block(next);
+      endStroke();
+    }
+  }
+
+  /// Ends the line under the finger. Very short lines are dropped.
+  @visibleForTesting
+  void endStroke() {
+    final line = current;
+    current = null;
+    if (line == null) return;
+    if (line.length >= 2 && strokeLength(line) >= 2.5) {
+      strokes.add(line);
+      setup.sounds.tap();
+    }
+    _updateStatus();
+  }
+
+  void _block(Offset at) {
+    blockedAt = at;
+    if (blockedFlash <= 0.2) setup.sounds.blocked();
+    blockedFlash = 1;
+  }
+
+  /// Takes back the last line.
+  void undo() {
+    if (phase.value != InkPhase.drawing || strokes.isEmpty) return;
+    strokes.removeLast();
+    setup.sounds.tap();
+    _updateStatus();
+  }
+
+  /// Wipes every line and puts the balls back.
+  void clear() {
+    if (phase.value == InkPhase.won) return;
+    reset();
+    if (strokes.isEmpty) return;
+    strokes.clear();
+    setup.sounds.whoosh();
+    _updateStatus();
+  }
+
+  /// Puts the balls back and keeps the lines.
+  void reset() {
+    if (phase.value == InkPhase.won) return;
+    current = null;
+    sim = null;
+    puffs.clear();
+    phase.value = InkPhase.drawing;
+    _updateStatus();
+  }
+
+  /// Drops the balls.
+  void go() {
+    if (phase.value != InkPhase.drawing || result.value != null) return;
+    endStroke();
+    sim = InkSim(board, [for (final s in strokes) List.of(s)]);
+    phase.value = InkPhase.running;
+    setup.sounds.whoosh();
+    _updateStatus();
+  }
+
+  /// Draws [lines] at once, for tests and the level check.
+  @visibleForTesting
+  void drawLines(List<List<Offset>> lines) {
+    for (final line in lines) {
+      strokes.add(List.of(line));
+    }
+    _updateStatus();
+  }
+
+  // ---- Input ----
+
+  @override
+  void pauseEngine() {
+    super.pauseEngine();
+    if (_pointer != null) endStroke();
+    _pointer = null;
+  }
+
+  @override
+  void onDragStart(DragStartEvent event) {
+    super.onDragStart(event);
+    if (_pointer != null) return;
+    _pointer = event.pointerId;
+    beginStroke(toWorld(event.localPosition.toOffset()));
+  }
+
+  @override
+  void onDragUpdate(DragUpdateEvent event) {
+    if (event.pointerId != _pointer) return;
+    extendStroke(toWorld(event.localEndPosition.toOffset()));
+  }
+
+  @override
+  void onDragEnd(DragEndEvent event) {
+    super.onDragEnd(event);
+    if (event.pointerId != _pointer) return;
+    _pointer = null;
+    _waitForClear = false;
+    endStroke();
+  }
+
+  @override
+  void onDragCancel(DragCancelEvent event) {
+    super.onDragCancel(event);
+    if (event.pointerId != _pointer) return;
+    _pointer = null;
+    _waitForClear = false;
+    endStroke();
+  }
+
+  // ---- Play ----
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    tick(dt);
+  }
+
+  /// Plays [dt] seconds. Frames longer than 50 ms count as 50 ms.
+  @visibleForTesting
+  void tick(double dt) {
+    final frame = min(dt, 0.05);
+    clock += frame;
+    blockedFlash = max(0, blockedFlash - frame * 2.5);
+    for (final p in puffs) {
+      p.age += frame;
+    }
+    puffs.removeWhere((p) => p.age > puffLife);
+    if (_winLeft >= 0) {
+      _winLeft -= frame;
+      if (_winLeft < 0) _finishWin();
+      return;
+    }
+    final run = sim;
+    if (run == null || phase.value != InkPhase.running) return;
+    run.advance(frame);
+    _handle(run);
+    if (run.won) {
+      phase.value = InkPhase.won;
+      _winLeft = winDelay;
+      setup.sounds.win();
+      _buzz(force: true);
+    } else if (run.done) {
+      phase.value = InkPhase.missed;
+      setup.sounds.fail();
+    }
+    _updateStatus();
+  }
+
+  void _handle(InkSim run) {
+    for (final e in run.events) {
+      switch (e.kind) {
+        case SimEventKind.drop:
+          break;
+        case SimEventKind.bounce:
+          setup.sounds.tap();
+        case SimEventKind.landed:
+          setup.sounds.complete(min(run.totalCaught, 6));
+          _puff(e.at, colorOf(e.color));
+          _buzz();
+        case SimEventKind.pickup:
+          setup.sounds.complete(4);
+          _puff(e.at, InkRampPainter.gold);
+        case SimEventKind.wrong:
+        case SimEventKind.pop:
+          setup.sounds.blocked();
+          _puff(e.at, InkRampPainter.popColor);
+      }
+    }
+    run.events.clear();
+  }
+
+  void _finishWin() {
+    final run = sim;
+    final missed = board.pickups.length - (run?.pickedUp.length ?? 0);
+    finish(
+      ArcadeResult.won(
+        inkStars(inkUsed, board.par, board.budget, missed: missed),
+      ),
+    );
+  }
+
+  void _puff(Offset at, Color color) {
+    if (puffs.length > 24) puffs.removeAt(0);
+    puffs.add(InkPuff(at, color));
+  }
+
+  void _buzz({bool force = false}) {
+    if (!setup.haptics) return;
+    if (!force && clock - _lastHaptic < 0.15) return;
+    _lastHaptic = clock;
+    HapticFeedback.lightImpact();
+  }
+
+  void _updateStatus() {
+    final run = sim;
+    final caught = run?.totalCaught ?? 0;
+    final need = board.cups.fold(0, (a, c) => a + c.need);
+    final String text;
+    switch (phase.value) {
+      case InkPhase.drawing:
+        final left = board.budget <= 0 ? 0 : inkLeft / board.budget;
+        text = 'Ink ${(left * 100).round()}% · Cup 0/$need';
+      case InkPhase.running:
+      case InkPhase.won:
+        text = 'Cup $caught/$need';
+      case InkPhase.missed:
+        text = 'Cup $caught/$need · Reset to try again';
+    }
+    if (text == _statusText) return;
+    _statusText = text;
+    status.value = text;
+  }
+
+  @override
+  void disposeNotifiers() {
+    phase.dispose();
+    super.disposeNotifiers();
+  }
+
+  @override
+  void render(Canvas canvas) {
+    if (scale > 0) _painter.render(canvas, this);
+    super.render(canvas);
+  }
+}
