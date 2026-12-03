@@ -32,8 +32,11 @@ before it jams.
 
 ### Cog Clash
 Buy gears and place them on a grid so they link to your weapons while waves
-of enemies walk in. Number gears add power, 2x and 3x gears multiply it, and
-equal gears next to each other merge. Power changes the moment you place or
+of enemies walk in. Number gears add power, 2x and 3x gears multiply the
+number gears right next to them, and equal gears next to each other merge.
+A chain that touches both weapons jams, so keep them apart: the front weapon
+fires fast at the first enemy, the burst weapon fires slowly at the whole
+wave. Power changes the moment you place or
 sell a gear, and defeated enemies pay coins for more. Beat 2 to 4 waves per
 level, or play **Endless**: the waves never stop, and your score is the
 number of waves you clear.
