@@ -19,6 +19,8 @@ class LevelCompleteScreen extends StatefulWidget {
     this.stars,
     this.secondaryLabel,
     this.onSecondary,
+    this.tertiaryLabel,
+    this.onTertiary,
   });
 
   final String pill;
@@ -33,6 +35,11 @@ class LevelCompleteScreen extends StatefulWidget {
   /// Optional second button under the main one (for example Share).
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
+
+  /// Optional third button under the second one (for example Home when
+  /// the second one replays the level).
+  final String? tertiaryLabel;
+  final VoidCallback? onTertiary;
 
   @override
   State<LevelCompleteScreen> createState() => _LevelCompleteScreenState();
@@ -95,6 +102,14 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
                         GlassButton(
                           label: widget.secondaryLabel!,
                           onPressed: widget.onSecondary!,
+                        ),
+                      ],
+                      if (widget.tertiaryLabel != null &&
+                          widget.onTertiary != null) ...[
+                        const SizedBox(height: 10),
+                        GlassButton(
+                          label: widget.tertiaryLabel!,
+                          onPressed: widget.onTertiary!,
                         ),
                       ],
                     ],

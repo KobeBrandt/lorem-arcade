@@ -285,14 +285,18 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           title: 'Level complete',
           message: switch (result.stars) {
             3 => 'Perfect run.',
-            2 => 'Nice. Play it again later for 3 stars.',
+            2 => 'Nice. Play it again for 3 stars.',
             _ => 'Done. There is room for more stars.',
           },
           stars: result.stars,
           buttonLabel: 'Next level',
           onPressed: _next,
-          secondaryLabel: 'Home',
-          onSecondary: () => Navigator.of(context).pop(),
+          secondaryLabel: result.stars < 3 ? 'Play again' : 'Home',
+          onSecondary: result.stars < 3
+              ? _restartLevel
+              : () => Navigator.of(context).pop(),
+          tertiaryLabel: result.stars < 3 ? 'Home' : null,
+          onTertiary: () => Navigator.of(context).pop(),
         )
       : LevelCompleteScreen(
           pill: 'Level $_level',

@@ -85,6 +85,43 @@ void main() {
     expect(find.text('Bead Belt · Level 2'), findsOneWidget);
   });
 
+  testWidgets('a win under 3 stars offers to play the level again', (
+    tester,
+  ) async {
+    final prefs = await _prefs();
+    final progress = Progress(prefs);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ArcadeLevelScreen(
+          game: ArcadeGame.beadBelt,
+          progress: progress,
+          settings: Settings(prefs),
+        ),
+      ),
+    );
+    await tester.pump();
+    ArcadeLevelGame game() => tester
+        .widget<GameWidget<ArcadeLevelGame>>(
+          find.byType(GameWidget<ArcadeLevelGame>),
+        )
+        .game!;
+    game().result.value = const ArcadeResult.won(2);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Home'), findsOneWidget);
+    await tester.tap(find.text('Play again'));
+    await tester.pump();
+    expect(find.text('Bead Belt · Level 1'), findsOneWidget);
+    expect(find.text('Play again'), findsNothing);
+
+    game().result.value = const ArcadeResult.won(3);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(progress.gameLevelStars('beadBelt', 1), 3);
+    expect(find.text('Play again'), findsNothing);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
   test('ArcadeResult clamps stars and marks losses', () {
     expect(const ArcadeResult.won(5).stars, 3);
     expect(const ArcadeResult.won(0).stars, 1);
