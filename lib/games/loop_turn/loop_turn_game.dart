@@ -1,0 +1,153 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flame/events.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/services.dart';
+
+import '../../arcade/arcade_level_game.dart';
+import 'loop_turn_board.dart';
+import 'loop_turn_generator.dart';
+import 'loop_turn_painter.dart';
+
+/// Loop Turn: tap tiles to turn them a quarter clockwise until every line
+/// end meets another one and no loose end is left.
+///
+/// Later levels add locked tiles, a power source every tile must connect
+/// to, and pairs of tiles that turn together. Any closed layout wins, not
+/// only the generated one. Stars come from the taps against the par, see
+/// [loopTurnStars]. There is no way to lose.
+class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
+  LoopTurnGame(super.setup)
+    : board = LoopTurnBoard(generateLoopTurnPuzzle(setup.level)) {
+    final n = board.masks.length;
+    spin = List.filled(n, 0);
+    glow = [for (var i = 0; i < n; i++) _glowTarget(i)];
+    _updateStatus();
+  }
+
+  /// Largest cell on tablets, in logical pixels.
+  static const double maxCell = 96;
+
+  /// Seconds the finish wave plays before the result card.
+  static const double finishDelay = 1.4;
+
+  final LoopTurnBoard board;
+  final LoopTurnPainter _painter = LoopTurnPainter();
+
+  /// Quarter turns per cell still to animate; drawn turned back by it.
+  late final List<double> spin;
+
+  /// Glow per cell, 0 to 1, easing toward closed or lit.
+  late final List<double> glow;
+
+  /// Real time since the start.
+  double clock = 0;
+
+  /// [clock] when the board was solved, or null.
+  double? solvedAt;
+
+  /// Cell the finish wave starts from.
+  int waveFrom = 0;
+
+  Rect gridRect = Rect.zero;
+  double cell = 0;
+
+  @override
+  bool get hasProgress => board.taps > 0 && result.value == null;
+
+  @override
+  Color backgroundColor() => const Color(0x00000000);
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    const pad = 16.0;
+    final c = min(
+      maxCell,
+      min((size.x - pad * 2) / board.cols, (size.y - pad * 2) / board.rows),
+    );
+    cell = max(1.0, c);
+    final w = cell * board.cols, h = cell * board.rows;
+    gridRect = Rect.fromLTWH((size.x - w) / 2, (size.y - h) / 2, w, h);
+  }
+
+  @override
+  void onTapDown(TapDownEvent event) {
+    if (cell <= 1) return;
+    final p = event.canvasPosition.toOffset();
+    if (!gridRect.contains(p)) return;
+    final col = ((p.dx - gridRect.left) / cell).floor();
+    final row = ((p.dy - gridRect.top) / cell).floor();
+    tapCell(row, col);
+  }
+
+  /// A tap on the tile at [row], [col]. Public for tests.
+  LoopTapOutcome tapCell(int row, int col) {
+    if (solvedAt != null || result.value != null) {
+      return LoopTapOutcome.ignored;
+    }
+    final outcome = board.tap(row, col);
+    switch (outcome) {
+      case LoopTapOutcome.ignored:
+        return outcome;
+      case LoopTapOutcome.blocked:
+        setup.sounds.blocked();
+        if (setup.haptics) HapticFeedback.mediumImpact();
+        return outcome;
+      case LoopTapOutcome.turned:
+        for (final i in board.turnedBy(row * board.cols + col)) {
+          spin[i] += 1;
+        }
+        setup.sounds.tap();
+        if (setup.haptics) HapticFeedback.selectionClick();
+    }
+    _updateStatus();
+    if (board.solved) {
+      solvedAt = clock;
+      waveFrom = board.puzzle.hasSource
+          ? board.puzzle.source
+          : row * board.cols + col;
+      setup.sounds.whoosh();
+      if (setup.haptics) HapticFeedback.heavyImpact();
+    }
+    return outcome;
+  }
+
+  double _glowTarget(int i) {
+    if (board.masks[i] == 0) return 0;
+    if (board.puzzle.hasSource) return board.lit[i] ? 1 : 0;
+    return board.closed[i] ? 1 : 0;
+  }
+
+  void _updateStatus() {
+    final b = board;
+    final parts = ['Taps ${b.taps}/${b.par}', 'Open ends ${b.openEnds}'];
+    if (b.puzzle.hasSource) parts.add('Lit ${b.litCount}/${b.tileCount}');
+    status.value = parts.join(' · ');
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    final step = min(dt, 0.1);
+    clock += step;
+    final ease = 1 - exp(-step * 16);
+    final glowEase = 1 - exp(-step * 8);
+    for (var i = 0; i < spin.length; i++) {
+      spin[i] -= spin[i] * ease;
+      if (spin[i] < 0.01) spin[i] = 0;
+      glow[i] += (_glowTarget(i) - glow[i]) * glowEase;
+    }
+    final at = solvedAt;
+    if (at != null && clock - at >= finishDelay) {
+      finish(ArcadeResult.won(loopTurnStars(board.taps, board.par)));
+    }
+  }
+
+  @override
+  void render(Canvas canvas) {
+    if (cell > 1) _painter.render(canvas, this);
+    super.render(canvas);
+  }
+}
