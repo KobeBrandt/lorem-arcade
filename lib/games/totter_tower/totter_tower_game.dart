@@ -1,0 +1,306 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flame/events.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show BuildContext, Widget;
+
+import '../../arcade/arcade_level_game.dart';
+import 'totter_controls.dart';
+import 'totter_levels.dart';
+import 'totter_model.dart';
+import 'totter_painter.dart';
+import 'totter_physics.dart';
+
+/// A springy squash of one block, for the wobble after a landing.
+class TotterWobble {
+  double squash = 0;
+  double speed = 0;
+}
+
+/// Totter Tower: stack falling blocks into a tower that reaches the goal
+/// line and stands there for three seconds.
+///
+/// A block hangs above the tower. Dragging moves it sideways, letting go
+/// drops it, and a tap (or the turn button) turns it a quarter turn. The
+/// next block shows in the corner, so the order and the turns can be
+/// planned. Blocks that fall off cost a life; the third one ends the
+/// level. Later levels stand on a narrow pillar, a sloped rock or a
+/// seesaw, and gusts of wind (shown by arrows) push the tower.
+///
+/// Stars: 3, minus one per lost block and one for using more blocks than
+/// the par, see [totterStars].
+///
+/// The endless run ([TotterTowerGame.endless]) never ends on height:
+/// keep stacking; the score is the best standing height in tenths of a
+/// block, and it ends when three blocks have fallen.
+class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
+  /// One level of the level list.
+  TotterTowerGame(super.setup)
+    : endless = false,
+      play = TotterPlay.level(buildTotterLevel(setup.level)) {
+    _updateStatus();
+  }
+
+  /// An endless run; [runSeed] picks the blocks and gusts.
+  TotterTowerGame.endless(super.setup, {int? runSeed})
+    : endless = true,
+      play = TotterPlay.endless(runSeed ?? Random().nextInt(1 << 20)) {
+    _updateStatus();
+  }
+
+  /// Blocks across the view (the play area plus a margin).
+  static const double viewWidth = TotterPlay.halfWidth * 2 + 0.6;
+
+  /// Widest layout on tablets, in logical pixels.
+  static const double maxWidth = 480;
+
+  /// Seconds a hint shows at the start of a level.
+  static const double hintTime = 6;
+
+  final bool endless;
+  final TotterPlay play;
+
+  /// Real time, for animations.
+  double clock = 0;
+
+  /// Screen shake, from 0 to 1.
+  double shake = 0;
+
+  /// World y of the view's bottom edge; it glides up as the tower grows.
+  double cameraBottom = -1.5;
+
+  /// The play area on screen and pixels per block.
+  Rect viewRect = Rect.zero;
+  double scale = 0;
+
+  /// Springy squash per block, for the wobble.
+  final Map<Body, TotterWobble> wobbles = {};
+
+  final TotterPainter _painter = TotterPainter();
+  int? _pointer;
+  bool _armed = false;
+  bool _touched = false;
+  String _status = '';
+
+  @override
+  bool get hasProgress => play.used > 0;
+
+  @override
+  Color backgroundColor() => const Color(0x00000000);
+
+  /// A line for the first levels, each bringing one new thing.
+  String get hint {
+    if (endless) return clock < hintTime ? 'Stack as high as you can' : '';
+    if (_touched && play.used > 0 && clock > hintTime) return '';
+    return switch (setup.level) {
+      1 => 'Drag to move the block, let go to drop it',
+      2 => 'Tap to turn a block. Planks lie flat or stand up',
+      3 => 'Wedges: turn them so a flat side faces up',
+      4 => 'Ells hook over the edge of a block',
+      5 => 'A smaller slab: keep the weight in the middle',
+      6 => 'A narrow pillar. Wide blocks hang over the edge',
+      7 => 'Wind! Arrows warn before each gust',
+      8 => 'A sloped rock: level it out first',
+      9 => 'A seesaw: balance the load on both sides',
+      10 => 'Stones roll. Give them a hollow to sit in',
+      _ => '',
+    };
+  }
+
+  @override
+  Widget? buildControls(BuildContext context) =>
+      TotterControls(onRotate: rotate, onDrop: drop);
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    const pad = 12.0;
+    final width = min(size.x, maxWidth);
+    final left = (size.x - width) / 2;
+    viewRect = Rect.fromLTWH(
+      left + pad,
+      pad,
+      width - pad * 2,
+      max(1, size.y - pad * 2),
+    );
+    scale = viewRect.width / viewWidth;
+  }
+
+  double toScreenX(double x) => viewRect.center.dx + x * scale;
+  double toScreenY(double y) => viewRect.bottom - (y - cameraBottom) * scale;
+  Offset toScreen(V p) => Offset(toScreenX(p.x), toScreenY(p.y));
+
+  /// Turns the hanging block.
+  void rotate() {
+    if (result.value != null) return;
+    _touched = true;
+    play.rotate();
+  }
+
+  /// Drops the hanging block.
+  void drop() {
+    if (result.value != null) return;
+    _touched = true;
+    play.drop();
+  }
+
+  @override
+  void pauseEngine() {
+    super.pauseEngine();
+    _pointer = null;
+    _armed = false;
+  }
+
+  @override
+  void onTapUp(TapUpEvent event) {
+    super.onTapUp(event);
+    rotate();
+  }
+
+  @override
+  void onDragStart(DragStartEvent event) {
+    super.onDragStart(event);
+    if (_pointer != null) return;
+    _pointer = event.pointerId;
+    _armed = play.hanging != null;
+    _touched = true;
+  }
+
+  @override
+  void onDragUpdate(DragUpdateEvent event) {
+    if (event.pointerId != _pointer || scale <= 0) return;
+    if (play.hanging == null) return;
+    _armed = true;
+    play.moveTo(play.hangX + event.localDelta.x / scale);
+  }
+
+  @override
+  void onDragEnd(DragEndEvent event) {
+    super.onDragEnd(event);
+    if (event.pointerId != _pointer) return;
+    _pointer = null;
+    if (_armed) drop();
+    _armed = false;
+  }
+
+  @override
+  void onDragCancel(DragCancelEvent event) {
+    super.onDragCancel(event);
+    if (event.pointerId == _pointer) _pointer = null;
+    _armed = false;
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    tick(dt);
+  }
+
+  /// Plays [dt] seconds: the physics, the effects and the outcome.
+  @visibleForTesting
+  void tick(double dt) {
+    final frame = min(dt, 0.05);
+    clock += frame;
+    shake = max(0, shake - frame * 3);
+    play.tick(frame);
+    _handleEvents();
+    _updateWobbles(frame);
+    _updateCamera(frame);
+    _updateStatus();
+    final outcome = play.outcome;
+    if (outcome != null && result.value == null) {
+      finish(switch (outcome) {
+        TotterOutcome(won: true) => ArcadeResult.won(outcome.stars),
+        _ when endless => ArcadeResult.ended(outcome.score, outcome.reason),
+        _ => ArcadeResult.lost(outcome.reason),
+      });
+    }
+  }
+
+  void _handleEvents() {
+    for (final event in play.events) {
+      switch (event) {
+        case TotterEvent.rotate:
+          setup.sounds.tap();
+        case TotterEvent.drop || TotterEvent.gust:
+          setup.sounds.whoosh();
+        case TotterEvent.land:
+          setup.sounds.complete(1);
+          _buzz(false);
+        case TotterEvent.thud:
+          setup.sounds.blocked();
+          shake = max(shake, 0.35);
+          _buzz(true);
+        case TotterEvent.lost:
+          setup.sounds.fail();
+          shake = max(shake, 0.6);
+          _buzz(true);
+        case TotterEvent.goal:
+          setup.sounds.complete(3);
+      }
+    }
+    play.events.clear();
+  }
+
+  void _buzz(bool strong) {
+    if (!setup.haptics) return;
+    if (strong) {
+      HapticFeedback.mediumImpact();
+    } else {
+      HapticFeedback.lightImpact();
+    }
+  }
+
+  void _updateWobbles(double frame) {
+    wobbles.removeWhere((body, _) => !play.pieces.contains(body));
+    for (final body in play.pieces) {
+      final wobble = wobbles.putIfAbsent(body, TotterWobble.new);
+      if (body.impact > 0.4) {
+        wobble.speed -= min(1.2, body.impact * 0.25);
+        body.impact = 0;
+      }
+      // A stiff, lightly damped spring: a quick jelly bounce.
+      wobble.speed += (-260 * wobble.squash - 9 * wobble.speed) * frame;
+      wobble.squash = (wobble.squash + wobble.speed * frame).clamp(-0.12, 0.12);
+    }
+  }
+
+  void _updateCamera(double frame) {
+    if (scale <= 0) return;
+    final visible = viewRect.height / scale;
+    var want = play.hangBottom + 3.2;
+    if (!endless) want = max(want, play.goal + 1.6);
+    final target = max(-1.5, want - visible);
+    cameraBottom += (target - cameraBottom) * min(1.0, frame * 3);
+  }
+
+  void _updateStatus() {
+    final text = endless
+        ? 'Height ${(play.height * 10).floor()} · Best ${play.score} · '
+              'Lives ${play.lives}'
+        : 'Blocks ${play.used}/${play.level!.par} · '
+              'Left ${play.piecesLeft} · Lives ${play.lives}';
+    if (text == _status) return;
+    _status = text;
+    status.value = text;
+  }
+
+  @override
+  void render(Canvas canvas) {
+    if (scale > 0) {
+      if (shake > 0) {
+        canvas.save();
+        final amount = shake * shake * 6;
+        canvas.translate(sin(clock * 91) * amount, cos(clock * 77) * amount);
+        _painter.render(canvas, this);
+        canvas.restore();
+      } else {
+        _painter.render(canvas, this);
+      }
+    }
+    super.render(canvas);
+  }
+}
