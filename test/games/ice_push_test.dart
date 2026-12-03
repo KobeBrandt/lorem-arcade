@@ -1,0 +1,272 @@
+import 'package:flame_test/flame_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lorem_arcade/arcade/arcade_level_game.dart';
+import 'package:lorem_arcade/game/game_feedback.dart';
+import 'package:lorem_arcade/games/ice_push/ice_push_board.dart';
+import 'package:lorem_arcade/games/ice_push/ice_push_game.dart';
+import 'package:lorem_arcade/games/ice_push/ice_push_generator.dart';
+import 'package:lorem_arcade/games/ice_push/ice_push_solver.dart';
+import 'package:lorem_arcade/ui/app_theme.dart';
+
+ArcadeSetup _setup(int level) => ArcadeSetup(
+  level: level,
+  style: const BlockStyle(palette: AppColors.blocks),
+  haptics: false,
+);
+
+/// Builds a puzzle from rows of text: `.` ice, `~` rough, `#` rock,
+/// `O` hole, `P` skater, `C` crate (color 0), `D` crate (color 1),
+/// `g` goal (color 0) on ice, `h` goal (color 1) on ice.
+IcePushPuzzle _parse(List<String> lines, {int par = 0}) {
+  final cols = lines.first.length;
+  final tiles = <IceTile>[];
+  final crates = <IceCrate>[];
+  final goals = <int, int>{};
+  var player = -1;
+  for (var r = 0; r < lines.length; r++) {
+    for (var c = 0; c < cols; c++) {
+      final i = r * cols + c;
+      final ch = lines[r][c];
+      tiles.add(switch (ch) {
+        '~' => IceTile.rough,
+        '#' => IceTile.rock,
+        'O' => IceTile.hole,
+        _ => IceTile.ice,
+      });
+      if (ch == 'P') player = i;
+      if (ch == 'C') crates.add(IceCrate(i, 0));
+      if (ch == 'D') crates.add(IceCrate(i, 1));
+      if (ch == 'g') goals[i] = 0;
+      if (ch == 'h') goals[i] = 1;
+    }
+  }
+  return IcePushPuzzle(
+    terrain: IceTerrain(cols: cols, rows: lines.length, tiles: tiles),
+    start: IceState(player, crates, 0),
+    goals: goals,
+    par: par,
+    colors: goals.values.toSet().length,
+  );
+}
+
+void main() {
+  group('Ice Push rules', () {
+    test('the skater slides to the edge or a rock', () {
+      final p = _parse(['P...#.', '......']);
+      final t = p.terrain;
+      expect(t.move(p.start, Slide.right)!.after.player, 3);
+      expect(t.move(p.start, Slide.down)!.after.player, 6);
+      expect(t.move(p.start, Slide.up), isNull);
+      expect(t.move(p.start, Slide.left), isNull);
+    });
+
+    test('rough stops the skater on it', () {
+      final p = _parse(['P.~...']);
+      expect(p.terrain.move(p.start, Slide.right)!.after.player, 2);
+    });
+
+    test('a kicked crate slides on its own; the skater stays', () {
+      final p = _parse(['P..C..#.']);
+      final move = p.terrain.move(p.start, Slide.right)!;
+      expect(move.after.player, 2);
+      expect(move.crateFrom, 3);
+      expect(move.crateTo, 5);
+      expect(move.after.crates.single.cell, 5);
+    });
+
+    test('a crate against a wall does not move; the skater still slides', () {
+      final p = _parse(['P..C#']);
+      final move = p.terrain.move(p.start, Slide.right)!;
+      expect(move.after.player, 2);
+      expect(move.kicked, isFalse);
+      expect(p.terrain.move(move.after, Slide.right), isNull);
+    });
+
+    test('a crate stops on rough and kicks from rough do not happen', () {
+      final p = _parse(['PC..~..']);
+      final move = p.terrain.move(p.start, Slide.right)!;
+      expect(move.after.crates.single.cell, 4);
+      final q = _parse(['P~C...']);
+      final stop = q.terrain.move(q.start, Slide.right)!;
+      expect(stop.after.player, 1);
+      expect(stop.kicked, isFalse);
+    });
+
+    test('an open hole blocks the skater and swallows a crate', () {
+      final p = _parse(['P.O.', 'C...', '....', 'O...']);
+      final t = p.terrain;
+      expect(t.move(p.start, Slide.right)!.after.player, 1);
+      // Kick the crate down into the hole at the bottom left.
+      final kick = t.move(p.start, Slide.down)!;
+      expect(kick.fell, isTrue);
+      expect(kick.after.crates, isEmpty);
+      expect(kick.after.filled, 2); // second hole in cell order
+      // The filled hole is ice now: the skater slides over it.
+      expect(t.move(kick.after, Slide.down)!.after.player, 12);
+    });
+
+    test('colored crates only count on goals of their color', () {
+      final p = _parse(['PCD', 'hg.']);
+      expect(
+        p.isWon(IceState(0, const [IceCrate(3, 1), IceCrate(4, 0)], 0)),
+        isTrue,
+      );
+      expect(
+        p.isWon(IceState(0, const [IceCrate(3, 0), IceCrate(4, 1)], 0)),
+        isFalse,
+      );
+    });
+
+    test('the solver finds the fewest moves', () {
+      // Up to the corner, then right: the skater stops next to the crate
+      // and kicks it onto the goal at the edge.
+      final p = _parse(['..C.g', 'P....']);
+      expect(solveIcePush(p), [Slide.up, Slide.right]);
+      expect(solveIcePush(_parse(['P.C#g'])), isNull);
+    });
+
+    test('stars compare moves with par', () {
+      expect(icePushStars(5, 5), 3);
+      expect(icePushStars(8, 5), 2);
+      expect(icePushStars(9, 5), 1);
+      expect(icePushStars(2, 3), 3);
+    });
+
+    test('the board counts undone moves', () {
+      final board = IcePushBoard(_parse(['P..C..g']));
+      expect(board.play(Slide.left), isNull);
+      expect(board.moves, 0);
+      expect(board.play(Slide.right), isNotNull);
+      expect(board.moves, 1);
+      expect(board.undo(), isTrue);
+      expect(board.state.player, 0);
+      expect(board.moves, 1);
+      expect(board.undo(), isFalse);
+    });
+  });
+
+  group('Ice Push levels', () {
+    test('rules come one at a time', () {
+      for (var l = 1; l < iceRoughFrom; l++) {
+        final r = icePushRecipe(l);
+        expect((r.crates, r.rough, r.holes, r.colors), (1, 0, 0, 1));
+      }
+      expect(icePushRecipe(iceRoughFrom).rough, greaterThan(0));
+      expect(icePushRecipe(iceRoughFrom).crates, 1);
+      expect(icePushRecipe(iceTwoCratesFrom).crates, 2);
+      expect(icePushRecipe(iceTwoCratesFrom).holes, 0);
+      expect(icePushRecipe(iceHolesFrom).holes, 1);
+      expect(icePushRecipe(iceHolesFrom).crates, 1);
+      expect(icePushRecipe(iceHolesFrom).colors, 1);
+      expect(icePushRecipe(iceColorsFrom).colors, 2);
+      for (var l = 1; l < 60; l++) {
+        expect(
+          icePushRecipe(l + 1).minPar,
+          greaterThanOrEqualTo(icePushRecipe(l).minPar),
+        );
+      }
+    });
+
+    test('the same level always gives the same board', () {
+      for (final level in [1, 9, 24]) {
+        final a = generateIcePush(level);
+        final b = generateIcePush(level);
+        expect(a.terrain.tiles, b.terrain.tiles);
+        expect(a.start.key, b.start.key);
+        expect(a.goals, b.goals);
+        expect(a.par, b.par);
+      }
+      expect(
+        generateIcePush(5).terrain.tiles,
+        isNot(generateIcePush(6).terrain.tiles),
+      );
+    });
+
+    test('levels 1-30 are solvable in exactly par moves and get harder', () {
+      final watch = Stopwatch()..start();
+      final pars = <int>[];
+      for (var level = 1; level <= 30; level++) {
+        final p = generateIcePush(level);
+        final recipe = icePushRecipe(level);
+        expect(p.isWon(p.start), isFalse, reason: 'level $level');
+        expect(p.goals.length, recipe.crates, reason: 'level $level');
+        expect(p.terrain.holes.length, recipe.holes, reason: 'level $level');
+        final path = solveIcePush(p, maxStates: 1000000);
+        expect(path, isNotNull, reason: 'level $level');
+        expect(path!.length, p.par, reason: 'level $level');
+        // Nothing shorter: BFS to depth par - 1 finds no win.
+        final shorter = exploreIcePush(
+          p.terrain,
+          p.start,
+          maxDepth: p.par - 1,
+          maxStates: 1000000,
+          stopAt: p.isWon,
+        );
+        expect(shorter.any((n) => p.isWon(n.state)), isFalse);
+        // Replaying the path wins only at the last move.
+        var s = p.start;
+        for (var i = 0; i < path.length; i++) {
+          s = p.terrain.move(s, path[i])!.after;
+          expect(p.isWon(s), i == path.length - 1, reason: 'level $level');
+        }
+        pars.add(p.par);
+      }
+      watch.stop();
+      // ignore: avoid_print
+      print('Ice Push 1-30 pars $pars in ${watch.elapsedMilliseconds} ms');
+      expect(pars.take(3).every((par) => par <= 4), isTrue);
+      expect(pars.sublist(25).every((par) => par >= 15), isTrue);
+      final early = pars.take(10).reduce((a, b) => a + b);
+      final late = pars.skip(20).reduce((a, b) => a + b);
+      expect(late, greaterThan(early * 2));
+    });
+  });
+
+  group('Ice Push game', () {
+    testWithGame<IcePushGame>(
+      'playing the solution wins with 3 stars',
+      () => IcePushGame(_setup(8)),
+      (game) async {
+        game.update(0.016);
+        expect(game.cell, greaterThan(1));
+        final p = game.board.puzzle;
+        expect(game.status.value, 'Moves 0 · Par ${p.par} · Goals 0/2');
+        expect(game.hasProgress, isFalse);
+        final path = solveIcePush(p)!;
+        for (final slide in path) {
+          expect(game.playNow(slide), isNotNull);
+        }
+        expect(game.result.value?.won, isTrue);
+        expect(game.result.value?.stars, 3);
+        expect(game.status.value, startsWith('Moves ${p.par} · Par ${p.par}'));
+      },
+    );
+
+    testWithGame<IcePushGame>(
+      'slides animate and undo does not refund moves',
+      () => IcePushGame(_setup(3)),
+      (game) async {
+        game.update(0.016);
+        final p = game.board.puzzle;
+        final path = solveIcePush(p)!;
+        game.slide(path.first);
+        expect(game.animating, isNotNull);
+        expect(game.board.moves, 1);
+        for (var i = 0; i < 100 && game.animating != null; i++) {
+          game.update(0.016);
+        }
+        expect(game.animating, isNull);
+        expect(game.hasProgress, isTrue);
+        game.undo();
+        expect(game.board.state.key, p.start.key);
+        expect(game.board.moves, 1);
+        for (final slide in path) {
+          game.playNow(slide);
+        }
+        expect(game.result.value?.won, isTrue);
+        final moves = p.par + 1;
+        expect(game.result.value?.stars, icePushStars(moves, p.par));
+      },
+    );
+  });
+}
