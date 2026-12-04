@@ -58,29 +58,6 @@ class _HubScreenState extends State<HubScreen> {
     return result;
   }
 
-  /// Opens the next level of [game] directly: Color Flow's Levels mode,
-  /// or the level screen of a hub game (skipping its mode list).
-  Future<void> _playNext(HubGame game) async {
-    await _progress.markPlayed(game.id, DateTime.now());
-    if (!mounted) return;
-    final arcade = game.arcade;
-    await _push(
-      (_) => arcade == null
-          ? GameScreen(
-              mode: GameMode.levels,
-              progress: _progress,
-              settings: _settings,
-              sounds: widget.sounds,
-            )
-          : ArcadeLevelScreen(
-              game: arcade,
-              progress: _progress,
-              settings: _settings,
-              sounds: widget.sounds,
-            ),
-    );
-  }
-
   Future<void> _open(HubGame game) async {
     await _progress.markPlayed(game.id, DateTime.now());
     if (!mounted) return;
@@ -514,25 +491,6 @@ class _HubScreenState extends State<HubScreen> {
     };
   }
 
-  /// Continue card above the games. It stays out of the way while every
-  /// game is hidden.
-  List<Widget> _topCards() {
-    if (_customShown.isEmpty) return const [];
-    final last = continueGame(_customShown, (g) => _progress.lastPlayed(g.id));
-    return [
-      if (last != null) ...[
-        HubContinueCard(
-          icon: last.icon,
-          title: last.title,
-          status: 'Level ${frontierLevel(_progress, last)}',
-          mastery: _progress.mastery(last.id),
-          onTap: () => _playNext(last),
-        ),
-        const SizedBox(height: 16),
-      ],
-    ];
-  }
-
   /// Shown instead of the filters while "Just some games" is on: how many
   /// games are picked, a way to change them and a way back to all games.
   Widget _justSomeBar() {
@@ -758,7 +716,6 @@ class _HubScreenState extends State<HubScreen> {
                           style: AppText.body,
                         ),
                       ),
-                      ..._topCards(),
                       if (_settings.justSomeActive)
                         _justSomeBar()
                       else if (_customShown.isNotEmpty)
@@ -1124,58 +1081,6 @@ String _hubLabel(
 }) {
   final tier = mastery == MasteryTier.none ? '' : ', ${mastery.title} mastery';
   return '$title, $status$tier${favorite ? ', favorite' : ''}';
-}
-
-/// Shortcut to the last played game's next level, at the top of the hub.
-class HubContinueCard extends StatelessWidget {
-  const HubContinueCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.status,
-    required this.onTap,
-    this.mastery = MasteryTier.none,
-  });
-
-  final IconData icon;
-  final String title;
-  final String status;
-  final VoidCallback onTap;
-  final MasteryTier mastery;
-
-  @override
-  Widget build(BuildContext context) {
-    return _HubButton(
-      label: 'Continue $title, $status',
-      onTap: onTap,
-      onLongPress: null,
-      child: GlassCard(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            _IconBadge(icon: icon, size: 48, mastery: mastery),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Continue', style: AppText.caption),
-                  Text(title, style: AppText.title.copyWith(fontSize: 20)),
-                  Text(status, style: AppText.caption),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(
-              Icons.play_circle_fill_rounded,
-              color: AppColors.accentMint,
-              size: 40,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// One hub filter choice: a glass pill, mint when selected.

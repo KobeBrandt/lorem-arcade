@@ -273,10 +273,9 @@ plates you can see through but that still hold the bolts below.
   daily puzzle streak, mastery). They count progress you already have. Finishing every
   achievement of a game gives a title. A dot on the hub button shows new
   ones.
-- A hub that fits how you play: a Continue card for your last game,
-  favorites first, filters for puzzle, arcade and strategy games, and
-  **Just some games** in Settings to keep only the games you pick on the
-  home screen.
+- A hub that fits how you play: favorites first, filters for puzzle,
+  arcade and strategy games, and **Just some games** in Settings to keep
+  only the games you pick on the home screen.
 - Progress is saved per game and per mode; an unfinished Color Flow level is
   restored after the app is closed.
 - Back up your progress from Settings: share a backup file or copy a code,

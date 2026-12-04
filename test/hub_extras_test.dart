@@ -62,15 +62,6 @@ void main() {
       expect(reloaded.hubFilter, isNull);
     });
 
-    test('continue picks the most recently played game', () {
-      final times = {
-        HubGame.kings: DateTime(2026, 1, 2),
-        HubGame.douse: DateTime(2026, 1, 3),
-      };
-      expect(continueGame(HubGame.values, (g) => times[g]), HubGame.douse);
-      expect(continueGame([HubGame.kings], (g) => times[g]), HubGame.kings);
-      expect(continueGame(HubGame.values, (_) => null), isNull);
-    });
   });
 
   group('hub screen', () {
@@ -154,23 +145,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
-      expect(find.byType(HubContinueCard), findsOneWidget);
-    });
-
-    testWidgets('continue card opens the last game at its level', (
-      tester,
-    ) async {
-      final prefs = await _prefs({'level_gateDrop': 3});
-      final progress = Progress(prefs);
-      await pumpHub(tester, progress, Settings(prefs));
-      expect(find.byType(HubContinueCard), findsNothing);
-
-      await progress.markPlayed('gateDrop', DateTime(2026, 7, 7));
-      await pumpHub(tester, progress, Settings(prefs));
-      expect(find.byType(HubContinueCard), findsOneWidget);
-      expect(frontierLevel(progress, HubGame.gateDrop), 3);
-      expect(find.textContaining('Level 3'), findsWidgets);
-      expect(find.bySemanticsLabel(RegExp('^Continue Gate Drop')), findsOne);
     });
   });
 }
