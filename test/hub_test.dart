@@ -156,8 +156,9 @@ void main() {
     }
     expect(progress.mooMunchUnlocked, isTrue);
     expect(find.text('Moo Munch'), findsOneWidget);
+    // The Daily 3 card may still list the day's picks; no hub card does.
     for (final game in _visible) {
-      expect(find.text(game.title), findsNothing);
+      expect(_card(game.title), findsNothing);
     }
 
     // Once unlocked, hiding it too shows the empty hint.
