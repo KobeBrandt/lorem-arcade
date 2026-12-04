@@ -10,6 +10,7 @@ import '../games/dice_forge/dice_forge_game.dart';
 import '../games/dig_flow/dig_flow_game.dart';
 import '../games/douse/douse_game.dart';
 import '../games/gate_drop/gate_drop_game.dart';
+import '../games/glyph_glow/glyph_glow_game.dart';
 import '../games/ice_push/ice_push_game.dart';
 import '../games/isle_link/isle_link_game.dart';
 import '../games/grid_guard/grid_guard_game.dart';
@@ -172,6 +173,12 @@ enum ArcadeGame {
     'Unscrew the bolts into matching toolboxes and clear the plates.',
     Icons.hardware_outlined,
     BoltOutGame.new,
+  ),
+  glyphGlow(
+    'Glyph Glow',
+    'Light the cells the row and column numbers call for to reveal a glyph.',
+    Icons.auto_awesome_mosaic_outlined,
+    GlyphGlowGame.new,
   ),
 
   /// Secret game, see [HubGame.mooMunch]. Its levels play here; its

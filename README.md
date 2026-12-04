@@ -1,6 +1,6 @@
 # Lorem Arcade
 
-24 small puzzle and arcade games in one Android app, in one dark glass
+25 small puzzle and arcade games in one Android app, in one dark glass
 style. Stars from every game add up and unlock color themes for all of them.
 
 <p>
@@ -29,6 +29,7 @@ style. Stars from every game add up and unlock color themes for all of them.
   <img src="docs/screenshots/dig_flow.png" width="200" alt="Dig Flow">
   <img src="docs/screenshots/merge_muster.png" width="200" alt="Merge Muster">
   <img src="docs/screenshots/bolt_out.png" width="200" alt="Bolt Out">
+  <img src="docs/screenshots/glyph_glow.png" width="200" alt="Glyph Glow">
 </p>
 
 ## Fair play
@@ -286,6 +287,18 @@ Clear every plate. The fewer bolts the tray held at once, the more stars:
 three for at most two. Later levels add plates that swing down on their
 last bolt, locked bolts that open once the key bolt is out, and glass
 plates you can see through but that still hold the bolts below.
+
+### Glyph Glow
+A picture-logic puzzle on a dark grid. The numbers left of each row and
+above each column are its runs of lit cells, in order, with at least one
+blank between two runs. Pick Light or Cross under the board, then tap a cell
+or drag along a row or column. Every move is checked at once: a wrong guess
+is a slip, shows the true cell and costs a star, so the board never holds a
+mistake and you can always finish. A finished row or column crosses out its
+other cells. Each level reveals a mirrored glyph that shimmers once found.
+Three stars for no slips. From level 11 the glyphs use two inks, from level
+21 three: pick the ink that matches the number, and runs of different inks
+may touch without a gap.
 
 ## Features
 

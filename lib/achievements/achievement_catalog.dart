@@ -523,6 +523,14 @@ final List<AchievementSet> achievementSets = [
     'Toolbox',
     'Bolt Marathon',
   ]),
+  _gameSet(HubGame.glyphGlow, 'Glyph Reader', [
+    'First Glyph',
+    'Lamplighter',
+    'Clean Lines',
+    'Silver Glow',
+    'Bright Ideas',
+    'Glyph Gallery',
+  ]),
 ];
 
 /// The set with [id], or null.

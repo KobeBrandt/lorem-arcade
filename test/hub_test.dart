@@ -42,6 +42,7 @@ const _visible = [
   HubGame.digFlow,
   HubGame.mergeMuster,
   HubGame.boltOut,
+  HubGame.glyphGlow,
 ];
 
 void main() {
@@ -109,6 +110,7 @@ void main() {
         HubGame.digFlow,
         HubGame.mergeMuster,
         HubGame.boltOut,
+        HubGame.glyphGlow,
         HubGame.mooMunch,
       ]);
       // Nothing moves past the edge.
@@ -224,6 +226,7 @@ void main() {
       'Dig Flow',
       'Merge Muster',
       'Bolt Out',
+      'Glyph Glow',
     ]);
   });
 

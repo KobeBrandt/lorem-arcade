@@ -1,6 +1,7 @@
 import '../games/dice_forge/forge_levels.dart' as forge;
 import '../games/douse/douse_levels.dart' as douse;
 import '../games/gate_drop/gate_drop_levels.dart' as gate;
+import '../games/glyph_glow/glyph_glow_generator.dart' as glyph;
 import '../games/ice_push/ice_push_generator.dart' as ice;
 import '../games/power_climb/power_climb_levels.dart' as climb;
 import '../progress.dart';
@@ -472,6 +473,27 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
         14,
         'Glass',
         'Glass plates show what lies below but still hold it.',
+      ),
+    ],
+  ),
+  ArcadeGame.glyphGlow: GameHint(
+    'The numbers by each row and column are its runs of lit cells, in order, '
+    'with a gap between two runs. '
+    'Pick Light or Cross below, then tap or drag along a line. '
+    'A wrong guess is a slip and shows the true cell.',
+    [
+      RuleHint(
+        'inks2',
+        glyph.glyphTwoInksFrom,
+        'Two inks',
+        'Each number now has an ink. Pick the right ink to light a cell. '
+            'Runs of different inks may touch without a gap.',
+      ),
+      RuleHint(
+        'inks3',
+        glyph.glyphThreeInksFrom,
+        'Three inks',
+        'A third ink joins. Its shape is on its tool and its numbers.',
       ),
     ],
   ),
