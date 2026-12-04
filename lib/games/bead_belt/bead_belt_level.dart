@@ -128,8 +128,8 @@ class BeadBeltLevel {
       colorCount: colorCount,
       dockCount: dockCount,
       beltCapacity: min(32 + level * 2, 64),
-      beltSpeed: min(3.0 + level * 0.06, 5.0),
-      feedInterval: max(0.55 - level * 0.012, 0.22),
+      beltSpeed: min(6.0 + level * 0.1, 9.0),
+      feedInterval: max(0.28 - level * 0.006, 0.12),
       lanes: lanes,
       reservoir: reservoir,
     );
