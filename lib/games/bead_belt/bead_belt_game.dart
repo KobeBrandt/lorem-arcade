@@ -178,6 +178,9 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   late double _scale;
   late double _beadRadius;
   late double _channel;
+
+  /// Distance between the middles of two neighbouring tracks.
+  late double _trackGap;
   late Rect _topCard;
   late Rect _bottomCard;
   late Rect _hopperRect;
@@ -204,8 +207,12 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     final beltWidth = min(contentWidth - 40, h * 0.3 * 2);
     _scale = beltWidth / 2;
     final spacing = _scale * BeltShape.length / level.beltCapacity;
-    _beadRadius = (spacing * 0.4).clamp(3.5, 8.0);
-    _channel = _beadRadius * 2 + 8;
+    // More tracks make the belt wider, so their beads are a bit smaller.
+    final tracks = level.trackCount;
+    final maxRadius = tracks == 1 ? 8.0 : (tracks == 2 ? 7.0 : 6.0);
+    _beadRadius = (spacing * 0.4).clamp(3.5, maxRadius);
+    _trackGap = _beadRadius * 2 + 3;
+    _channel = _beadRadius * 2 + 8 + _trackGap * (tracks - 1);
 
     const cardTop = 4.0;
     _hopperRect = Rect.fromCenter(
@@ -280,6 +287,17 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   Offset _beltPoint(double u) => _beltCenter + BeltShape.pointAt(u) * _scale;
+
+  /// Point of loop position [u] on [track]: the tracks sit side by side,
+  /// centered on the loop line, track 0 on the outside.
+  Offset _trackPoint(double u, int track) {
+    final shift = ((model.tracks - 1) / 2 - track) * _trackGap;
+    if (shift == 0) return _beltPoint(u);
+    final dir = BeltShape.directionAt(u);
+    // The belt turns clockwise on screen, so the outside is to the left
+    // of the direction of travel.
+    return _beltPoint(u) + Offset(dir.dy, -dir.dx) * shift;
+  }
 
   // --------------------------------------------------------------- render
 
@@ -360,7 +378,7 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     canvas.drawRRect(belt, _beltStroke);
 
     // Faint chevrons between the bead places show the direction.
-    final c = model.beltCapacity;
+    final c = model.placesPerTrack;
     for (var j = 0; j < c; j += 3) {
       final u = ((j + 0.5 + model.phase) % c) / c;
       final at = _beltPoint(u);
@@ -392,12 +410,12 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
       );
     }
 
-    for (var i = 0; i < c; i++) {
+    for (var i = 0; i < model.beltCapacity; i++) {
       final color = model.slotColor(i);
       if (color < 0) continue;
       _painter.bead(
         canvas,
-        _beltPoint(model.slotU(i)),
+        _trackPoint(model.slotU(i), model.slotTrack(i)),
         _beadRadius,
         setup.style.palette[color],
         symbol: _symbol(color),
@@ -550,7 +568,7 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
 
   void _renderFlying(Canvas canvas) {
     for (final bead in model.flying) {
-      final from = _beltPoint(bead.fromU);
+      final from = _trackPoint(bead.fromU, bead.track);
       final to = _dockRects[bead.dock].center;
       final t = _Ease.easeIn(bead.t.clamp(0.0, 1.0));
       final at = Offset.lerp(from, to, t)! - Offset(0, sin(pi * t) * 16);

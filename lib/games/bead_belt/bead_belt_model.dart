@@ -34,10 +34,13 @@ class DockedBucket {
 
 /// A bead on its way from the belt into a docked bucket.
 class FlyingBead {
-  FlyingBead(this.color, this.dock, this.fromU);
+  FlyingBead(this.color, this.dock, this.fromU, [this.track = 0]);
 
   final int color;
   final int dock;
+
+  /// Belt track it left from.
+  final int track;
 
   /// Loop position where it left the belt.
   final double fromU;
@@ -48,10 +51,11 @@ class FlyingBead {
 
 /// The Bead Belt rules without any drawing.
 ///
-/// The belt is a ring of [beltCapacity] bead places that turns at
-/// [BeadBeltLevel.beltSpeed] places per second. Feeding starts with the
-/// first accepted tap: when an empty place passes the top center, one
-/// bead comes from the reservoir, at most one per feed interval. When a
+/// The belt is [tracks] rings of [placesPerTrack] bead places side by
+/// side, turning together at [BeadBeltLevel.beltSpeed] places per second.
+/// Feeding starts with the first accepted tap: when an empty place of a
+/// track passes the top center, one bead comes from the reservoir, at
+/// most one per feed interval on each track. When a
 /// bead passes a dock whose bucket has its color and room, it flies into
 /// that bucket. A full bucket leaves after [leaveDuration] seconds.
 ///
@@ -66,7 +70,8 @@ class BeadBeltModel {
   BeadBeltModel(this.level)
     : lanes = [for (final lane in level.lanes) List.of(lane)],
       docks = List.filled(level.dockCount, null),
-      _slots = List.filled(level.beltCapacity, -1),
+      _slots = List.filled(level.beltCapacity * level.trackCount, -1),
+      _feedCooldown = List.filled(level.trackCount, 0.0),
       _reservoir = List.of(level.reservoir),
       _dockPos = [
         for (var k = 0; k < level.dockCount; k++)
@@ -88,13 +93,15 @@ class BeadBeltModel {
   final List<int> _reservoir;
   final List<double> _dockPos;
 
-  /// Belt turn in bead places, in [0, beltCapacity).
+  /// Seconds until each track may take its next bead.
+  final List<double> _feedCooldown;
+
+  /// Belt turn in bead places, in [0, placesPerTrack).
   double phase = 0;
 
   int filledBuckets = 0;
   bool feeding = false;
   double maxFill = 0;
-  double _feedCooldown = 0;
   double _jamTime = 0;
   bool _jammed = false;
 
@@ -104,7 +111,13 @@ class BeadBeltModel {
   /// Called when a bucket leaves its dock.
   void Function(int dock, DockedBucket bucket)? onBucketLeft;
 
-  int get beltCapacity => level.beltCapacity;
+  /// Places on one track.
+  int get placesPerTrack => level.beltCapacity;
+
+  int get tracks => level.trackCount;
+
+  /// Places on every track together.
+  int get beltCapacity => placesPerTrack * tracks;
   int get beltCount => _slots.where((c) => c >= 0).length;
   int get reservoirCount => _reservoir.length;
   bool get isCleared => filledBuckets == totalBuckets && flying.isEmpty;
@@ -115,7 +128,11 @@ class BeadBeltModel {
   int slotColor(int i) => _slots[i];
 
   /// Loop position (0..1) of belt place [i].
-  double slotU(int i) => ((i + phase) % beltCapacity) / beltCapacity;
+  double slotU(int i) =>
+      ((i % placesPerTrack + phase) % placesPerTrack) / placesPerTrack;
+
+  /// Track (0-based) of belt place [i].
+  int slotTrack(int i) => i ~/ placesPerTrack;
 
   /// Stars for the run so far (see the class comment).
   int get stars {
@@ -174,13 +191,16 @@ class BeadBeltModel {
   }
 
   void _step(double dt) {
-    final c = beltCapacity;
+    final c = placesPerTrack;
     final delta = level.beltSpeed * dt;
     final feedPos = BeltShape.feedU * c;
-    _feedCooldown -= dt;
+    for (var t = 0; t < tracks; t++) {
+      _feedCooldown[t] -= dt;
+    }
 
-    for (var i = 0; i < c; i++) {
-      final s = (i + phase) % c;
+    for (var i = 0; i < _slots.length; i++) {
+      final track = i ~/ c;
+      final s = (i % c + phase) % c;
       final color = _slots[i];
       if (color >= 0) {
         for (var k = 0; k < docks.length; k++) {
@@ -189,19 +209,19 @@ class BeadBeltModel {
           if (!_crosses(s, delta, _dockPos[k])) continue;
           bucket.incoming++;
           _slots[i] = -1;
-          flying.add(FlyingBead(color, k, s / c));
+          flying.add(FlyingBead(color, k, s / c, track));
           break;
         }
       } else if (feeding &&
           _reservoir.isNotEmpty &&
-          _feedCooldown <= 0 &&
+          _feedCooldown[track] <= 0 &&
           _crosses(s, delta, feedPos)) {
         _slots[i] = _reservoir.removeAt(0);
-        _feedCooldown = level.feedInterval;
+        _feedCooldown[track] = level.feedInterval;
       }
     }
     phase = (phase + delta) % c;
-    maxFill = max(maxFill, beltCount / c);
+    maxFill = max(maxFill, fill);
 
     for (final bead in flying) {
       bead.t += dt / flightDuration;
@@ -254,7 +274,7 @@ class BeadBeltModel {
 
   /// True when a place at [s] reaches [target] within [delta] places.
   bool _crosses(double s, double delta, double target) {
-    final ahead = (target - s) % beltCapacity;
+    final ahead = (target - s) % placesPerTrack;
     return ahead < delta;
   }
 }

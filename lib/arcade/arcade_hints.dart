@@ -46,6 +46,22 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
     'Tap a bucket to put it in a free dock. '
     'It scoops up beads of its color until it is full, then leaves. '
     'Clear the belt before it jams.',
+    [
+      RuleHint(
+        'tracks2',
+        6,
+        'Two tracks',
+        'The belt now has two tracks side by side. '
+            'Each gets its own beads, and buckets scoop from both.',
+      ),
+      RuleHint(
+        'tracks3',
+        18,
+        'Three tracks',
+        'A third track joins the belt. More beads pass your buckets, '
+            'and the belt holds more before it jams.',
+      ),
+    ],
   ),
   ArcadeGame.cogClash: GameHint(
     'Buy gears and place them so they link to your weapons. '

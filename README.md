@@ -45,7 +45,8 @@ levels add locked blocks, hidden blocks and wild rainbow blocks.
 ### Bead Belt
 A belt full of colored beads. Tap a bucket to put it in a free dock; it
 scoops up beads of its color until it is full and leaves. Clear the belt
-before it jams.
+before it jams. From level 6 the belt runs two tracks side by side, and
+from level 18 three; buckets scoop from every track.
 
 ### Cog Clash
 Buy gears and place them on a grid so they link to your weapons while waves

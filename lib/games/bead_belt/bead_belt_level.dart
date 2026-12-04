@@ -19,6 +19,7 @@ class BeadBeltLevel {
     required this.feedInterval,
     required this.lanes,
     required this.reservoir,
+    this.trackCount = 1,
   });
 
   final int number;
@@ -27,8 +28,13 @@ class BeadBeltLevel {
   /// Docks next to the belt (3 to 5).
   final int dockCount;
 
-  /// Bead places on the belt.
+  /// Bead places on one track of the belt.
   final int beltCapacity;
+
+  /// Tracks running side by side on the belt (1 to 3). Each track has
+  /// [beltCapacity] places and gets its own beads, and docked buckets
+  /// take beads from every track.
+  final int trackCount;
 
   /// Belt speed in bead places per second.
   final double beltSpeed;
@@ -46,6 +52,14 @@ class BeadBeltLevel {
 
   /// Seconds the belt needs for one full lap.
   double get lapTime => beltCapacity / beltSpeed;
+
+  /// Tracks on the belt of level [level]: one to start, two from level
+  /// 6 and three from level 18.
+  static int tracksFor(int level) => level < 6
+      ? 1
+      : level < 18
+      ? 2
+      : 3;
 
   /// Builds level [number] (1-based). The same number gives the same level.
   factory BeadBeltLevel.generate(int number) {
@@ -132,6 +146,7 @@ class BeadBeltLevel {
       feedInterval: max(0.28 - level * 0.006, 0.12),
       lanes: lanes,
       reservoir: reservoir,
+      trackCount: tracksFor(level),
     );
   }
 }

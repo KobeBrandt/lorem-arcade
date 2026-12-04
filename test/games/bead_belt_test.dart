@@ -116,8 +116,59 @@ void main() {
     });
   });
 
+  group('tracks', () {
+    test('the belt gets more tracks in later levels', () {
+      expect(BeadBeltLevel.generate(5).trackCount, 1);
+      expect(BeadBeltLevel.generate(6).trackCount, 2);
+      expect(BeadBeltLevel.generate(17).trackCount, 2);
+      expect(BeadBeltLevel.generate(18).trackCount, 3);
+      expect(BeadBeltLevel.generate(40).trackCount, 3);
+    });
+
+    const twoTracks = BeadBeltLevel(
+      number: 6,
+      colorCount: 1,
+      dockCount: 1,
+      beltCapacity: 8,
+      beltSpeed: 4,
+      feedInterval: 0.1,
+      trackCount: 2,
+      lanes: [
+        [BeadBucket(0, 4)],
+      ],
+      reservoir: [0, 0, 0, 0],
+    );
+
+    test('capacity and fill count every track', () {
+      final model = BeadBeltModel(twoTracks);
+      expect(model.placesPerTrack, 8);
+      expect(model.tracks, 2);
+      expect(model.beltCapacity, 16);
+      expect(model.slotTrack(0), 0);
+      expect(model.slotTrack(8), 1);
+      expect(model.slotU(8), model.slotU(0));
+    });
+
+    test('each track gets beads and a bucket scoops from both', () {
+      final model = BeadBeltModel(twoTracks);
+      expect(model.dockFront(0), 0);
+      var sawBoth = false;
+      for (var i = 0; i < 60 * 20 && !model.isCleared; i++) {
+        model.update(1 / 60);
+        final tracks = {
+          for (var j = 0; j < model.beltCapacity; j++)
+            if (model.slotColor(j) >= 0) model.slotTrack(j),
+        };
+        if (tracks.length == 2) sawBoth = true;
+      }
+      expect(sawBoth, isTrue);
+      expect(model.isCleared, isTrue);
+      expect(model.maxFill, lessThanOrEqualTo(1));
+    });
+  });
+
   group('simulation', () {
-    for (var n = 1; n <= 10; n++) {
+    for (var n = 1; n <= 30; n++) {
       testWithGame<BeadBeltGame>(
         'an automatic player wins level $n',
         () => BeadBeltGame(_setup(n)),
