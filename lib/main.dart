@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'achievements/achievement_book.dart';
 import 'audio/sound_player.dart';
 import 'game/game_feedback.dart';
 import 'progress.dart';
@@ -19,6 +20,8 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final settings = Settings(prefs);
   final progress = Progress(prefs);
+  // Achievements unlocked before they existed start as seen.
+  await AchievementBook(progress).migrate();
   final sounds = await SoundPlayer.load();
   sounds.enabled = settings.sound;
   unawaited(sounds.setPack(settings.soundPackFor(progress.totalStars)));

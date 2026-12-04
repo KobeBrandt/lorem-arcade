@@ -9,7 +9,7 @@ import '../hub/hub_game.dart';
 import '../mastery.dart';
 import '../progress.dart';
 import '../settings.dart';
-import 'album_screen.dart';
+import 'achievements_screen.dart';
 import 'app_theme.dart';
 import 'game_screen.dart';
 import 'glass_page.dart';
@@ -776,10 +776,11 @@ class _HubScreenState extends State<HubScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          AlbumButton(
+                          AchievementsButton(
                             progress: _progress,
-                            onPressed: () =>
-                                _push((_) => AlbumScreen(progress: _progress)),
+                            onPressed: () => _push(
+                              (_) => AchievementsScreen(progress: _progress),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           RoundIconButton(

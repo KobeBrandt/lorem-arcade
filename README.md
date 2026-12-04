@@ -267,9 +267,11 @@ plates you can see through but that still hold the bolts below.
   Starfield, Deep sea, Ember, Grid), and there is a color-blind palette.
 - Mastery per game (Bronze, Silver, Gold, Crown) and a star road with every
   unlock; tap the star count on the hub.
-- A sticker album: 6 stickers per game earned with that game's stars, plus
-  cross-game feats; full sets give a foil frame and a title, and 5, 10 and
-  20 full sets give a holo album cover.
+- Achievements: 6 or 7 per game (win levels, 3-star levels, stars, mastery,
+  endless runs) plus 12 for the whole arcade (games won, total stars, daily
+  streaks, mastery). They count progress you already have. Finishing every
+  achievement of a game gives a title. A dot on the hub button shows new
+  ones.
 - Progress is saved per game and per mode; an unfinished Color Flow level is
   restored after the app is closed.
 - Sound effects and haptics, both can be turned off.
@@ -353,7 +355,7 @@ It keeps pictures that already exist; delete one to draw it again.
 | `lib/games/<name>/` | One folder per hub game: model, levels, painter, game |
 | `lib/arcade/` | Shared level screen and game catalog for the hub games |
 | `lib/hub/` | The cards on the hub |
-| `lib/album/` | Sticker album: the stickers, when they are earned, how they are drawn |
+| `lib/achievements/` | Achievements: the list, their goals, unlocked and seen |
 | `lib/ui/` | Hub, Color Flow screens, stats, themes, settings, shared widgets |
 | `lib/audio/` | Sound effects and sound packs, synthesized in Dart (`tool/make_sounds.dart`) |
 | `lib/mastery.dart` | Mastery tiers per game |
