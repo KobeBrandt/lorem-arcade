@@ -198,13 +198,69 @@ fall off cost one of your three lives; fewer lost blocks and staying within
 par give more stars. Later levels build on a narrow pillar, a sloped rock or
 a seesaw, with gusts of wind. Or play **Endless**: stack as high as you can.
 
+### Tile Tray
+A pile of symbol tiles in overlapping layers. Only tiles with nothing on top
+are free; covered ones are darker, but you can still see what lies below.
+Tap a free tile to move it into the 7-slot tray; three alike clear. Clear the
+pile to win; a full tray without a triple loses. Plan which triples to
+collect. Later levels add side piles that only show their top tile, a
+one-use Undo, frozen tiles that thaw after a number of clears and a one-use
+tool that sends three tray tiles back to the board. Every tool you use costs
+a star.
+
+### Dig Flow
+A tank of water sits at the top of a field of packed sand, a dry sprout in
+a cup at the bottom. Drag your finger to dig tunnels with a fat brush, then
+tap the tank to open its valve and watch the water run down. Every dug cell
+costs from the dig meter, and water resting on dry sand slowly soaks in, so
+short tunnels deliver more. Rock can not be dug. Later levels bring loose
+sand that slumps into your tunnels, lava pockets that turn water to stone
+and lose the level if they reach a cup, sponges that drink the water and
+two cups that both need their share. Stars for digging little and for
+bringing in lots of water.
+
+### Merge Muster
+Your half of the field is a 3 by 5 grid, and the enemy army on the other
+half is in plain sight. Buy brawlers, archers and later shields and
+healers, drag two equal units together to merge them into a stronger tier
+and drag them into place: fighters in front, archers and healers behind.
+Tap Fight and both armies act on their own: brawlers walk to the nearest
+foe, archers shoot from range, shields pull the foes next to them onto
+themselves and healers mend the hurt. A level has 1 to 3 battles;
+survivors fight on and you earn coins in between. Keeping your army and
+your coins gives more stars.
+
+### Bolt Out
+Metal plates lie stacked on a board, each held by one to three colored
+bolts. Tap a bolt to unscrew it; it only comes out when no plate above
+covers it. The bolt flies into the open toolbox of its color. Two boxes are
+open at a time and you can see the next one; a box with three bolts leaves
+and the next comes in, taking its bolts from the spare tray. A bolt with no
+open box waits in the tray, and when all five tray slots fill up the level
+is lost. A plate without bolts falls away and shows what lies under it.
+Clear every plate. The fewer bolts the tray held at once, the more stars:
+three for at most two. Later levels add plates that swing down on their
+last bolt, locked bolts that open once the key bolt is out, and glass
+plates you can see through but that still hold the bolts below.
+
 ## Features
+
+- 1 to 3 stars per level in every level-based mode; stars unlock 9 block
+  themes (Neon up to Midnight at 900 stars) and 5 app backgrounds (Aurora,
+  Starfield, Deep sea, Ember, Grid), and there is a color-blind palette.
+- Mastery per game (Bronze, Silver, Gold, Crown) and a star road with every
+  unlock; tap the star count on the hub.
 
 - 1 to 3 stars per level in every level-based mode; stars unlock themes
   (Neon, Pastel, Mono + shapes) and there is a color-blind palette.
+- A sticker album: 6 stickers per game earned with that game's stars, plus
+  cross-game feats; full sets give a foil frame and a title, and 5, 10 and
+  20 full sets give a holo album cover.
 - Progress is saved per game and per mode; an unfinished Color Flow level is
   restored after the app is closed.
 - Sound effects and haptics, both can be turned off.
+- Stars also unlock win celebrations (confetti, fireworks, star shower,
+  bubbles, golden rain) and sound packs (Chiptune, Soft bells, Arcade synth).
 - Pause when the app goes to the background, and a confirm before leaving a
   level in progress.
 - Screen reader labels in the menus and in Color Flow, scalable text and
