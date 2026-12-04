@@ -1,10 +1,11 @@
 import 'package:flame/game.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_hints.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
+import 'package:lorem_arcade/games/bead_belt/bead_belt_game.dart';
 import 'package:lorem_arcade/games/kings/kings_game.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
@@ -55,7 +56,7 @@ void main() {
       final prefs = await _prefs({'hint_seen_beadBelt': true});
       await _pump(tester, prefs);
       expect(find.bySemanticsLabel('Home'), findsOneWidget);
-      expect(find.bySemanticsLabel('How to play'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pause'), findsOneWidget);
       expect(find.bySemanticsLabel('Restart level'), findsOneWidget);
       expect(find.bySemanticsLabel('Bead Belt, level 1'), findsOneWidget);
       expect(
@@ -69,7 +70,7 @@ void main() {
         isSemantics(isButton: true, hasTapAction: true),
       );
       // Touch targets stay at least 48 by 48.
-      for (final label in ['Home', 'How to play', 'Restart level']) {
+      for (final label in ['Home', 'Pause', 'Restart level']) {
         final size = tester.getSize(find.bySemanticsLabel(label));
         expect(size.width, greaterThanOrEqualTo(48));
         expect(size.height, greaterThanOrEqualTo(48));
@@ -157,8 +158,8 @@ void main() {
     });
 
     testWidgets('the ? button opens it again', (tester) async {
-      final prefs = await _prefs({'hint_seen_beadBelt': true});
-      final game = await _pump(tester, prefs);
+      final prefs = await _prefs({'hint_seen_kings': true});
+      final game = await _pump(tester, prefs, game: ArcadeGame.kings);
       expect(find.text('Got it'), findsNothing);
       await tester.tap(find.byTooltip('How to play'));
       await tester.pump();
@@ -219,6 +220,149 @@ void main() {
         }
       }
       expect('.'.allMatches(ArcadeGame.mooMunch.hint.text).length, 1);
+    });
+  });
+
+  group('pause button', () {
+    testWidgets('real-time games get it, turn-based puzzles do not', (
+      tester,
+    ) async {
+      final prefs = await _prefs({
+        'hint_seen_beadBelt': true,
+        'hint_seen_kings': true,
+      });
+      final belt = await _pump(tester, prefs);
+      expect(belt.isRealTime, isTrue);
+      expect(find.byTooltip('Pause'), findsOneWidget);
+      expect(find.byTooltip('How to play'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      final kings = await _pump(tester, prefs, game: ArcadeGame.kings);
+      expect(kings.isRealTime, isFalse);
+      expect(find.byTooltip('Pause'), findsNothing);
+      expect(find.byTooltip('How to play'), findsOneWidget);
+    });
+
+    testWidgets('pausing stops the belt and resume runs it again', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final prefs = await _prefs({'hint_seen_beadBelt': true});
+      final game = await _pump(tester, prefs) as BeadBeltGame;
+      await tester.pump(const Duration(milliseconds: 300));
+      final running = game.model.phase;
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(game.model.phase, isNot(running));
+
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pump();
+      expect(game.paused, isTrue);
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paused'), findsWidgets);
+      final stopped = game.model.phase;
+      await tester.pump(const Duration(seconds: 1));
+      expect(game.model.phase, stopped);
+
+      await tester.tap(find.text('Resume'));
+      await tester.pump();
+      expect(game.paused, isFalse);
+      expect(find.text('Paused'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(game.model.phase, isNot(stopped));
+      handle.dispose();
+    });
+
+    testWidgets('how to play from the paused card keeps it paused', (
+      tester,
+    ) async {
+      final prefs = await _prefs({'hint_seen_beadBelt': true});
+      final game = await _pump(tester, prefs);
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pump();
+      await tester.tap(find.text('How to play'));
+      await tester.pump();
+      expect(find.text('Got it'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      // Closing the hint does not resume behind the Paused card.
+      expect(find.text('Paused'), findsOneWidget);
+      expect(game.paused, isTrue);
+      await tester.tap(find.text('Resume'));
+      await tester.pump();
+      expect(game.paused, isFalse);
+    });
+
+    testWidgets('the paused card blocks taps on the game and top bar', (
+      tester,
+    ) async {
+      final prefs = await _prefs({'hint_seen_beadBelt': true});
+      final game = await _pump(tester, prefs);
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Pause'), warnIfMissed: false);
+      await tester.pump();
+      expect(game.paused, isTrue);
+      expect(find.text('Paused'), findsOneWidget);
+    });
+
+    testWidgets('a pause while a confirm is open is not undone by Stay', (
+      tester,
+    ) async {
+      final prefs = await _prefs({'hint_seen_beadBelt': true});
+      // The confirm dialog needs Material localizations.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ArcadeLevelScreen(
+            game: ArcadeGame.beadBelt,
+            progress: Progress(prefs),
+            settings: Settings(prefs),
+          ),
+        ),
+      );
+      await tester.pump();
+      final game =
+          tester
+                  .widget<GameWidget<ArcadeLevelGame>>(
+                    find.byType(GameWidget<ArcadeLevelGame>),
+                  )
+                  .game!
+              as BeadBeltGame;
+      expect(game.tapLane(0), isTrue);
+      expect(game.hasProgress, isTrue);
+      await tester.tap(find.byTooltip('Restart level'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.tap(find.text('Stay'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Paused'), findsOneWidget);
+      expect(game.paused, isTrue);
+    });
+
+    testWidgets('360 dp wide at 2x text: no overflow, 48 dp buttons', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(720, 1280);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final prefs = await _prefs({
+        'hint_seen_mergeMuster': true,
+        'level_mergeMuster': 12,
+      });
+      await _pump(tester, prefs, game: ArcadeGame.mergeMuster, textScale: 2);
+      expect(tester.takeException(), isNull);
+      for (final tip in ['Home', 'Pause', 'Restart level']) {
+        final size = tester.getSize(find.byTooltip(tip));
+        expect(size.width, greaterThanOrEqualTo(48), reason: tip);
+        expect(size.height, greaterThanOrEqualTo(48), reason: tip);
+      }
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Resume'), findsOneWidget);
     });
   });
 }

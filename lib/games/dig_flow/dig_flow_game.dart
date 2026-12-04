@@ -59,6 +59,9 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   bool get opened => grid.opened;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => dug > 0 || opened;
 
   @override

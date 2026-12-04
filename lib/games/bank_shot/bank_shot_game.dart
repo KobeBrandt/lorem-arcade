@@ -124,6 +124,9 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
   double _lastTap = -10;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => shotsUsed > 0;
 
   @override

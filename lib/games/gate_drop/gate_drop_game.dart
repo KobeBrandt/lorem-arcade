@@ -234,6 +234,9 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   late Float64List _lastGatePop;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => _poured;
 
   @override

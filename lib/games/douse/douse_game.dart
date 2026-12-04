@@ -183,6 +183,9 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   int _statusFoes = -1;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => started;
 
   @override
