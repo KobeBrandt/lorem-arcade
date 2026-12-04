@@ -76,7 +76,11 @@ class _HubScreenState extends State<HubScreen> {
     final picks = await DailyThree.ensure(
       _progress,
       today,
-      hidden: _settings.hiddenGames.toSet(),
+      hidden: {
+        ..._settings.hiddenGames,
+        for (final game in HubGame.values)
+          if (!_settings.inJustSome(game)) game,
+      },
     );
     _dailySyncing = false;
     if (!mounted) return;
@@ -167,25 +171,37 @@ class _HubScreenState extends State<HubScreen> {
     }
   }
 
-  Future<void> _openSettings() =>
-      _push((_) => SettingsScreen(settings: _settings));
+  Future<void> _openSettings() => _push(
+    (_) => SettingsScreen(
+      settings: _settings,
+      showMooMunch: _progress.mooMunchUnlocked,
+    ),
+  );
 
   /// Games in the player's own order: not hidden, and Moo Munch only
   /// once it is unlocked.
-  List<HubGame> get _customShown => [
+  List<HubGame> get _unhidden => [
     for (final game in _settings.gameOrder)
       if (!_settings.isHidden(game) &&
           (game != HubGame.mooMunch || _progress.mooMunchUnlocked))
         game,
   ];
 
+  /// The games the hub shows in the player's own order: [_unhidden],
+  /// narrowed to the picked games while "Just some games" is on.
+  List<HubGame> get _customShown => [
+    for (final game in _unhidden)
+      if (_settings.inJustSome(game)) game,
+  ];
+
   /// Games as the hub shows them: the selected sort and filter, with
   /// favorites first.
-  List<HubGame> get _shown => arrangeHub(
-    _sorted,
-    favorites: _settings.favorites,
-    filter: _settings.hubFilter,
-  );
+  List<HubGame> get _shown =>
+      arrangeHub(_sorted, favorites: _settings.favorites, filter: _filter);
+
+  /// The kind filter, which "Just some games" sets aside.
+  HubCategory? get _filter =>
+      _settings.justSomeActive ? null : _settings.hubFilter;
 
   /// Every shown game in the selected sort.
   List<HubGame> get _sorted {
@@ -205,11 +221,34 @@ class _HubScreenState extends State<HubScreen> {
     return games;
   }
 
+  /// Takes [game] off the "Just some games" list, with an undo.
+  Future<void> _unpick(HubGame game) async {
+    await _settings.setPicked(game, false);
+    if (!mounted) return;
+    final allBack = !_settings.justSome;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          allBack
+              ? 'No games left on your list, so every game is back.'
+              : '${game.title} is off your list.',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await _settings.setPicked(game, true);
+            if (allBack) await _settings.setJustSome(true);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _hide(HubGame game) async {
     await _settings.setHidden(game, true);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    if (_customShown.isEmpty && !_progress.mooMunchUnlocked) {
+    if (_unhidden.isEmpty && !_progress.mooMunchUnlocked) {
       // Every game is hidden: the cow wanders in, and stays.
       await _progress.unlockMooMunch();
       if (!mounted) return;
@@ -296,12 +335,20 @@ class _HubScreenState extends State<HubScreen> {
               enabled: custom && below != null,
               onTap: () => Navigator.of(context).pop(_GameAction.down),
             ),
-            _SheetTile(
-              icon: Icons.visibility_off_outlined,
-              title: 'Hide game',
-              subtitle: 'Show it again in Settings.',
-              onTap: () => Navigator.of(context).pop(_GameAction.hide),
-            ),
+            if (_settings.justSomeActive)
+              _SheetTile(
+                icon: Icons.remove_circle_outline,
+                title: 'Remove from my games',
+                subtitle: 'Add it back under Just some games in Settings.',
+                onTap: () => Navigator.of(context).pop(_GameAction.unpick),
+              )
+            else
+              _SheetTile(
+                icon: Icons.visibility_off_outlined,
+                title: 'Hide game',
+                subtitle: 'Show it again in Settings.',
+                onTap: () => Navigator.of(context).pop(_GameAction.hide),
+              ),
             const SizedBox(height: 8),
           ],
         ),
@@ -320,6 +367,8 @@ class _HubScreenState extends State<HubScreen> {
         }
       case _GameAction.hide:
         await _hide(game);
+      case _GameAction.unpick:
+        await _unpick(game);
       case null:
         break;
     }
@@ -541,6 +590,44 @@ class _HubScreenState extends State<HubScreen> {
     ];
   }
 
+  /// Shown instead of the filters while "Just some games" is on: how many
+  /// games are picked, a way to change them and a way back to all games.
+  Widget _justSomeBar() {
+    final count = _customShown.length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: GlassCard(
+        padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Just your ${count == 1 ? 'game' : '$count games'}',
+                style: AppText.body,
+              ),
+            ),
+            TextButton(
+              onPressed: _openSettings,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentMint,
+                minimumSize: const Size(64, 48),
+              ),
+              child: const Text('Edit', semanticsLabel: 'Edit your games'),
+            ),
+            TextButton(
+              onPressed: () => _settings.setJustSome(false),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentMint,
+                minimumSize: const Size(64, 48),
+              ),
+              child: const Text('Show all', semanticsLabel: 'Show all games'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _filterChips() => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: Wrap(
@@ -559,7 +646,7 @@ class _HubScreenState extends State<HubScreen> {
 
   List<Widget> _games(double width) {
     final games = _shown;
-    final filter = _settings.hubFilter;
+    final filter = _filter;
     if (games.isEmpty && filter != null && _customShown.isNotEmpty) {
       return [
         GlassCard(
@@ -732,7 +819,10 @@ class _HubScreenState extends State<HubScreen> {
                         ),
                       ),
                       ..._topCards(),
-                      if (_customShown.isNotEmpty) _filterChips(),
+                      if (_settings.justSomeActive)
+                        _justSomeBar()
+                      else if (_customShown.isNotEmpty)
+                        _filterChips(),
                       ..._games(constraints.maxWidth - padding.horizontal),
                     ],
                   );
@@ -746,7 +836,7 @@ class _HubScreenState extends State<HubScreen> {
   }
 }
 
-enum _GameAction { favorite, up, down, hide }
+enum _GameAction { favorite, up, down, hide, unpick }
 
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader(this.text);

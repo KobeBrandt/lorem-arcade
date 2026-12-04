@@ -407,4 +407,55 @@ class Settings extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  // Just some games: the hub shows only the games the player picked.
+
+  static const String _justSomeKey = 'hub_just_some';
+  static const String _pickedKey = 'hub_picked';
+
+  /// Whether the player turned on "Just some games".
+  bool get justSome => _prefs.getBool(_justSomeKey) ?? false;
+
+  /// The games picked for "Just some games", in hub order.
+  List<HubGame> get pickedGames {
+    final ids = (_prefs.getStringList(_pickedKey) ?? const []).toSet();
+    return [
+      for (final game in gameOrder)
+        if (ids.contains(game.id)) game,
+    ];
+  }
+
+  bool isPicked(HubGame game) =>
+      (_prefs.getStringList(_pickedKey) ?? const []).contains(game.id);
+
+  /// True when the hub shows only the picked games: the setting is on
+  /// and at least one game is picked.
+  bool get justSomeActive => justSome && pickedGames.isNotEmpty;
+
+  /// Whether the hub shows [game] under "Just some games". Every game
+  /// counts while the setting is not active.
+  bool inJustSome(HubGame game) => !justSomeActive || isPicked(game);
+
+  Future<void> setJustSome(bool value) async {
+    await _prefs.setBool(_justSomeKey, value);
+    notifyListeners();
+  }
+
+  /// Picks or unpicks [game]. Picking a hidden game shows it again, since
+  /// the player clearly wants it on the hub. Unpicking the last game
+  /// turns the setting off, so the hub never ends up empty.
+  Future<void> setPicked(HubGame game, bool picked) async {
+    final ids = {...?_prefs.getStringList(_pickedKey)};
+    final changed = picked ? ids.add(game.id) : ids.remove(game.id);
+    if (!changed) return;
+    await _prefs.setStringList(_pickedKey, ids.toList());
+    if (picked) {
+      final hidden = {...?_prefs.getStringList(_hiddenKey)};
+      if (hidden.remove(game.id)) {
+        await _prefs.setStringList(_hiddenKey, hidden.toList());
+      }
+    }
+    if (ids.isEmpty) await _prefs.setBool(_justSomeKey, false);
+    notifyListeners();
+  }
 }

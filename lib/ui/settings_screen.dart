@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../hub/hub_game.dart';
 import '../settings.dart';
 import 'app_theme.dart';
 import 'backup_section.dart';
@@ -17,16 +18,20 @@ typedef UrlOpener = Future<bool> Function(Uri url);
 Future<bool> _openInBrowser(Uri url) =>
     launchUrl(url, mode: LaunchMode.externalApplication);
 
-/// Haptics, sound, the color-blind palette, hidden games, backup and the
-/// privacy link.
+/// Haptics, sound, the color-blind palette, just some games, hidden games,
+/// backup and the privacy link.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.settings,
     this.openUrl = _openInBrowser,
+    this.showMooMunch = false,
   });
 
   final Settings settings;
+
+  /// Whether the secret game is unlocked and so can be picked.
+  final bool showMooMunch;
 
   /// Opens links. Tests pass a fake to avoid starting a browser.
   final UrlOpener openUrl;
@@ -64,6 +69,13 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          _sectionHeader('Just some games'),
+          const SizedBox(height: 12),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: _justSome(),
+          ),
+          const SizedBox(height: 24),
           _sectionHeader('Hidden games'),
           const SizedBox(height: 12),
           GlassCard(
@@ -93,6 +105,41 @@ class SettingsScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Semantics(header: true, child: Text(title, style: AppText.title)),
+    );
+  }
+
+  /// The switch, and while it is on, a check list of the games to keep.
+  Widget _justSome() {
+    final on = settings.justSome;
+    final picked = settings.pickedGames.length;
+    return Column(
+      children: [
+        _Toggle(
+          title: 'Just some games',
+          subtitle: on
+              ? (picked == 0
+                    ? 'Pick the games to keep on the home screen.'
+                    : 'The home screen shows $picked of your games.')
+              : 'Show only the games you pick on the home screen.',
+          value: on,
+          onChanged: settings.setJustSome,
+        ),
+        if (on)
+          for (final game in settings.gameOrder)
+            if (game != HubGame.mooMunch || showMooMunch)
+              CheckboxListTile(
+                value: settings.isPicked(game),
+                onChanged: (value) => settings.setPicked(game, value ?? false),
+                secondary: Icon(game.icon, color: AppColors.text),
+                title: Text(
+                  game.title,
+                  style: AppText.title.copyWith(fontSize: 18),
+                ),
+                activeColor: AppColors.accentMint,
+                checkColor: AppColors.textOnAccent,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              ),
+      ],
     );
   }
 
