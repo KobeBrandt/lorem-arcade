@@ -196,7 +196,7 @@ void main() {
     }
 
     Future<void> openRestore(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Restore backup'));
+      await tester.scrollUntilVisible(find.text('Restore backup'), 100);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Restore backup'));
       await tester.pumpAndSettle();
@@ -204,6 +204,7 @@ void main() {
 
     testWidgets('shows the backup section with labels', (tester) async {
       await pumpScreen(tester, const {});
+      await tester.scrollUntilVisible(find.text('Restore backup'), 100);
       expect(find.text('Backup'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Share backup')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Copy code')), findsOneWidget);

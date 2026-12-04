@@ -326,7 +326,6 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
     squadX = squadX.clamp(half, trackWidth - half);
   }
 
-
   void _updateEffects(double frame) {
     shake = max(0, shake - frame * 3);
     passFlash = max(0, passFlash - frame * 1.6);

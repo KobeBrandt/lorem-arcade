@@ -291,6 +291,52 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
     puffs.removeWhere((p) => p.age >= p.life);
   }
 
+  @override
+  String get semanticsSummary => [
+    'Gold ${vault.collected} of ${vault.totalGold} in the cart',
+    'need ${vault.need}',
+    plural(vault.pinsLeft, 'pin'),
+  ].join(', ');
+
+  /// One node per pin still in, over the pin; a tap pulls it. The label
+  /// says what rests on it.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    final pins = [...vault.pins]..sort((a, b) => a.row.compareTo(b.row));
+    return [
+      for (final pin in pins)
+        if (!pin.pulled)
+          ArcadeSemanticsNode(
+            rect: Rect.fromLTRB(
+              board.left + pin.left * cell,
+              board.top + pin.row * cell,
+              board.left + (pin.right + 1) * cell,
+              board.top + (pin.row + 1) * cell,
+            ),
+            label: _pinLabel(pin, pins.indexOf(pin)),
+            onTap: () => pullPin(pin.id),
+          ),
+    ];
+  }
+
+  String _pinLabel(Pin pin, int order) {
+    // Grains in the open cells right above the pin, up to the first wall.
+    final counts = <Grain, int>{};
+    for (var x = pin.left; x <= pin.right; x++) {
+      for (var y = pin.row - 1; y >= 0 && !vault.solidAt(x, y); y--) {
+        final grain = vault.at(x, y)?.kind;
+        if (grain != null) counts[grain] = (counts[grain] ?? 0) + 1;
+      }
+    }
+    final holds = [for (final e in counts.entries) plural(e.value, e.key.name)];
+    return [
+      'Pin ${order + 1} from the top',
+      'row ${pin.row + 1}, columns ${pin.left + 1} to ${pin.right + 1}',
+      holds.isEmpty ? 'holds nothing' : 'holds ${holds.join(', ')}',
+    ].join(', ');
+  }
+
   void _updateStatus() {
     if (_statusGold == vault.collected) return;
     _statusGold = vault.collected;

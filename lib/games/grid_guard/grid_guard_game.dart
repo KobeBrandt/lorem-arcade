@@ -224,6 +224,71 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
     }
   }
 
+  @override
+  String get semanticsSummary => [
+    'Turn ${state.turn} of ${level.turnLimit}, par ${level.par}',
+    plural(state.foes.length, 'foe'),
+    for (var h = 0; h < state.heroPos.length; h++)
+      '${state.heroPos.length > 1 ? 'guard ${h + 1}' : 'guard'} '
+          'health ${state.heroHp[h]}',
+    if (selectedSlot >= 0) '${state.hand[selectedSlot].title} card chosen',
+  ].join(', ');
+
+  /// Nodes for every square, the three cards, Wait and Undo. Taps do
+  /// what a finger tap does.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    final n = level.layout.size;
+    final threats = <int>{for (final f in state.foes) ...state.threatCells(f)};
+    final lit = {for (final m in selectedMoves) m.target};
+    return [
+      for (var i = 0; i < n * n; i++)
+        ArcadeSemanticsNode(
+          rect: Rect.fromLTWH(
+            boardRect.left + (i % n) * cell,
+            boardRect.top + (i ~/ n) * cell,
+            cell,
+            cell,
+          ),
+          label: _squareLabel(i, threats.contains(i), lit.contains(i)),
+          onTap: () => tapCell(i),
+        ),
+      for (var i = 0; i < state.hand.length && i < cardRects.length; i++)
+        ArcadeSemanticsNode(
+          rect: cardRects[i],
+          label:
+              '${state.hand[i].title} card, ${state.hand[i].help}'
+              '${selectedSlot == i ? ' Chosen.' : ''}',
+          onTap: () => selectCard(i),
+        ),
+      ArcadeSemanticsNode(rect: waitRect, label: 'Wait', onTap: waitTurn),
+      if (canUndo)
+        ArcadeSemanticsNode(rect: undoRect, label: 'Undo', onTap: undo),
+    ];
+  }
+
+  String _squareLabel(int cell, bool threatened, bool lit) {
+    final n = level.layout.size;
+    final hero = state.heroAt(cell);
+    final foe = state.foeAt(cell);
+    return [
+      cellName(cell ~/ n, cell % n),
+      switch (level.layout.terrain[cell]) {
+        GuardTerrain.floor => '',
+        GuardTerrain.wall => 'wall',
+        GuardTerrain.pit => 'pit',
+      },
+      if (hero >= 0)
+        '${state.heroPos.length > 1 ? 'guard ${hero + 1}' : 'guard'}'
+            '${hero == selectedHero && state.heroPos.length > 1 ? ', moves next' : ''}',
+      if (foe >= 0)
+        '${state.foes[foe].kind.title}, health ${state.foes[foe].hp}',
+      if (threatened) 'red, will be hit',
+      if (lit) 'lit, tap to move here',
+    ].where((part) => part.isNotEmpty).join(', ');
+  }
+
   void _updateStatus() {
     status.value =
         'Turn ${state.turn}/${level.turnLimit} · Par ${level.par} · '

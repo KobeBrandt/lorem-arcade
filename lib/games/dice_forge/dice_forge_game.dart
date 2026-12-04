@@ -425,6 +425,83 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     if (!placeDie(die, target) && from >= 0) battle.place(die, from);
   }
 
+  @override
+  String get semanticsSummary {
+    final b = battle;
+    final fights = b.level.foes.length;
+    return [
+      if (fights > 1) 'Fight ${b.fight + 1} of $fights',
+      'health ${b.hp} of ${b.maxHp}',
+      'round ${b.round}',
+      '${b.foe.name} ${b.foeHp} health, ${spokenStatus(b.intent.label)}',
+      if (b.rerollsLeft > 0) plural(b.rerollsLeft, 'reroll'),
+    ].join(', ');
+  }
+
+  /// Nodes for the foe, every part, every die, reroll and fire, or the
+  /// offer cards while picking a new part. A tap does what a finger tap
+  /// on it does.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (!laidOut || result.value != null) return const [];
+    final b = battle;
+    if (b.phase == ForgePhase.choosing) {
+      return [
+        for (var i = 0; i < b.offers.length; i++)
+          ArcadeSemanticsNode(
+            rect: offerRect(i),
+            label: 'New part: ${_partWords(b.offers[i])}',
+            onTap: () => tapAt(offerRect(i).center),
+          ),
+      ];
+    }
+    if (b.phase != ForgePhase.placing) return const [];
+    return [
+      ArcadeSemanticsNode(
+        rect: foeRect,
+        label:
+            '${b.foe.name}, ${b.foeHp} health, '
+            'next: ${spokenStatus(b.intent.label)}',
+      ),
+      for (var s = 0; s < b.machine.length; s++)
+        ArcadeSemanticsNode(
+          rect: slotRect(s),
+          label: _slotLabel(s),
+          onTap: () => tapSlot(s),
+        ),
+      for (var d = 0; d < b.dice.length; d++)
+        ArcadeSemanticsNode(
+          rect: dieRect(d),
+          label: b.inTray(d)
+              ? 'Die ${b.dice[d]}, in tray${selected == d ? ', picked' : ''}'
+              : 'Die ${b.dice[d]}, in ${b.machine[b.slotOf(d)].kind.title}, '
+                    'tap to take it back',
+          onTap: () => tapDie(d),
+        ),
+      if (b.rerollsLeft > 0)
+        ArcadeSemanticsNode(
+          rect: rerollRect,
+          label: 'Reroll picked die, ${plural(b.rerollsLeft, 'reroll')} left',
+          onTap: () => tapAt(rerollRect.center),
+        ),
+      ArcadeSemanticsNode(rect: fireRect, label: 'Fire', onTap: fire),
+    ];
+  }
+
+  static String _partWords(SlotKind kind) =>
+      '${kind.title}, takes ${kind.rule.toLowerCase()}, '
+      '${spokenStatus(kind.effect).toLowerCase()}';
+
+  String _slotLabel(int s) {
+    final slot = battle.machine[s];
+    final dice = [for (final d in slot.dice) battle.dice[d]];
+    return [
+      'Part: ${_partWords(slot.kind)}',
+      if (dice.isEmpty) 'empty' else 'holds ${dice.join(' and ')}',
+      if (selected != null) 'tap to put the picked die in',
+    ].join(', ');
+  }
+
   void _updateStatus() {
     final b = battle;
     final fights = b.level.foes.length;

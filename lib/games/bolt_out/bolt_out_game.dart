@@ -366,6 +366,56 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
 
   void _after(double at, void Function() action) => _timers.add((at, action));
 
+  @override
+  String get semanticsSummary {
+    final rack = board.rack;
+    final next = rack.nextColor;
+    return [
+      '${board.boltsOut} of ${level.bolts.length} bolts out',
+      'tray ${rack.trayCount} of $traySlots',
+      for (final box in rack.open)
+        if (box != null)
+          '${colorSymbolName(box.color)} box ${box.bolts.length} of '
+              '$boltsPerBox',
+      if (next != null) 'next box ${colorSymbolName(next)}',
+    ].join(', ');
+  }
+
+  /// One node per bolt still in: 'Circle bolt, row 2, column 3, free'.
+  /// A tap unscrews it.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (unit <= 1) return const [];
+    return [
+      for (var id = 0; id < level.bolts.length; id++)
+        if (!board.removed[id]) _boltNode(id),
+    ];
+  }
+
+  ArcadeSemanticsNode _boltNode(int id) {
+    final b = level.bolts[id];
+    final name = colorSymbolName(b.color);
+    return ArcadeSemanticsNode(
+      rect: Rect.fromCenter(
+        center: pointAt(b.x, b.y),
+        width: unit,
+        height: unit,
+      ),
+      label: [
+        '${name[0].toUpperCase()}${name.substring(1)} bolt',
+        cellName(b.y, b.x),
+        if (b.key) 'key bolt',
+        if (board.isLocked(id))
+          'locked'
+        else if (board.covered(id))
+          'covered'
+        else
+          'free',
+      ].join(', '),
+      onTap: () => tapBolt(id),
+    );
+  }
+
   void _updateStatus() {
     status.value =
         'Bolts ${board.boltsOut}/${level.bolts.length} · '

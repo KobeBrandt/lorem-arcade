@@ -444,4 +444,11 @@ class Progress {
       max(dailyThreeLongestStreak, streak),
     );
   }
+
+  /// Whether the "How to play" card [key] was shown: a hub game id
+  /// ('beadBelt') or a game id and a rule ('loopTurn_locked').
+  bool hintSeen(String key) => _prefs.getBool('hint_seen_$key') ?? false;
+
+  Future<void> markHintSeen(String key) =>
+      _prefs.setBool('hint_seen_$key', true);
 }

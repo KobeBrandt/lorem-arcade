@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../album/sticker_album.dart';
 import '../game/game_feedback.dart';
@@ -10,12 +13,21 @@ import '../ui/app_theme.dart';
 import '../ui/confirm_dialog.dart';
 import '../ui/level_complete_screen.dart';
 import 'arcade_catalog.dart';
+import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
+import 'how_to_play_card.dart';
 
-/// Plays the levels of one hub game: top bar (home, level, status,
-/// restart), the game below it, pause when the app leaves the screen, a
-/// confirm before throwing away progress, and the win and lose cards.
-/// Stars and the next level are saved as soon as a level is won.
+/// Plays the levels of one hub game: top bar (home, level, status, how
+/// to play, restart), the game below it, pause when the app leaves the
+/// screen, a confirm before throwing away progress, and the win and lose
+/// cards. Stars and the next level are saved as soon as a level is won.
+///
+/// The first time a game opens, and when a level brings in a new rule, a
+/// "How to play" card shows over the paused game (see [ArcadeHintBook]).
+///
+/// For screen readers it reads the game's [ArcadeLevelGame.semanticsSummary]
+/// and [ArcadeLevelGame.semanticsNodes] every [semanticsInterval] and
+/// right after a screen reader tap.
 class ArcadeLevelScreen extends StatefulWidget {
   const ArcadeLevelScreen({
     super.key,
@@ -35,8 +47,19 @@ class ArcadeLevelScreen extends StatefulWidget {
   final Settings settings;
   final GameSounds sounds;
 
+  /// How often the screen reader summary and nodes are read again.
+  static const Duration semanticsInterval = Duration(seconds: 2);
+
   @override
   State<ArcadeLevelScreen> createState() => _ArcadeLevelScreenState();
+}
+
+/// The "How to play" card that is open.
+class _OpenHint {
+  const _OpenHint({this.rule, this.rules = const []});
+
+  final RuleHint? rule;
+  final List<RuleHint> rules;
 }
 
 class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
@@ -55,15 +78,36 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   bool _paused = false;
   bool _dialogOpen = false;
 
+  /// The open "How to play" card, or null.
+  _OpenHint? _hint;
+
+  late final ArcadeHintBook _hints = ArcadeHintBook(
+    widget.progress,
+    widget.game,
+  );
+
+  /// What a screen reader gets of the game, read every few seconds.
+  String _summary = '';
+  List<ArcadeSemanticsNode> _nodes = const [];
+  String _nodesKey = '';
+  Timer? _semanticsTimer;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _game = _build();
+    _showDueHint();
+    _semanticsTimer = Timer.periodic(
+      ArcadeLevelScreen.semanticsInterval,
+      (_) => _refreshSemantics(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshSemantics());
   }
 
   @override
   void dispose() {
+    _semanticsTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _game.result.removeListener(_onResult);
     _game.disposeNotifiers();
@@ -94,10 +138,58 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       _result = null;
       _tierUp = null;
       _paused = false;
+      _hint = null;
       _game = _build();
+      _showDueHint();
     });
     // The old game widget is gone after this frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) => old.disposeNotifiers());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      old.disposeNotifiers();
+      _refreshSemantics();
+    });
+  }
+
+  /// Opens the hint card due for [_level], if any, and marks it seen.
+  /// Call it from initState or inside setState.
+  void _showDueHint() {
+    final plan = _hints.due(_level, endless: widget.endless);
+    if (plan == null) return;
+    _hint = _OpenHint(rule: plan.rule);
+    _game.pauseEngine();
+    _hints.markSeen(_level, endless: widget.endless);
+  }
+
+  /// Opens the general "How to play" card from the "?" button.
+  void _openHowToPlay() {
+    if (_hint != null || _result != null) return;
+    _game.pauseEngine();
+    setState(
+      () => _hint = _OpenHint(
+        rules: widget.endless ? const [] : widget.game.hint.rulesUpTo(_level),
+      ),
+    );
+  }
+
+  void _closeHint() {
+    if (_hint == null) return;
+    if (!_paused && _result == null) _game.resumeEngine();
+    setState(() => _hint = null);
+  }
+
+  /// Reads the screen reader summary and nodes of the game again, and
+  /// rebuilds when they changed. Does nothing while no screen reader (or
+  /// other semantics client) is on.
+  void _refreshSemantics() {
+    if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
+    final summary = _game.semanticsSummary;
+    final nodes = _game.semanticsNodes;
+    final key = [for (final n in nodes) '${n.rect}|${n.label}'].join(';');
+    if (summary == _summary && key == _nodesKey) return;
+    setState(() {
+      _summary = summary;
+      _nodes = nodes;
+      _nodesKey = key;
+    });
   }
 
   Future<void> _onResult() async {
@@ -131,8 +223,40 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     } else {
       widget.sounds.fail();
     }
-    if (mounted) setState(() => _result = result);
+    if (!mounted) return;
+    setState(() => _result = result);
+    if (SemanticsBinding.instance.semanticsEnabled) {
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        _resultLabel(result),
+        Directionality.of(context),
+      );
+    }
   }
+
+  /// What a screen reader says when the level ends.
+  String _resultLabel(ArcadeResult result) {
+    if (widget.endless) {
+      return 'Run over. ${result.reason}. Score ${result.score}.';
+    }
+    if (result.won) {
+      return 'Level $_level complete. ${plural(result.stars, 'star')} '
+          'of 3.';
+    }
+    return 'Level $_level failed. ${result.reason}.';
+  }
+
+  /// Hides the game and the top bar from screen readers while a card
+  /// covers them, and names the card.
+  Widget _modal(Widget card, String label) => BlockSemantics(
+    child: Semantics(
+      scopesRoute: true,
+      namesRoute: true,
+      explicitChildNodes: true,
+      label: label,
+      child: card,
+    ),
+  );
 
   void _next() {
     _level++;
@@ -151,7 +275,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   }
 
   void _resume() {
-    _game.resumeEngine();
+    if (_hint == null) _game.resumeEngine();
     setState(() => _paused = false);
   }
 
@@ -160,7 +284,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   Future<bool> _confirm(String title, String message, String label) async {
     if (_dialogOpen) return false;
     _dialogOpen = true;
-    final wasPaused = _paused;
+    final wasPaused = _paused || _hint != null;
     if (!wasPaused) _game.pauseEngine();
     final ok = await showConfirmDialog(
       context,
@@ -207,7 +331,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _requestLeave();
+        if (didPop) return;
+        // Back closes the hint card first.
+        if (_hint != null) {
+          _closeHint();
+        } else {
+          _requestLeave();
+        }
       },
       child: Scaffold(
         backgroundColor: AppColors.bgDeep,
@@ -218,23 +348,25 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
               child: Column(
                 children: [
                   _topBar(),
-                  Expanded(
-                    child: GameWidget<ArcadeLevelGame>(
-                      key: ObjectKey(_game),
-                      game: _game,
-                    ),
-                  ),
+                  Expanded(child: _gameArea()),
                   ?_game.buildControls(context),
                 ],
               ),
             ),
-            if (_paused && _result == null) _pausedCard(),
-            if (_result != null) _resultCard(_result!),
+            if (_paused && _result == null) _modal(_pausedCard(), 'Paused'),
+            if (_result != null)
+              _modal(_resultCard(_result!), _resultLabel(_result!)),
+            if (_hint != null && _result == null) _hintCard(_hint!),
           ],
         ),
       ),
     );
   }
+
+  /// 'Bead Belt, level 4' or 'Gate Drop, endless run', for screen readers.
+  String get _spokenTitle => widget.endless
+      ? '${widget.game.title}, endless run'
+      : '${widget.game.title}, level $_level';
 
   Widget _topBar() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -252,6 +384,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
             children: [
               Semantics(
                 header: true,
+                label: _spokenTitle,
+                excludeSemantics: true,
                 child: Text(
                   widget.endless
                       ? '${widget.game.title} · Endless'
@@ -265,17 +399,30 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                 valueListenable: _game.status,
                 builder: (context, text, _) => text.isEmpty
                     ? const SizedBox.shrink()
-                    : Text(
-                        text,
-                        style: AppText.caption,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    // A live region: screen readers say the counters when
+                    // they change, at most every semanticsInterval.
+                    : Semantics(
+                        liveRegion: true,
+                        label: _summary.isEmpty ? spokenStatus(text) : _summary,
+                        excludeSemantics: true,
+                        child: Text(
+                          text,
+                          style: AppText.caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
+        RoundIconButton(
+          icon: Icons.help_outline_rounded,
+          tooltip: 'How to play',
+          onPressed: _openHowToPlay,
+        ),
+        const SizedBox(width: 8),
         RoundIconButton(
           icon: Icons.refresh_rounded,
           tooltip: widget.endless ? 'New run' : 'Restart level',
@@ -283,6 +430,49 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         ),
       ],
     ),
+  );
+
+  /// The game, with a screen reader description of it and its nodes on
+  /// top. The nodes take no pointer events, so touches reach the game.
+  Widget _gameArea() => Semantics(
+    container: true,
+    label: '$_spokenTitle, game',
+    value: _summary,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        GameWidget<ArcadeLevelGame>(key: ObjectKey(_game), game: _game),
+        for (final node in _nodes)
+          Positioned.fromRect(
+            rect: node.rect,
+            child: Semantics(
+              container: true,
+              button: node.onTap != null,
+              label: node.label,
+              onTap: node.onTap == null ? null : () => _act(node.onTap!),
+              onLongPress: node.onLongPress == null
+                  ? null
+                  : () => _act(node.onLongPress!),
+              child: const SizedBox.expand(),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  /// Runs a screen reader action of a node, then reads the game again.
+  void _act(VoidCallback action) {
+    if (_hint != null || _paused || _result != null) return;
+    action();
+    _refreshSemantics();
+  }
+
+  Widget _hintCard(_OpenHint open) => HowToPlayCard(
+    title: widget.game.title,
+    hint: widget.game.hint,
+    rule: open.rule,
+    rules: open.rules,
+    onDone: _closeHint,
   );
 
   Widget _resultCard(ArcadeResult result) => widget.endless

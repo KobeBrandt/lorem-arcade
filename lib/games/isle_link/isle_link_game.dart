@@ -245,6 +245,73 @@ class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   }
 
   @override
+  String get semanticsSummary => [
+    '${board.satisfiedCount} of ${puzzle.islands.length} islands done',
+    if (board.groups > 1) '${board.groups} groups',
+    plural(board.mistakes, 'mistake'),
+  ].join(', ');
+
+  String _islandName(int i) {
+    final island = puzzle.islands[i];
+    return 'island ${island.need} at '
+        '${cellName(island.row, island.col).toLowerCase()}';
+  }
+
+  /// One node per island (read only) and one per pair of islands that a
+  /// bridge can link; a tap on that one steps its bridges.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    return [
+      for (var i = 0; i < puzzle.islands.length; i++)
+        ArcadeSemanticsNode(
+          rect: Rect.fromCenter(
+            center: islandCenter(i),
+            width: cell,
+            height: cell,
+          ),
+          label: [
+            'Island ${puzzle.islands[i].need}',
+            cellName(puzzle.islands[i].row, puzzle.islands[i].col),
+            'has ${plural(board.countAt(i), 'bridge')}',
+            if (board.isOver(i))
+              'too many'
+            else if (board.countAt(i) == puzzle.islands[i].need)
+              'done',
+          ].join(', '),
+        ),
+      for (var e = 0; e < puzzle.edges.length; e++) _edgeNode(e),
+    ];
+  }
+
+  ArcadeSemanticsNode _edgeNode(int e) {
+    final edge = puzzle.edges[e];
+    final from = islandCenter(edge.a), to = islandCenter(edge.b);
+    final span = Rect.fromPoints(from, to);
+    // A strip along the water between the islands, half a cell wide.
+    final rect = edge.horizontal
+        ? Rect.fromLTRB(
+            span.left + cell / 2,
+            span.top - cell / 4,
+            span.right - cell / 2,
+            span.top + cell / 4,
+          )
+        : Rect.fromLTRB(
+            span.left - cell / 4,
+            span.top + cell / 2,
+            span.left + cell / 4,
+            span.bottom - cell / 2,
+          );
+    return ArcadeSemanticsNode(
+      rect: rect,
+      label:
+          'Water between ${_islandName(edge.a)} and ${_islandName(edge.b)}, '
+          '${plural(board.bridgesOn(e), 'bridge')}',
+      onTap: () => cycleEdge(e),
+    );
+  }
+
+  @override
   void update(double dt) {
     super.update(dt);
     final step = min(dt, 0.1);

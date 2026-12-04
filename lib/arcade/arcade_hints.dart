@@ -1,0 +1,511 @@
+import '../games/dice_forge/forge_levels.dart' as forge;
+import '../games/douse/douse_levels.dart' as douse;
+import '../games/gate_drop/gate_drop_levels.dart' as gate;
+import '../games/ice_push/ice_push_generator.dart' as ice;
+import '../games/power_climb/power_climb_levels.dart' as climb;
+import '../progress.dart';
+import 'arcade_catalog.dart';
+
+/// A rule that a later level brings in, with one or two short sentences.
+class RuleHint {
+  const RuleHint(this.id, this.fromLevel, this.title, this.text);
+
+  /// Saved with the game id: `hint_seen_{game}_{id}`.
+  final String id;
+
+  /// First level with the rule.
+  final int fromLevel;
+
+  /// A few words, for example 'Locked tiles'.
+  final String title;
+  final String text;
+}
+
+/// The "How to play" text of one hub game: 2 to 4 short sentences, and
+/// the rules later levels bring in.
+///
+/// Games that already show a line for each new rule inside the level
+/// (Bank Shot, Ink Ramp, Pin Drop, Totter Tower, Tile Tray, Merge
+/// Muster) have no [rules] here.
+class GameHint {
+  const GameHint(this.text, [this.rules = const []]);
+
+  final String text;
+  final List<RuleHint> rules;
+
+  /// Rules in play on [level], oldest first.
+  List<RuleHint> rulesUpTo(int level) => [
+    for (final r in rules)
+      if (r.fromLevel <= level) r,
+  ];
+}
+
+/// Every hint in one place. Moo Munch is a secret: one line only.
+const Map<ArcadeGame, GameHint> arcadeHints = {
+  ArcadeGame.beadBelt: GameHint(
+    'Tap a bucket to put it in a free dock. '
+    'It scoops up beads of its color until it is full, then leaves. '
+    'Clear the belt before it jams.',
+  ),
+  ArcadeGame.cogClash: GameHint(
+    'Buy gears and place them so they link to your weapons. '
+    'Number gears add power, 2x and 3x gears multiply their neighbours. '
+    'A chain that touches both weapons jams. '
+    'Beat every wave to win.',
+    [
+      RuleHint(
+        'swarm',
+        4,
+        'Swarms',
+        'A swarm is many small enemies: the burst weapon hits them all. '
+            'Sockets no longer show the power a gear adds.',
+      ),
+      RuleHint('runners', 6, 'Runners', 'Runners reach you fast.'),
+      RuleHint(
+        'armored',
+        8,
+        'Armored',
+        'Armored enemies shrug off small hits. '
+            'Make the front weapon hit hard.',
+      ),
+    ],
+  ),
+  ArcadeGame.gateDrop: GameHint(
+    'Hold and drag to pour balls into a lane. '
+    'The gates in that lane multiply your balls. '
+    'Every ball that reaches the pipe fires at the horde. '
+    'Stop it before it breaks through.',
+    [
+      RuleHint(
+        'lock',
+        gate.lockFromLevel,
+        'Locks',
+        'Pay balls to open a locked lane. It often holds stronger gates.',
+      ),
+      RuleHint(
+        'trap',
+        gate.trapFromLevel,
+        'Traps',
+        'A /2 trap halves the balls that pass it.',
+      ),
+      RuleHint(
+        'boss',
+        gate.bossEvery,
+        'Boss',
+        'Every 5th level is a boss with a shield.',
+      ),
+      RuleHint(
+        'tiers',
+        gate.tiersFromLevel,
+        'Two tiers',
+        'Upper lanes funnel into the lower lanes.',
+      ),
+      RuleHint(
+        'bonus',
+        gate.bonusEvery,
+        'Bonus',
+        'Every 7th level is a bonus level without a horde. '
+            'Deal as much damage as you can.',
+      ),
+      RuleHint(
+        'refill',
+        gate.refillFromLevel,
+        'Refill',
+        'A refill lane sends balls back to your cup.',
+      ),
+      RuleHint(
+        'jackpot',
+        gate.jackpotFromLevel,
+        'Jackpot',
+        'Buy into the locked x10 lane for a big payoff.',
+      ),
+    ],
+  ),
+  ArcadeGame.shikaku: GameHint(
+    'Drag to draw rectangles. '
+    'Every rectangle holds one number and covers that many cells. '
+    'Tap a rectangle to remove it. Fill the whole grid.',
+  ),
+  ArcadeGame.kings: GameHint(
+    'Place one king in every row, every column and every color. '
+    'Kings may never touch, not even diagonally. '
+    'Tap a cell to place a king, tap again to take it off.',
+  ),
+  ArcadeGame.douse: GameHint(
+    'Your water runs up the track. Drag to steer it through the gates. '
+    'Gates add, subtract, multiply or divide your water. '
+    'Douse the burning fort at the end.',
+    [
+      RuleHint(
+        'fires',
+        douse.enemiesFromLevel,
+        'Fires',
+        'Fires block the track and burn up water.',
+      ),
+      RuleHint(
+        'bad',
+        douse.badPairFromLevel,
+        'Bad rows',
+        'In some rows every gate hurts. Pick the smaller loss.',
+      ),
+      RuleHint(
+        'triple',
+        douse.tripleFromLevel,
+        'x3 gates',
+        'x3 gates triple your water.',
+      ),
+      RuleHint(
+        'three',
+        douse.threeLanesFromLevel,
+        'Three gates',
+        'Some rows have three gates.',
+      ),
+      RuleHint(
+        'third',
+        douse.thirdFromLevel,
+        '/3 gates',
+        '/3 gates cut your water to a third.',
+      ),
+    ],
+  ),
+  ArcadeGame.loopTurn: GameHint(
+    'Tap a tile to turn it a quarter. '
+    'Turn the tiles until every line end meets another one. '
+    'Reach the par in taps for three stars.',
+    [
+      RuleHint('locked', 6, 'Locked tiles', 'Locked tiles never turn.'),
+      RuleHint(
+        'source',
+        11,
+        'Power source',
+        'Every tile must connect to the power source.',
+      ),
+      RuleHint('pairs', 16, 'Pairs', 'Tinted tiles turn together.'),
+    ],
+  ),
+  ArcadeGame.icePush: GameHint(
+    'Swipe or use the arrows to slide your skater. '
+    'It slides until something stops it, and kicks the crate it hits. '
+    'Get every crate onto a goal ring.',
+    [
+      RuleHint(
+        'rough',
+        ice.iceRoughFrom,
+        'Rough ice',
+        'Rough patches stop whatever slides onto them.',
+      ),
+      RuleHint(
+        'holes',
+        ice.iceHolesFrom,
+        'Holes',
+        'A crate that slides into a hole fills it and makes new ice.',
+      ),
+      RuleHint(
+        'colors',
+        ice.iceColorsFrom,
+        'Colored crates',
+        'Colored crates only count on rings of their color.',
+      ),
+    ],
+  ),
+  ArcadeGame.railLay: GameHint(
+    'Link each pair of same-colored stations with track. '
+    'Tap the tile in hand to turn it, then tap an empty cell to lay it. '
+    'Lines of different colors may never touch.',
+    [
+      RuleHint(
+        'skip',
+        4,
+        'Skip',
+        'Some tiles do not fit. Use your one free skip to throw one away.',
+      ),
+      RuleHint('tee', 5, 'Tees', 'A tee joins three sides.'),
+      RuleHint('cross', 8, 'Crossings', 'A crossing joins all four sides.'),
+      RuleHint(
+        'bridge',
+        11,
+        'Bridges',
+        'A bridge lets one line pass over another without joining.',
+      ),
+    ],
+  ),
+  ArcadeGame.isleLink: GameHint(
+    'Link the islands with straight bridges. '
+    'Every island needs exactly its number of bridges. '
+    'Tap the water between two islands to add a bridge. '
+    'In the end all islands must join up.',
+  ),
+  ArcadeGame.arrowOut: GameHint(
+    'Tap a block to slide it the way its arrow points. '
+    'With a clear way it leaves the board. '
+    'If another block is in the way, it bumps and costs a heart.',
+    [
+      RuleHint(
+        'long',
+        4,
+        'Long blocks',
+        'Long blocks cover more cells and slide as one.',
+      ),
+      RuleHint(
+        'frozen',
+        7,
+        'Frozen blocks',
+        'Frozen blocks thaw once enough neighbours have left.',
+      ),
+      RuleHint(
+        'keys',
+        10,
+        'Keys and locks',
+        'A lock only slides once its key has left the board.',
+      ),
+      RuleHint(
+        'stones',
+        13,
+        'Cracked stones',
+        'A cracked stone stops a block halfway and breaks.',
+      ),
+    ],
+  ),
+  ArcadeGame.bankShot: GameHint(
+    'Pull back anywhere to aim and set the power, then let go. '
+    'The ball bounces off the walls and pops every orb it touches. '
+    'Clear every orb within your shots.',
+  ),
+  ArcadeGame.diceForge: GameHint(
+    'Roll your dice and drag them into the parts of your machine. '
+    'Each part wants certain dice. '
+    'The foe shows what it will do, so choose between hitting and blocking. '
+    'Dice left in the tray are lost.',
+    [
+      RuleHint('plate', 2, 'Plate', 'The Plate blocks the value of its die.'),
+      RuleHint(
+        'twin',
+        3,
+        'Twin Press',
+        'The Twin Press wants a pair and deals double the sum.',
+      ),
+      RuleHint('reroll', 4, 'Rerolls', 'A reroll rolls your dice again.'),
+      RuleHint(
+        'guard',
+        forge.guardFrom,
+        'Guard',
+        'Some foes guard and block part of your hit.',
+      ),
+      RuleHint(
+        'bellows',
+        6,
+        'Bellows',
+        'Bellows take an odd die and double the next part.',
+      ),
+      RuleHint(
+        'charge',
+        forge.chargeFrom,
+        'Charge',
+        'Some foes charge up a big blow. Block it.',
+      ),
+      RuleHint(
+        'fights',
+        10,
+        'More fights',
+        'Win fight after fight, and pick a new part after each win.',
+      ),
+      RuleHint('heal', forge.healFrom, 'Heal', 'Some foes heal.'),
+    ],
+  ),
+  ArcadeGame.gridGuard: GameHint(
+    'Every foe shows in red where it will hit. '
+    'Each turn, tap a movement card, then a lit square. '
+    'Walk into a foe to strike it and push it back. '
+    'Clear the room within the turn limit.',
+    [
+      RuleHint('shell', 3, 'Shells', 'Shells shrug off strikes. Push them.'),
+      RuleHint('spitter', 4, 'Spitters', 'Spitters shoot down a line.'),
+      RuleHint('ram', 6, 'Rams', 'Rams charge in a straight line.'),
+      RuleHint('two', 10, 'Two guards', 'You now lead two guards.'),
+      RuleHint('three', 22, 'Three guards', 'You now lead three guards.'),
+    ],
+  ),
+  ArcadeGame.powerClimb: GameHint(
+    'Tap a room next to one you cleared to hop there. '
+    'Beat a foe with less power and its power becomes yours. '
+    'Meet one as strong as you and the climb is over. '
+    'Beat the boss on top of the last tower.',
+    [
+      RuleHint(
+        'potions',
+        climb.potionsFromLevel,
+        'Potions',
+        'Potions add to your power.',
+      ),
+      RuleHint(
+        'scrolls',
+        climb.scrollsFromLevel,
+        'Scrolls',
+        'Scrolls multiply your power. Take them late.',
+      ),
+      RuleHint(
+        'traps',
+        climb.trapsFromLevel,
+        'Traps',
+        'Traps take power away. You need more power than the trap.',
+      ),
+      RuleHint(
+        'doors',
+        climb.doorsFromLevel,
+        'Keys',
+        'Keys open locked doors.',
+      ),
+      RuleHint(
+        'curses',
+        climb.cursesFromLevel,
+        'Curses',
+        'Curses halve your power. Take them early.',
+      ),
+    ],
+  ),
+  ArcadeGame.pinDrop: GameHint(
+    'Tap a pin to pull it, and everything on it falls. '
+    'Get the gold into the cart at the bottom. '
+    'Lava burns the cart and melts gold, and water cools lava to stone.',
+  ),
+  ArcadeGame.beamBend: GameHint(
+    'Pick a mirror from the tray and tap a cell to put it down. '
+    'Tap it again to flip it, or drag it off the grid. '
+    'Bend the light onto every target.',
+    [
+      RuleHint('walls', 3, 'Walls', 'Walls stop the light.'),
+      RuleHint('fixed', 4, 'Fixed pieces', 'Fixed pieces can not be moved.'),
+      RuleHint('dark', 5, 'Dark targets', 'Keep the dark targets dark.'),
+      RuleHint(
+        'splitters',
+        6,
+        'Splitters',
+        'Splitters send the light both ways.',
+      ),
+      RuleHint(
+        'colors',
+        8,
+        'Two colors',
+        'Each target wants light of its own color.',
+      ),
+      RuleHint('filters', 11, 'Filters', 'Filters tint the light.'),
+    ],
+  ),
+  ArcadeGame.inkRamp: GameHint(
+    'Draw lines with your finger, then tap Go. '
+    'Balls drop from the spout and roll down your ink. '
+    'Get enough of them into the cup. Less ink gives more stars.',
+  ),
+  ArcadeGame.totterTower: GameHint(
+    'Drag to move the block, tap to turn it, let go to drop it. '
+    'Stack up to the goal line and keep the tower standing for three '
+    'seconds. Blocks that fall off cost a life.',
+  ),
+  ArcadeGame.tileTray: GameHint(
+    'Tap a free tile to move it into the tray. '
+    'Three alike clear. '
+    'Clear the pile to win, but a full tray loses.',
+  ),
+  ArcadeGame.digFlow: GameHint(
+    'Drag to dig tunnels through the sand. '
+    'Then tap the tank to let the water run down to the sprout. '
+    'Short tunnels deliver more water.',
+    [
+      RuleHint('rock', 3, 'Rock', 'Rock can not be dug.'),
+      RuleHint(
+        'loose',
+        5,
+        'Loose sand',
+        'Loose sand slumps into your tunnels.',
+      ),
+      RuleHint(
+        'lava',
+        8,
+        'Lava',
+        'Lava turns water to stone. Lava in a cup loses the level.',
+      ),
+      RuleHint('sponges', 11, 'Sponges', 'Sponges drink the water.'),
+      RuleHint('cups', 14, 'Two cups', 'Both cups need their share.'),
+    ],
+  ),
+  ArcadeGame.mergeMuster: GameHint(
+    'Buy units and drag two equal ones together to merge them. '
+    'Put fighters in front and archers behind. '
+    'Tap Fight and both armies act on their own.',
+  ),
+  ArcadeGame.boltOut: GameHint(
+    'Tap a bolt to unscrew it once no plate covers it. '
+    'It flies into the open box of its color, or else the spare tray. '
+    'Clear every plate before the tray fills up.',
+    [
+      RuleHint(
+        'pivot',
+        6,
+        'Swinging plates',
+        'Some plates swing down on their last bolt.',
+      ),
+      RuleHint(
+        'locked',
+        10,
+        'Locked bolts',
+        'Locked bolts open once the key bolt is out.',
+      ),
+      RuleHint(
+        'glass',
+        14,
+        'Glass',
+        'Glass plates show what lies below but still hold it.',
+      ),
+    ],
+  ),
+  ArcadeGame.mooMunch: GameHint(
+    'Steer the cow to the carrots and do not bump into its tail.',
+  ),
+};
+
+extension ArcadeGameHint on ArcadeGame {
+  GameHint get hint => arcadeHints[this]!;
+}
+
+/// What the level screen shows on its own when a level starts.
+class HintPlan {
+  const HintPlan._(this.rule);
+
+  /// The rule to show, or null for the game's general hint.
+  final RuleHint? rule;
+}
+
+/// Decides and saves which "How to play" card shows on its own.
+class ArcadeHintBook {
+  const ArcadeHintBook(this.progress, this.game);
+
+  final Progress progress;
+  final ArcadeGame game;
+
+  String get _gameKey => game.id;
+  String _ruleKey(RuleHint rule) => '${game.id}_${rule.id}';
+
+  /// The card to show when [level] starts, or null for none. The first
+  /// time a game opens it shows the general hint; after that the newest
+  /// rule of [level] the player has not seen yet. Endless runs only get
+  /// the general hint.
+  HintPlan? due(int level, {bool endless = false}) {
+    if (!progress.hintSeen(_gameKey)) return const HintPlan._(null);
+    if (endless) return null;
+    final rules = game.hint.rulesUpTo(level);
+    for (final rule in rules.reversed) {
+      if (!progress.hintSeen(_ruleKey(rule))) return HintPlan._(rule);
+    }
+    return null;
+  }
+
+  /// Marks the general hint and every rule up to [level] as seen, so a
+  /// player who is already far does not get a stack of old rules.
+  Future<void> markSeen(int level, {bool endless = false}) async {
+    await progress.markHintSeen(_gameKey);
+    if (endless) return;
+    for (final rule in game.hint.rulesUpTo(level)) {
+      await progress.markHintSeen(_ruleKey(rule));
+    }
+  }
+}

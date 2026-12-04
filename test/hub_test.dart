@@ -237,6 +237,8 @@ void main() {
     );
     await tester.scrollUntilVisible(find.text('Bead Belt'), 100);
     expect(find.text('Bead Belt'), findsOneWidget);
+    await tester.ensureVisible(find.text('Show'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Show'));
     await tester.pump();
     expect(settings.isHidden(HubGame.beadBelt), isFalse);
