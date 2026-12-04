@@ -30,6 +30,7 @@ enum HubGame {
   boltOut,
   glyphGlow,
   spokeSpin,
+  glowTown,
 
   /// Secret game: it joins the hub the first time every other game is
   /// hidden, and stays from then on.
@@ -63,6 +64,7 @@ enum HubGame {
     HubGame.boltOut => ArcadeGame.boltOut,
     HubGame.glyphGlow => ArcadeGame.glyphGlow,
     HubGame.spokeSpin => ArcadeGame.spokeSpin,
+    HubGame.glowTown => ArcadeGame.glowTown,
     HubGame.mooMunch => ArcadeGame.mooMunch,
   };
 
@@ -101,7 +103,8 @@ enum HubGame {
     HubGame.diceForge ||
     HubGame.gridGuard ||
     HubGame.powerClimb ||
-    HubGame.mergeMuster => HubCategory.strategy,
+    HubGame.mergeMuster ||
+    HubGame.glowTown => HubCategory.strategy,
   };
 
   static HubGame? byId(String id) {

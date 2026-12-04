@@ -44,6 +44,7 @@ const _visible = [
   HubGame.boltOut,
   HubGame.glyphGlow,
   HubGame.spokeSpin,
+  HubGame.glowTown,
 ];
 
 void main() {
@@ -113,6 +114,7 @@ void main() {
         HubGame.boltOut,
         HubGame.glyphGlow,
         HubGame.spokeSpin,
+        HubGame.glowTown,
         HubGame.mooMunch,
       ]);
       // Nothing moves past the edge.
@@ -230,6 +232,7 @@ void main() {
       'Bolt Out',
       'Glyph Glow',
       'Spoke Spin',
+      'Glow Town',
     ]);
   });
 

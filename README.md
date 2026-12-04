@@ -1,6 +1,6 @@
 # Lorem Arcade
 
-26 small puzzle and arcade games in one Android app, in one dark glass
+27 small puzzle and arcade games in one Android app, in one dark glass
 style. Stars from every game add up and unlock color themes for all of them.
 
 <p>
@@ -31,6 +31,7 @@ style. Stars from every game add up and unlock color themes for all of them.
   <img src="docs/screenshots/bolt_out.png" width="200" alt="Bolt Out">
   <img src="docs/screenshots/glyph_glow.png" width="200" alt="Glyph Glow">
   <img src="docs/screenshots/spoke_spin.png" width="200" alt="Spoke Spin">
+  <img src="docs/screenshots/glow_town.png" width="200" alt="Glow Town">
 </p>
 
 ## Fair play
@@ -312,6 +313,19 @@ that throws spokes off and moons that circle the core and block your
 shots. No bounces and no sparks left give three stars. Or play
 **Endless**: core after core with the same three lives, and your score is
 the number of cores you clear.
+
+### Glow Town
+Build a little night town on a small grid of lots. The tray holds every
+building of the level: tap one, then a free lot. A building scores the
+moment it goes down, from what is already built next to it, and those
+points never change, so the order is the puzzle. Homes like Homes, Gardens
+like Homes (build them last), Lamps count every building around them and
+Parks like free space (build them early). Every free lot shows what the
+building in hand would score there. Build the whole tray and reach the
+goal; a higher score gives more stars, and Undo is free. Later levels add
+rocks, ponds, Markets that like many kinds of neighbours, Mills that want
+ponds and hate Homes, Towers that count their row and column and glowing
+lots that double the points.
 
 ## Features
 

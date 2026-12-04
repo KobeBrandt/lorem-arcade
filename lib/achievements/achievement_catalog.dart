@@ -548,6 +548,14 @@ final List<AchievementSet> achievementSets = [
       10,
     ),
   ),
+  _gameSet(HubGame.glowTown, 'Town Planner', [
+    'First Light',
+    'Night Builder',
+    'Bright Plan',
+    'Silver Skyline',
+    'Lantern Row',
+    'Glow Marathon',
+  ]),
 ];
 
 /// The set with [id], or null.

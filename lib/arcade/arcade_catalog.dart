@@ -10,6 +10,7 @@ import '../games/dice_forge/dice_forge_game.dart';
 import '../games/dig_flow/dig_flow_game.dart';
 import '../games/douse/douse_game.dart';
 import '../games/gate_drop/gate_drop_game.dart';
+import '../games/glow_town/glow_town_game.dart';
 import '../games/glyph_glow/glyph_glow_game.dart';
 import '../games/ice_push/ice_push_game.dart';
 import '../games/isle_link/isle_link_game.dart';
@@ -187,6 +188,12 @@ enum ArcadeGame {
     Icons.track_changes_rounded,
     SpokeSpinGame.new,
     SpokeSpinGame.endless,
+  ),
+  glowTown(
+    'Glow Town',
+    'Build a night town lot by lot. Each building scores from its neighbours.',
+    Icons.location_city_outlined,
+    GlowTownGame.new,
   ),
 
   /// Secret game, see [HubGame.mooMunch]. Its levels play here; its

@@ -1,6 +1,7 @@
 import '../games/dice_forge/forge_levels.dart' as forge;
 import '../games/douse/douse_levels.dart' as douse;
 import '../games/gate_drop/gate_drop_levels.dart' as gate;
+import '../games/glow_town/town_levels.dart' as town;
 import '../games/glyph_glow/glyph_glow_generator.dart' as glyph;
 import '../games/ice_push/ice_push_generator.dart' as ice;
 import '../games/power_climb/power_climb_levels.dart' as climb;
@@ -545,6 +546,62 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
         spoke.twinMoonsFromLevel,
         'Two moons',
         'Two moons can circle at once, going opposite ways.',
+      ),
+    ],
+  ),
+  ArcadeGame.glowTown: GameHint(
+    'Tap a building in the tray, then a free lot. '
+    'It scores right away from what is already built next to it, '
+    'and those points never change. '
+    'Build the whole tray and reach the goal: order matters.',
+    [
+      RuleHint(
+        'rocks',
+        town.rocksFrom,
+        'Rocks',
+        'Nothing can be built on rocks.',
+      ),
+      RuleHint(
+        'lamp',
+        town.lampFrom,
+        'Lamps',
+        'A Lamp scores 1 for each building in the 8 lots around it.',
+      ),
+      RuleHint(
+        'park',
+        town.parkFrom,
+        'Parks',
+        'A Park scores 2 for each free lot next to it. Build it early.',
+      ),
+      RuleHint(
+        'water',
+        town.waterFrom,
+        'Ponds',
+        'You cannot build on ponds, but a Garden scores 1 for each one.',
+      ),
+      RuleHint(
+        'market',
+        town.marketFrom,
+        'Markets',
+        'A Market scores 2 for each different kind of building next to it.',
+      ),
+      RuleHint(
+        'mill',
+        town.millFrom,
+        'Mills',
+        'A Mill scores 2 for each pond next to it and loses 2 for each Home.',
+      ),
+      RuleHint(
+        'tower',
+        town.towerFrom,
+        'Towers',
+        'A Tower scores 1 for each building in its row and its column.',
+      ),
+      RuleHint(
+        'glow',
+        town.glowFrom,
+        'Glowing lots',
+        'A building on a glowing lot scores double.',
       ),
     ],
   ),
