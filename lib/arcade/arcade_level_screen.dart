@@ -4,7 +4,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-import '../album/sticker_album.dart';
+import '../achievements/achievement_book.dart';
 import '../game/game_feedback.dart';
 import '../mastery.dart';
 import '../progress.dart';
@@ -73,8 +73,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Mastery tier this win reached, or null when the tier stayed.
   MasteryTier? _tierUp;
 
-  /// Line for the win card when the win earned stickers, else empty.
-  String _stickerLine = '';
+  /// Line for the win card when the win unlocked achievements, else
+  /// empty.
+  String _achievementLine = '';
   bool _paused = false;
   bool _dialogOpen = false;
 
@@ -206,8 +207,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     } else if (result.won) {
       widget.sounds.win();
       final tierBefore = widget.progress.mastery(widget.game.id);
-      final album = StickerAlbum(widget.progress);
-      final before = album.earnedIds;
+      final book = AchievementBook(widget.progress);
+      final before = book.unlockedIds;
       await widget.progress.recordGameStars(
         widget.game.id,
         _level,
@@ -216,10 +217,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       final after = widget.progress.mastery(widget.game.id);
       _tierUp = after.index > tierBefore.index ? after : null;
       await widget.progress.setGameLevel(widget.game.id, _level + 1);
-      final gained = StickerAlbum.gained(before, album.earnedIds);
-      _stickerLine = gained.isEmpty
+      final gained = AchievementBook.gained(before, book.unlockedIds);
+      _achievementLine = gained.isEmpty
           ? ''
-          : '\nNew sticker! ${gained.map((s) => s.name).join(', ')}';
+          : '\nAchievement unlocked: ${gained.map((a) => a.name).join(', ')}';
     } else {
       widget.sounds.fail();
     }
@@ -499,7 +500,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                 2 => 'Nice. Play it again for 3 stars.',
                 _ => 'Done. There is room for more stars.',
               }) +
-              _stickerLine,
+              _achievementLine,
           stars: result.stars,
           celebration: widget.settings.celebrationFor(
             widget.progress.totalStars,

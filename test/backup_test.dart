@@ -24,7 +24,7 @@ const Map<String, Object> _saved = {
   'best_time_levels': 12.5,
   'whole_double': 4.0,
   'daily': '20261203:4',
-  'album_seen': ['a', 'b'],
+  'achievements_seen': ['a', 'b'],
 };
 
 String _code(Map<String, Object?> json) =>
@@ -56,7 +56,7 @@ void main() {
       expect(snapshotPrefs(prefs), _saved);
       expect(prefs.get('whole_double'), isA<double>());
       expect(prefs.get('level'), isA<int>());
-      expect(prefs.getStringList('album_seen'), ['a', 'b']);
+      expect(prefs.getStringList('achievements_seen'), ['a', 'b']);
       expect(prefs.containsKey('other'), isFalse);
     });
 

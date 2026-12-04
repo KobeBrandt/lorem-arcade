@@ -13,7 +13,7 @@ class Progress {
   final SharedPreferences _prefs;
 
   /// The saved values, for add-ons that keep their own keys (the
-  /// sticker album's seen list).
+  /// achievements' seen list).
   SharedPreferences get prefs => _prefs;
 
   static const String _endlessBestKey = 'endless_best';
@@ -230,6 +230,22 @@ class Progress {
     }
     await noteDailyThreeWin(id, level);
   }
+
+  /// Best stars of every won level of the hub game [id] (or a Color
+  /// Flow mode name), one value per level.
+  Iterable<int> _gameLevelStars(String id) => _prefs
+      .getKeys()
+      .where((key) => key.startsWith('$_starsPrefix${id}_'))
+      .map((key) => _prefs.getInt(key) ?? 0);
+
+  /// Levels of the hub game [id] won at least once. Also takes a Color
+  /// Flow mode name ('levels').
+  int gameLevelsWon(String id) =>
+      _gameLevelStars(id).where((s) => s > 0).length;
+
+  /// Levels of the hub game [id] won with 3 stars.
+  int gameThreeStarLevels(String id) =>
+      _gameLevelStars(id).where((s) => s >= 3).length;
 
   /// All stars earned in the hub game [id].
   int gameStars(String id) => _prefs
