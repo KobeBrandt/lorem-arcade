@@ -69,6 +69,35 @@ enum HubGame {
   /// Key for saved hub data and the last-played time.
   String get id => name;
 
+  /// Kind of game, for the hub filter chips.
+  HubCategory get category => switch (this) {
+    HubGame.colorFlow ||
+    HubGame.shikaku ||
+    HubGame.kings ||
+    HubGame.loopTurn ||
+    HubGame.icePush ||
+    HubGame.railLay ||
+    HubGame.isleLink ||
+    HubGame.arrowOut ||
+    HubGame.pinDrop ||
+    HubGame.beamBend ||
+    HubGame.tileTray ||
+    HubGame.boltOut => HubCategory.puzzle,
+    HubGame.beadBelt ||
+    HubGame.gateDrop ||
+    HubGame.douse ||
+    HubGame.bankShot ||
+    HubGame.inkRamp ||
+    HubGame.totterTower ||
+    HubGame.digFlow ||
+    HubGame.mooMunch => HubCategory.arcade,
+    HubGame.cogClash ||
+    HubGame.diceForge ||
+    HubGame.gridGuard ||
+    HubGame.powerClimb ||
+    HubGame.mergeMuster => HubCategory.strategy,
+  };
+
   static HubGame? byId(String id) {
     for (final game in values) {
       if (game.id == id) return game;
@@ -98,6 +127,18 @@ enum HubSort {
   recent('Recently played');
 
   const HubSort(this.title);
+
+  final String title;
+}
+
+/// Kind of game: logic puzzles, timing and physics, or planning a build
+/// or an army.
+enum HubCategory {
+  puzzle('Puzzle'),
+  arcade('Arcade'),
+  strategy('Strategy');
+
+  const HubCategory(this.title);
 
   final String title;
 }

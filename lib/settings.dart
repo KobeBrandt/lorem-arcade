@@ -367,4 +367,44 @@ class Settings extends ChangeNotifier {
     final selected = soundPack;
     return selected.unlockedWith(stars) ? selected : SoundPack.classic;
   }
+
+  // Hub favorites and the kind filter.
+
+  static const String _favoritesKey = 'hub_favorites';
+  static const String _filterKey = 'hub_filter';
+
+  /// Games the player starred; the hub shows them first.
+  Set<HubGame> get favorites => {
+    for (final id in _prefs.getStringList(_favoritesKey) ?? const <String>[])
+      ?HubGame.byId(id),
+  };
+
+  bool isFavorite(HubGame game) =>
+      (_prefs.getStringList(_favoritesKey) ?? const []).contains(game.id);
+
+  Future<void> setFavorite(HubGame game, bool favorite) async {
+    final ids = {...?_prefs.getStringList(_favoritesKey)};
+    final changed = favorite ? ids.add(game.id) : ids.remove(game.id);
+    if (!changed) return;
+    await _prefs.setStringList(_favoritesKey, ids.toList());
+    notifyListeners();
+  }
+
+  /// The kind of game the hub shows, or null for every kind.
+  HubCategory? get hubFilter {
+    final name = _prefs.getString(_filterKey);
+    for (final category in HubCategory.values) {
+      if (category.name == name) return category;
+    }
+    return null;
+  }
+
+  Future<void> setHubFilter(HubCategory? filter) async {
+    if (filter == null) {
+      await _prefs.remove(_filterKey);
+    } else {
+      await _prefs.setString(_filterKey, filter.name);
+    }
+    notifyListeners();
+  }
 }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../arcade/arcade_level_screen.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
+import '../hub/daily_three.dart';
+import '../hub/hub_arrange.dart';
 import '../hub/hub_game.dart';
 import '../mastery.dart';
 import '../progress.dart';
@@ -24,8 +26,12 @@ import 'themes_screen.dart';
 /// game add up and unlock themes for all of them.
 ///
 /// The player picks a view (list, grid, compact list) and a sort (custom
-/// order, recently played), moves games and hides them. Hiding every
-/// game unlocks Moo Munch.
+/// order, recently played), filters by kind, stars favorites (shown
+/// first), moves games and hides them. Hiding every game unlocks Moo
+/// Munch.
+///
+/// Above the games: a Continue card for the last played game and the
+/// Daily 3, three games a day with a level to win in each.
 class HubScreen extends StatefulWidget {
   const HubScreen({
     super.key,
@@ -46,12 +52,71 @@ class _HubScreenState extends State<HubScreen> {
   Progress get _progress => widget.progress;
   Settings get _settings => widget.settings;
 
+  /// Today's Daily 3 picks and the day they belong to (yyyymmdd).
+  List<DailyPick> _daily = const [];
+  int? _dailyDay;
+  bool _dailySyncing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncDaily();
+  }
+
+  DateTime get _today {
+    final now = _progress.clock();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  /// Loads today's Daily 3, making the picks on the first visit of the day.
+  Future<void> _syncDaily() async {
+    if (_dailySyncing) return;
+    _dailySyncing = true;
+    final today = _today;
+    final picks = await DailyThree.ensure(
+      _progress,
+      today,
+      hidden: _settings.hiddenGames.toSet(),
+    );
+    _dailySyncing = false;
+    if (!mounted) return;
+    setState(() {
+      _daily = picks;
+      _dailyDay = dayKey(today);
+    });
+  }
+
   Future<T?> _push<T>(WidgetBuilder builder) async {
     final result = await Navigator.of(context)
         .push(MaterialPageRoute<T>(builder: builder));
     // Progress or settings may have changed on the other screen.
     if (mounted) setState(() {});
+    // The day may have turned while the other screen was open.
+    if (mounted) await _syncDaily();
     return result;
+  }
+
+  /// Opens the next level of [game] directly: Color Flow's Levels mode,
+  /// or the level screen of a hub game (skipping its mode list).
+  Future<void> _playNext(HubGame game) async {
+    await _progress.markPlayed(game.id, DateTime.now());
+    if (!mounted) return;
+    final arcade = game.arcade;
+    await _push(
+      (_) => arcade == null
+          ? GameScreen(
+              mode: GameMode.levels,
+              progress: _progress,
+              settings: _settings,
+              sounds: widget.sounds,
+            )
+          : ArcadeLevelScreen(
+              game: arcade,
+              progress: _progress,
+              settings: _settings,
+              sounds: widget.sounds,
+            ),
+    );
   }
 
   Future<void> _open(HubGame game) async {
@@ -114,8 +179,16 @@ class _HubScreenState extends State<HubScreen> {
         game,
   ];
 
-  /// Games as the hub shows them, in the selected sort.
-  List<HubGame> get _shown {
+  /// Games as the hub shows them: the selected sort and filter, with
+  /// favorites first.
+  List<HubGame> get _shown => arrangeHub(
+    _sorted,
+    favorites: _settings.favorites,
+    filter: _settings.hubFilter,
+  );
+
+  /// Every shown game in the selected sort.
+  List<HubGame> get _sorted {
     final custom = _customShown;
     if (_settings.hubSort == HubSort.custom) return custom;
     final games = [...custom];
@@ -175,8 +248,17 @@ class _HubScreenState extends State<HubScreen> {
 
   Future<void> _showGameMenu(HubGame game) async {
     final custom = _settings.hubSort == HubSort.custom;
-    final shown = _customShown;
+    final favorite = _settings.isFavorite(game);
+    // Moves swap the game with its neighbour on screen, within its group
+    // (favorites or the rest), so the move is what the player sees.
+    final shown = _shown;
     final index = shown.indexOf(game);
+    HubGame? neighbour(int i) =>
+        i >= 0 && i < shown.length && _settings.isFavorite(shown[i]) == favorite
+        ? shown[i]
+        : null;
+    final above = neighbour(index - 1);
+    final below = neighbour(index + 1);
     const onlyCustom = 'Only in Custom order';
     final action = await showModalBottomSheet<_GameAction>(
       context: context,
@@ -195,17 +277,23 @@ class _HubScreenState extends State<HubScreen> {
               ),
             ),
             _SheetTile(
+              icon: favorite ? Icons.star_rounded : Icons.star_outline_rounded,
+              title: favorite ? 'Remove from favorites' : 'Add to favorites',
+              subtitle: favorite ? null : 'Favorites show first.',
+              onTap: () => Navigator.of(context).pop(_GameAction.favorite),
+            ),
+            _SheetTile(
               icon: Icons.arrow_upward_rounded,
               title: 'Move up',
               subtitle: custom ? null : onlyCustom,
-              enabled: custom && index > 0,
+              enabled: custom && above != null,
               onTap: () => Navigator.of(context).pop(_GameAction.up),
             ),
             _SheetTile(
               icon: Icons.arrow_downward_rounded,
               title: 'Move down',
               subtitle: custom ? null : onlyCustom,
-              enabled: custom && index < shown.length - 1,
+              enabled: custom && below != null,
               onTap: () => Navigator.of(context).pop(_GameAction.down),
             ),
             _SheetTile(
@@ -220,10 +308,16 @@ class _HubScreenState extends State<HubScreen> {
       ),
     );
     switch (action) {
+      case _GameAction.favorite:
+        await _settings.setFavorite(game, !favorite);
       case _GameAction.up:
-        await _settings.moveShown(shown, game, up: true);
+        if (above != null) {
+          await _settings.moveShown([above, game], game, up: true);
+        }
       case _GameAction.down:
-        await _settings.moveShown(shown, game, up: false);
+        if (below != null) {
+          await _settings.moveShown([game, below], game, up: false);
+        }
       case _GameAction.hide:
         await _hide(game);
       case null:
@@ -292,7 +386,11 @@ class _HubScreenState extends State<HubScreen> {
       builder: (context) => ListenableBuilder(
         listenable: _settings,
         builder: (context, _) {
-          final games = _customShown;
+          // Favorites first, as on the hub; dragging orders each group.
+          final games = arrangeHub(
+            _customShown,
+            favorites: _settings.favorites,
+          );
           return SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -374,6 +472,7 @@ class _HubScreenState extends State<HubScreen> {
   Widget _gameWidget(HubGame game, HubView view) {
     final status = _status(game);
     final mastery = _progress.mastery(game.id);
+    final favorite = _settings.isFavorite(game);
     void onTap() => _open(game);
     void onLongPress() => _showGameMenu(game);
     return switch (view) {
@@ -383,6 +482,7 @@ class _HubScreenState extends State<HubScreen> {
         description: _description(game),
         status: status,
         mastery: mastery,
+        favorite: favorite,
         onTap: onTap,
         onLongPress: onLongPress,
       ),
@@ -391,6 +491,7 @@ class _HubScreenState extends State<HubScreen> {
         title: game.title,
         status: status,
         mastery: mastery,
+        favorite: favorite,
         onTap: onTap,
         onLongPress: onLongPress,
       ),
@@ -399,14 +500,92 @@ class _HubScreenState extends State<HubScreen> {
         title: game.title,
         status: status,
         mastery: mastery,
+        favorite: favorite,
         onTap: onTap,
         onLongPress: onLongPress,
       ),
     };
   }
 
+  /// Continue card and Daily 3 above the games. Both stay out of the way
+  /// while every game is hidden.
+  List<Widget> _topCards() {
+    if (_customShown.isEmpty) return const [];
+    final last = continueGame(_customShown, (g) => _progress.lastPlayed(g.id));
+    final today = _today;
+    return [
+      if (last != null) ...[
+        HubContinueCard(
+          icon: last.icon,
+          title: last.title,
+          status: 'Level ${DailyThree.frontier(_progress, last)}',
+          mastery: _progress.mastery(last.id),
+          onTap: () => _playNext(last),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (_daily.isNotEmpty && _dailyDay == dayKey(today)) ...[
+        DailyThreeCard(
+          picks: _daily,
+          done: {
+            for (final pick in _daily)
+              if (_progress.dailyThreeDone(today).contains(pick.game.id))
+                pick.game,
+          },
+          streak: _progress.dailyThreeStreak(today),
+          complete: _progress.dailyThreeComplete(today),
+          onOpen: _playNext,
+        ),
+        const SizedBox(height: 16),
+      ],
+    ];
+  }
+
+  Widget _filterChips() => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final filter in [null, ...HubCategory.values])
+          HubFilterChip(
+            label: filter?.title ?? 'All',
+            selected: _settings.hubFilter == filter,
+            onTap: () => _settings.setHubFilter(filter),
+          ),
+      ],
+    ),
+  );
+
   List<Widget> _games(double width) {
     final games = _shown;
+    final filter = _settings.hubFilter;
+    if (games.isEmpty && filter != null && _customShown.isNotEmpty) {
+      return [
+        GlassCard(
+          child: Column(
+            children: [
+              Text(
+                'No ${filter.title.toLowerCase()} games to show.',
+                style: AppText.title,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Pick another filter, or show hidden games in Settings.',
+                style: AppText.body,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              AccentButton(
+                label: 'Show all games',
+                onPressed: () => _settings.setHubFilter(null),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
     if (games.isEmpty) {
       return [
         GlassCard(
@@ -465,6 +644,10 @@ class _HubScreenState extends State<HubScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_dailyDay != null && _dailyDay != dayKey(_today)) {
+      // A new day began while the hub was open.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncDaily());
+    }
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => Scaffold(
@@ -544,10 +727,12 @@ class _HubScreenState extends State<HubScreen> {
                         padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
                         child: Text(
                           'Stars from every game unlock themes. '
-                          'Long-press a game for more options.',
+                          'Long-press a game to star, move or hide it.',
                           style: AppText.body,
                         ),
                       ),
+                      ..._topCards(),
+                      if (_customShown.isNotEmpty) _filterChips(),
                       ..._games(constraints.maxWidth - padding.horizontal),
                     ],
                   );
@@ -561,7 +746,7 @@ class _HubScreenState extends State<HubScreen> {
   }
 }
 
-enum _GameAction { up, down, hide }
+enum _GameAction { favorite, up, down, hide }
 
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader(this.text);
@@ -670,6 +855,7 @@ class HubCard extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.mastery = MasteryTier.none,
+    this.favorite = false,
   });
 
   final IconData icon;
@@ -682,10 +868,13 @@ class HubCard extends StatelessWidget {
   /// Mastery of the game, shown as a ring on the icon and in the status.
   final MasteryTier mastery;
 
+  /// Starred by the player: a star shows by the title.
+  final bool favorite;
+
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: _hubLabel(title, status, mastery),
+      label: _hubLabel(title, status, mastery, favorite: favorite),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
@@ -698,7 +887,11 @@ class HubCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppText.title.copyWith(fontSize: 20)),
+                  _StarredTitle(
+                    title,
+                    style: AppText.title.copyWith(fontSize: 20),
+                    favorite: favorite,
+                  ),
                   const SizedBox(height: 2),
                   Text(description, style: AppText.caption),
                   const SizedBox(height: 8),
@@ -724,6 +917,7 @@ class HubCompactRow extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.mastery = MasteryTier.none,
+    this.favorite = false,
   });
 
   final IconData icon;
@@ -735,10 +929,13 @@ class HubCompactRow extends StatelessWidget {
   /// Mastery of the game, shown as a ring on the icon and in the status.
   final MasteryTier mastery;
 
+  /// Starred by the player: a star shows by the title.
+  final bool favorite;
+
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: _hubLabel(title, status, mastery),
+      label: _hubLabel(title, status, mastery, favorite: favorite),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
@@ -748,7 +945,11 @@ class HubCompactRow extends StatelessWidget {
             _IconBadge(icon: icon, size: 40, mastery: mastery),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(title, style: AppText.title.copyWith(fontSize: 18)),
+              child: _StarredTitle(
+                title,
+                style: AppText.title.copyWith(fontSize: 18),
+                favorite: favorite,
+              ),
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -776,6 +977,7 @@ class HubTile extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.mastery = MasteryTier.none,
+    this.favorite = false,
   });
 
   final IconData icon;
@@ -787,10 +989,13 @@ class HubTile extends StatelessWidget {
   /// Mastery of the game, shown as a ring on the icon and in the status.
   final MasteryTier mastery;
 
+  /// Starred by the player: a star shows by the title.
+  final bool favorite;
+
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: _hubLabel(title, status, mastery),
+      label: _hubLabel(title, status, mastery, favorite: favorite),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
@@ -807,9 +1012,10 @@ class HubTile extends StatelessWidget {
               // as the others.
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
+                child: _StarredTitle(
                   title,
                   style: AppText.title.copyWith(fontSize: 18),
+                  favorite: favorite,
                   maxLines: 1,
                   textAlign: TextAlign.center,
                 ),
@@ -827,12 +1033,306 @@ class HubTile extends StatelessWidget {
   }
 }
 
+/// A game title, after a star when the game is a favorite.
+class _StarredTitle extends StatelessWidget {
+  const _StarredTitle(
+    this.title, {
+    required this.style,
+    required this.favorite,
+    this.maxLines,
+    this.textAlign,
+  });
+
+  final String title;
+  final TextStyle style;
+  final bool favorite;
+  final int? maxLines;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!favorite) {
+      return Text(
+        title,
+        style: style,
+        maxLines: maxLines,
+        textAlign: textAlign,
+      );
+    }
+    return Text.rich(
+      TextSpan(
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Icon(
+                Icons.star_rounded,
+                color: AppColors.accentMint,
+                size: (style.fontSize ?? 18) * 0.9,
+              ),
+            ),
+          ),
+          TextSpan(text: title),
+        ],
+      ),
+      style: style,
+      maxLines: maxLines,
+      textAlign: textAlign,
+    );
+  }
+}
+
 /// Screen-reader label of a hub game: 'Gate Drop, Level 3 · 3 ★', plus
-/// ', Silver mastery' once the game has a mastery tier.
-String _hubLabel(String title, String status, MasteryTier mastery) =>
-    mastery == MasteryTier.none
-    ? '$title, $status'
-    : '$title, $status, ${mastery.title} mastery';
+/// ', Silver mastery' once the game has a mastery tier, and ', favorite'
+/// when the player starred it.
+String _hubLabel(
+  String title,
+  String status,
+  MasteryTier mastery, {
+  bool favorite = false,
+}) {
+  final tier = mastery == MasteryTier.none ? '' : ', ${mastery.title} mastery';
+  return '$title, $status$tier${favorite ? ', favorite' : ''}';
+}
+
+/// Shortcut to the last played game's next level, at the top of the hub.
+class HubContinueCard extends StatelessWidget {
+  const HubContinueCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.status,
+    required this.onTap,
+    this.mastery = MasteryTier.none,
+  });
+
+  final IconData icon;
+  final String title;
+  final String status;
+  final VoidCallback onTap;
+  final MasteryTier mastery;
+
+  @override
+  Widget build(BuildContext context) {
+    return _HubButton(
+      label: 'Continue $title, $status',
+      onTap: onTap,
+      onLongPress: null,
+      child: GlassCard(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            _IconBadge(icon: icon, size: 48, mastery: mastery),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Continue', style: AppText.caption),
+                  Text(title, style: AppText.title.copyWith(fontSize: 20)),
+                  Text(status, style: AppText.caption),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.play_circle_fill_rounded,
+              color: AppColors.accentMint,
+              size: 40,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The Daily 3 on the hub: today's three games with their levels, a
+/// check for each one won today, and the streak of completed days.
+class DailyThreeCard extends StatelessWidget {
+  const DailyThreeCard({
+    super.key,
+    required this.picks,
+    required this.done,
+    required this.streak,
+    required this.complete,
+    required this.onOpen,
+  });
+
+  final List<DailyPick> picks;
+
+  /// Picks won today.
+  final Set<HubGame> done;
+
+  /// Days in a row with all three won (0 after a missed day).
+  final int streak;
+
+  /// Whether all three are won today.
+  final bool complete;
+  final void Function(HubGame game) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final streakText = streak == 0 ? 'No streak yet' : '$streak-day streak';
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                header: true,
+                child: const Text('Daily 3', style: AppText.title),
+              ),
+              Semantics(
+                label: 'Daily 3 streak: $streak',
+                excludeSemantics: true,
+                child: GlassPill(text: streakText),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            complete
+                ? 'All three done. Come back tomorrow.'
+                : 'Win these three levels today to keep your streak.',
+            style: AppText.caption,
+          ),
+          const SizedBox(height: 4),
+          for (final pick in picks)
+            _DailyRow(
+              pick: pick,
+              done: done.contains(pick.game),
+              onTap: () => onOpen(pick.game),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyRow extends StatelessWidget {
+  const _DailyRow({
+    required this.pick,
+    required this.done,
+    required this.onTap,
+  });
+
+  final DailyPick pick;
+  final bool done;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = pick.game.title;
+    final level = 'Level ${pick.level}';
+    return Semantics(
+      button: true,
+      label: '$title, $level, ${done ? 'done' : 'not done yet'}',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.tube),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  _IconBadge(icon: pick.game.icon, size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppText.body.copyWith(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(level, style: AppText.caption),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    done
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: done ? AppColors.accentMint : AppColors.textMuted,
+                    size: 28,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One hub filter choice: a glass pill, mint when selected.
+class HubFilterChip extends StatelessWidget {
+  const HubFilterChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Filter: $label',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? AppColors.accentMint : AppColors.glassStrong,
+        shape: const StadiumBorder(
+          side: BorderSide(color: AppColors.glassBorder),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: AppText.caption.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? AppColors.textOnAccent : AppColors.text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Status with the short tier name added, e.g. 'Level 9 · 20 ★ · Bronze'.
 String _withTier(String status, MasteryTier mastery) =>
