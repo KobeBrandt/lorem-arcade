@@ -448,7 +448,9 @@ void main() {
     );
   });
 
-  testWidgets('a drag moves the block and letting go drops it', (tester) async {
+  testWidgets('a drag moves the block and letting go keeps it hanging', (
+    tester,
+  ) async {
     final game = TotterTowerGame(_setup(1));
     await tester.pumpWidget(GameWidget(game: game));
     await tester.pump();
@@ -458,12 +460,35 @@ void main() {
     await gesture.moveBy(const Offset(-60, 0));
     await tester.pump();
     expect(game.play.hangX, lessThan(0));
-    expect(game.play.used, 0);
     await gesture.up();
+    await tester.pump();
+    expect(game.play.used, 0);
+    expect(game.play.hanging, isNotNull);
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('a quick swipe down drops the block', (tester) async {
+    final game = TotterTowerGame(_setup(1));
+    await tester.pumpWidget(GameWidget(game: game));
+    await tester.pump();
+    await tester.pump();
+    await tester.flingFrom(
+      game.viewRect.center,
+      const Offset(0, 200),
+      TotterTowerGame.swipeSpeed * 2,
+    );
     await tester.pump();
     expect(game.play.used, 1);
     expect(game.play.hanging, isNull);
     await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  test('only a fast, mostly downward flick counts as a drop swipe', () {
+    const fast = TotterTowerGame.swipeSpeed;
+    expect(TotterTowerGame.isDropSwipe(0, fast), isTrue);
+    expect(TotterTowerGame.isDropSwipe(0, fast / 2), isFalse);
+    expect(TotterTowerGame.isDropSwipe(fast, fast), isFalse);
+    expect(TotterTowerGame.isDropSwipe(0, -fast * 2), isFalse);
   });
 
   testWidgets('a tap turns the block', (tester) async {

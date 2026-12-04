@@ -23,8 +23,10 @@ class TotterWobble {
 /// Totter Tower: stack falling blocks into a tower that reaches the goal
 /// line and stands there for three seconds.
 ///
-/// A block hangs above the tower. Dragging moves it sideways, letting go
-/// drops it, and a tap (or the turn button) turns it a quarter turn. The
+/// A block hangs above the tower. Dragging moves it sideways, a tap (or
+/// the turn button) turns it a quarter turn, and the drop button or a
+/// quick swipe down lets it go. Letting go of a drag never drops, so the
+/// block can be lined up over several drags. The
 /// next block shows in the corner, so the order and the turns can be
 /// planned. Blocks that fall off cost a life; the third one ends the
 /// level. Later levels stand on a narrow pillar, a sloped rock or a
@@ -60,6 +62,13 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   /// Seconds a hint shows at the start of a level.
   static const double hintTime = 6;
 
+  /// Downward speed, in logical pixels a second, that makes the end of a
+  /// drag a swipe that drops the block.
+  static const double swipeSpeed = 800;
+
+  /// How many times faster than sideways a swipe must go down to drop.
+  static const double swipeSteepness = 2;
+
   final bool endless;
   final TotterPlay play;
 
@@ -81,7 +90,6 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
 
   final TotterPainter _painter = TotterPainter();
   int? _pointer;
-  bool _armed = false;
   bool _touched = false;
   String _status = '';
 
@@ -99,7 +107,7 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     if (endless) return clock < hintTime ? 'Stack as high as you can' : '';
     if (_touched && play.used > 0 && clock > hintTime) return '';
     return switch (setup.level) {
-      1 => 'Drag to move the block, let go to drop it',
+      1 => 'Drag to move the block, swipe down or press Drop to drop it',
       2 => 'Tap to turn a block. Planks lie flat or stand up',
       3 => 'Wedges: turn them so a flat side faces up',
       4 => 'Ells hook over the edge of a block',
@@ -154,7 +162,6 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   void pauseEngine() {
     super.pauseEngine();
     _pointer = null;
-    _armed = false;
   }
 
   @override
@@ -168,7 +175,6 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     super.onDragStart(event);
     if (_pointer != null) return;
     _pointer = event.pointerId;
-    _armed = play.hanging != null;
     _touched = true;
   }
 
@@ -176,7 +182,6 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   void onDragUpdate(DragUpdateEvent event) {
     if (event.pointerId != _pointer || scale <= 0) return;
     if (play.hanging == null) return;
-    _armed = true;
     play.moveTo(play.hangX + event.localDelta.x / scale);
   }
 
@@ -185,15 +190,18 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     super.onDragEnd(event);
     if (event.pointerId != _pointer) return;
     _pointer = null;
-    if (_armed) drop();
-    _armed = false;
+    if (isDropSwipe(event.velocity.x, event.velocity.y)) drop();
   }
+
+  /// Whether a drag that ends at this speed is a swipe down: fast and
+  /// mostly straight down, so a sideways drag that ends sloppily stays.
+  static bool isDropSwipe(double vx, double vy) =>
+      vy >= swipeSpeed && vy >= vx.abs() * swipeSteepness;
 
   @override
   void onDragCancel(DragCancelEvent event) {
     super.onDragCancel(event);
     if (event.pointerId == _pointer) _pointer = null;
-    _armed = false;
   }
 
   @override

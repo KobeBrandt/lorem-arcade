@@ -208,8 +208,9 @@ stars to roll through for full marks. Reset keeps your lines; Clear wipes
 them.
 
 ### Totter Tower
-A block hangs above your tower: drag to move it, tap to turn it, let go to
-drop it. Stack boxes, planks, wedges, ells and round stones up to the goal
+A block hangs above your tower: drag to move it, tap to turn it, and swipe
+down or press Drop to drop it. Letting go never drops, so you can line it up
+over several drags. Stack boxes, planks, wedges, ells and round stones up to the goal
 line and keep the wobbly tower standing there for three seconds. The next
 block shows in the corner, so plan the order and the turns. Blocks that
 fall off cost one of your three lives; fewer lost blocks and staying within

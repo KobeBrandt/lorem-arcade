@@ -413,7 +413,8 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
     'Get enough of them into the cup. Less ink gives more stars.',
   ),
   ArcadeGame.totterTower: GameHint(
-    'Drag to move the block, tap to turn it, let go to drop it. '
+    'Drag to move the block, tap to turn it, swipe down or press Drop '
+    'to drop it. '
     'Stack up to the goal line and keep the tower standing for three '
     'seconds. Blocks that fall off cost a life.',
   ),

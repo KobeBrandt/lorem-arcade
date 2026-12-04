@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/app_theme.dart';
 
 /// The turn and drop buttons under the tower. Tapping the field turns
-/// and letting go of a drag drops as well; the buttons are for players
-/// who prefer to tap and for screen readers.
+/// and a swipe down drops as well; the buttons are for players who
+/// prefer to tap and for screen readers.
 class TotterControls extends StatelessWidget {
   const TotterControls({
     super.key,
