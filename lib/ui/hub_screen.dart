@@ -171,6 +171,8 @@ class _HubScreenState extends State<HubScreen> {
               ? 'No games left on your list, so every game is back.'
               : '${game.title} is off your list.',
         ),
+        persist: false,
+        duration: _undoDuration,
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () async {
@@ -194,8 +196,6 @@ class _HubScreenState extends State<HubScreen> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text('A hungry cow wandered in. Say hi to Moo Munch!'),
-        persist: false,
-        duration: _undoDuration,
         ),
       );
       return;
@@ -203,6 +203,8 @@ class _HubScreenState extends State<HubScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text('${game.title} is hidden. Show it again in Settings.'),
+        persist: false,
+        duration: _undoDuration,
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () => _settings.setHidden(game, false),
@@ -226,8 +228,6 @@ class _HubScreenState extends State<HubScreen> {
           '${GameMode.values.length} modes.';
 
   Future<void> _showGameMenu(HubGame game) async {
-        persist: false,
-        duration: _undoDuration,
     final custom = _settings.hubSort == HubSort.custom;
     final favorite = _settings.isFavorite(game);
     // Moves swap the game with its neighbour on screen, within its group
