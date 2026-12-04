@@ -264,7 +264,10 @@ plates you can see through but that still hold the bolts below.
 - Pause when the app goes to the background, and a confirm before leaving a
   level in progress.
 - Screen reader labels in the menus and in Color Flow, scalable text and
-  large touch targets.
+  large touch targets. Every hub game reads out its state; the grid and
+  turn-based games can be explored and played cell by cell.
+- A short "How to play" card the first time a game opens and when a level
+  brings in a new rule; the ? button shows it again.
 - Works offline. No ads, no tracking, no accounts.
 
 ## Install
