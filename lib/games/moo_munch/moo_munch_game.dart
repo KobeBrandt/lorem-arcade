@@ -67,6 +67,9 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   Offset _swipe = Offset.zero;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => board.moving || carrots > 0;
 
   @override

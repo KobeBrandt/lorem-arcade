@@ -96,6 +96,9 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
   String _statusText = '';
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => strokes.isNotEmpty;
 
   @override

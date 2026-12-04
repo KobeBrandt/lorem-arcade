@@ -86,6 +86,9 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   String _status = '';
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => play.used > 0;
 
   @override

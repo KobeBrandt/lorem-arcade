@@ -54,6 +54,9 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   MusterLevel get config => run.config;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress =>
       _touched || run.battleIndex > 0 || run.phase != MusterPhase.plan;
 

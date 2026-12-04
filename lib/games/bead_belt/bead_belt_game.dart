@@ -53,6 +53,9 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   int? _symbol(int color) => setup.style.showShapes ? color : null;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => _tapped;
 
   @override

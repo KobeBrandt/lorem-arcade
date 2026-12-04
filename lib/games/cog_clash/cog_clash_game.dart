@@ -142,6 +142,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   int get interestPaid => _interestPaid;
 
   @override
+  bool get isRealTime => true;
+
+  @override
   bool get hasProgress => _placed || battle.hasStarted;
 
   @override

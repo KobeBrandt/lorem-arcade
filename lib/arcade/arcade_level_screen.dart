@@ -18,9 +18,13 @@ import 'arcade_level_game.dart';
 import 'how_to_play_card.dart';
 
 /// Plays the levels of one hub game: top bar (home, level, status, how
-/// to play, restart), the game below it, pause when the app leaves the
-/// screen, a confirm before throwing away progress, and the win and lose
-/// cards. Stars and the next level are saved as soon as a level is won.
+/// to play or pause, restart), the game below it, pause when the app
+/// leaves the screen, a confirm before throwing away progress, and the
+/// win and lose cards.
+///
+/// Real-time games ([ArcadeLevelGame.isRealTime]) get a pause button in
+/// the slot of the "?" button, which then moves into the Paused card: four
+/// buttons would leave a 360 dp wide phone too little room for the title. Stars and the next level are saved as soon as a level is won.
 ///
 /// The first time a game opens, and when a level brings in a new rule, a
 /// "How to play" card shows over the paused game (see [ArcadeHintBook]).
@@ -275,6 +279,19 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     setState(() => _paused = true);
   }
 
+  /// The pause button: shows the Paused card and tells screen readers.
+  void _pauseFromButton() {
+    if (_paused || _hint != null || _result != null) return;
+    _pause();
+    if (SemanticsBinding.instance.semanticsEnabled) {
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        'Paused',
+        Directionality.of(context),
+      );
+    }
+  }
+
   void _resume() {
     if (_hint == null) _game.resumeEngine();
     setState(() => _paused = false);
@@ -295,7 +312,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       cancelLabel: 'Stay',
     );
     _dialogOpen = false;
-    if (!ok && !wasPaused && mounted) _game.resumeEngine();
+    // The app may have gone to the background (and paused) meanwhile.
+    if (!ok && !wasPaused && mounted && !_paused && _hint == null) {
+      _game.resumeEngine();
+    }
     return ok;
   }
 
@@ -420,11 +440,18 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           ),
         ),
         const SizedBox(width: 8),
-        RoundIconButton(
-          icon: Icons.help_outline_rounded,
-          tooltip: 'How to play',
-          onPressed: _openHowToPlay,
-        ),
+        if (_game.isRealTime)
+          RoundIconButton(
+            icon: Icons.pause_rounded,
+            tooltip: 'Pause',
+            onPressed: _pauseFromButton,
+          )
+        else
+          RoundIconButton(
+            icon: Icons.help_outline_rounded,
+            tooltip: 'How to play',
+            onPressed: _openHowToPlay,
+          ),
         const SizedBox(width: 8),
         RoundIconButton(
           icon: Icons.refresh_rounded,
@@ -530,32 +557,48 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     return tier == null ? message : '$message\n${tier.reachedLabel}';
   }
 
-  Widget _pausedCard() => ColoredBox(
-    color: AppColors.bgDeep.withValues(alpha: 0.6),
-    child: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: GlassCard(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: const Text(
-                      'Paused',
-                      style: AppText.display,
-                      textAlign: TextAlign.center,
+  /// Covers the whole screen, so the paused game and the top bar take no
+  /// taps; its buttons resume, explain, restart or leave.
+  Widget _pausedCard() => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () {},
+    child: ColoredBox(
+      color: AppColors.bgDeep.withValues(alpha: 0.6),
+      child: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: GlassCard(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'Paused',
+                        style: AppText.display,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  AccentButton(label: 'Resume', onPressed: _resume),
-                  const SizedBox(height: 10),
-                  GlassButton(label: 'Home', onPressed: _requestLeave),
-                ],
+                    const SizedBox(height: 24),
+                    AccentButton(label: 'Resume', onPressed: _resume),
+                    const SizedBox(height: 10),
+                    GlassButton(
+                      label: 'How to play',
+                      onPressed: _openHowToPlay,
+                    ),
+                    const SizedBox(height: 10),
+                    GlassButton(
+                      label: widget.endless ? 'New run' : 'Restart level',
+                      onPressed: _requestRestart,
+                    ),
+                    const SizedBox(height: 10),
+                    GlassButton(label: 'Home', onPressed: _requestLeave),
+                  ],
+                ),
               ),
             ),
           ),

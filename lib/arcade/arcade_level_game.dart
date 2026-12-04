@@ -133,6 +133,12 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// the same times as [semanticsSummary].
   List<ArcadeSemanticsNode> get semanticsNodes => const [];
 
+  /// True when the game runs on its own in time (a belt, waves, physics
+  /// or a timer), so the player may want to pause it. The shell then
+  /// shows a pause button in place of the "How to play" button. False
+  /// (the default) for turn based puzzles that wait for the player.
+  bool get isRealTime => false;
+
   /// Ends the level. Later calls are ignored.
   @protected
   void finish(ArcadeResult outcome) {
