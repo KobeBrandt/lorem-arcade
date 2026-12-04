@@ -54,6 +54,7 @@ class ArcadeSemanticsNode {
     required this.rect,
     required this.label,
     this.onTap,
+    this.onLongPress,
   });
 
   /// Where it is, in game coordinates (the same as the game widget's).
@@ -64,6 +65,9 @@ class ArcadeSemanticsNode {
 
   /// What a screen reader tap does, or null when it is only read.
   final VoidCallback? onTap;
+
+  /// What a screen reader long press does, or null.
+  final VoidCallback? onLongPress;
 }
 
 /// Turns a compact status line into words a screen reader says well:
@@ -76,6 +80,17 @@ String spokenStatus(String status) => status
 
 /// 'Row 2, column 3' for 0-based [row] and [col].
 String cellName(int row, int col) => 'Row ${row + 1}, column ${col + 1}';
+
+/// Spoken name of color id [color] by the shape drawn on it (see
+/// drawColorSymbol), so it stays right in every theme: 'circle'.
+String colorSymbolName(int color) => const [
+  'circle',
+  'triangle',
+  'square',
+  'diamond',
+  'star',
+  'plus',
+][color % 6];
 
 /// '1 bridge' or '2 bridges'.
 String plural(int count, String one, [String? many]) =>

@@ -173,6 +173,63 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
     _ => null,
   };
 
+  /// Spoken names of the symbols, by kind; see drawTileSymbol.
+  static const List<String> symbolNames = [
+    'apple',
+    'cherries',
+    'star',
+    'heart',
+    'gem',
+    'moon',
+    'drop',
+    'flower',
+    'leaf',
+    'triangle',
+    'ring',
+    'clover',
+  ];
+
+  String _symbol(int tile) =>
+      symbolNames[board.tiles[tile].kind % symbolNames.length];
+
+  String get _trayWords => board.tray.isEmpty
+      ? 'tray empty'
+      : 'tray ${board.tray.length} of $trayCapacity: '
+            '${board.tray.map(_symbol).join(', ')}';
+
+  @override
+  String get semanticsSummary {
+    final free = board.freeTiles.length;
+    return [
+      '${board.tilesLeft} tiles left',
+      '$free free',
+      _trayWords,
+      if (board.stuck && board.hasTools) 'tray full, use a tool',
+    ].join(', ');
+  }
+
+  /// One node per free tile (a tap moves it into the tray) and one for
+  /// the tray.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    return [
+      for (final i in board.freeTiles)
+        ArcadeSemanticsNode(
+          rect: () {
+            final (x, y) = board.posOf(i);
+            return halfRect(x, y, 2, 2);
+          }(),
+          label: 'Free tile, ${_symbol(i)}',
+          onTap: () => tapTile(i),
+        ),
+      ArcadeSemanticsNode(
+        rect: trayRect,
+        label: _trayWords.replaceFirst('t', 'T'),
+      ),
+    ];
+  }
+
   void _updateStatus() {
     final rule = newRule;
     if (board.moves == 0 && rule != null) {
@@ -217,17 +274,21 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
     String label,
     bool enabled,
     bool Function() use,
-  ) => Opacity(
-    opacity: enabled ? 1 : 0.35,
-    child: IgnorePointer(
-      ignoring: !enabled,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RoundIconButton(icon: icon, tooltip: label, onPressed: use),
-          const SizedBox(height: 4),
-          Text(label, style: AppText.caption),
-        ],
+  ) => Semantics(
+    enabled: enabled,
+    child: Opacity(
+      opacity: enabled ? 1 : 0.35,
+      child: IgnorePointer(
+        ignoring: !enabled,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RoundIconButton(icon: icon, tooltip: label, onPressed: use),
+            const SizedBox(height: 4),
+            // The button already says it.
+            ExcludeSemantics(child: Text(label, style: AppText.caption)),
+          ],
+        ),
       ),
     ),
   );

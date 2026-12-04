@@ -312,6 +312,48 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
     }
   }
 
+  @override
+  String get semanticsSummary => [
+    'Power ${run.power}',
+    if (run.keys > 0) plural(run.keys, 'key'),
+    'boss $_boss',
+  ].join(', ');
+
+  /// One node per room: 'Tower 1, floor 2, foe 5, in reach'. A tap
+  /// hops there.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (roomW <= 1) return const [];
+    return [
+      for (var room = 0; room < level.size; room++)
+        ArcadeSemanticsNode(
+          rect: roomRect(room),
+          label: _roomLabel(room),
+          onTap: () => tapRoom(room),
+        ),
+    ];
+  }
+
+  String _roomLabel(int room) {
+    final r = level.rooms[room];
+    final what = switch (r.kind) {
+      RoomKind.foe => 'foe ${r.value}',
+      RoomKind.boss => 'boss ${r.value}',
+      RoomKind.potion => 'potion plus ${r.value}',
+      RoomKind.scroll => 'scroll times ${r.value}',
+      RoomKind.trap => 'trap minus ${r.value}',
+      RoomKind.curse => 'curse, halves power',
+      RoomKind.key => 'key',
+      RoomKind.door => 'locked door',
+    };
+    return [
+      'Tower ${level.towerOf(room) + 1}, floor ${level.floorOf(room) + 1}',
+      if (run.cleared[room]) 'cleared' else what,
+      if (heroRoom == room) 'you are here',
+      if (run.reachable(room)) 'in reach',
+    ].join(', ');
+  }
+
   void _updateStatus() {
     final keys = run.keys > 0 ? ' · Keys ${run.keys}' : '';
     status.value = 'Power ${run.power}$keys · Boss $_boss';

@@ -184,6 +184,72 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
         'Mistakes ${board.mistakes}';
   }
 
+  /// First corner of a rectangle a screen reader user is drawing with
+  /// two taps, or null.
+  (int, int)? corner;
+
+  /// A screen reader tap on a cell. Without a corner it removes the
+  /// rectangle there, draws a free 1, or sets the first corner; with a
+  /// corner it draws the rectangle from the corner to this cell.
+  void semanticsTap(int col, int row) {
+    final from = corner;
+    corner = null;
+    if (from != null) {
+      if (from != (col, row)) {
+        draw(ShikakuRect.spanning(from.$1, from.$2, col, row));
+      }
+      return;
+    }
+    if (board.at(col, row) != null || puzzle.clueAt(col, row) == 1) {
+      tapCell(col, row);
+      return;
+    }
+    corner = (col, row);
+  }
+
+  @override
+  String get semanticsSummary {
+    final from = corner;
+    return [
+      '${board.doneCells} of ${puzzle.cellCount} cells covered',
+      plural(board.mistakes, 'mistake'),
+      if (from != null)
+        'corner set at ${cellName(from.$2, from.$1).toLowerCase()}, '
+            'tap the opposite corner',
+    ].join(', ');
+  }
+
+  /// One node per cell: 'Row 1, column 2, number 4, free'.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    return [
+      for (var row = 0; row < puzzle.rows; row++)
+        for (var col = 0; col < puzzle.cols; col++)
+          ArcadeSemanticsNode(
+            rect: cellRect(col, row),
+            label: _cellLabel(col, row),
+            onTap: () => semanticsTap(col, row),
+          ),
+    ];
+  }
+
+  String _cellLabel(int col, int row) {
+    final clue = puzzle.clueAt(col, row);
+    final placed = board.at(col, row);
+    final r = placed?.rect;
+    return [
+      cellName(row, col),
+      if (clue > 0) 'number $clue',
+      if (r == null)
+        'free'
+      else
+        'in a ${r.width} by ${r.height} rectangle'
+            '${placed!.valid ? '' : ' that breaks the rules'}',
+      if (corner == (col, row)) 'corner',
+    ].join(', ');
+  }
+
   @override
   void update(double dt) {
     super.update(dt);

@@ -223,6 +223,63 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
     return move;
   }
 
+  @override
+  String get semanticsSummary {
+    final puzzle = board.puzzle;
+    final state = board.state;
+    final cols = puzzle.cols;
+    final player = state.player;
+    return [
+      '${board.moves} moves, par ${puzzle.par}',
+      '${puzzle.goalsDone(state)} of ${puzzle.goals.length} crates on goals',
+      'skater at ${cellName(player ~/ cols, player % cols).toLowerCase()}',
+    ].join(', ');
+  }
+
+  /// One read-only node per cell, so the board can be explored; the
+  /// arrow buttons under it move the skater.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    final puzzle = board.puzzle;
+    final cols = puzzle.cols;
+    return [
+      for (var i = 0; i < puzzle.terrain.cellCount; i++)
+        ArcadeSemanticsNode(
+          rect: Rect.fromLTWH(
+            gridRect.left + (i % cols) * cell,
+            gridRect.top + (i ~/ cols) * cell,
+            cell,
+            cell,
+          ),
+          label: _cellLabel(i),
+        ),
+    ];
+  }
+
+  String _cellLabel(int i) {
+    final puzzle = board.puzzle;
+    final state = board.state;
+    final colored = puzzle.colors > 1;
+    String color(int c) => colored ? ' ${colorSymbolName(c)}' : '';
+    final hole = puzzle.terrain.holes.indexOf(i);
+    final filled = hole >= 0 && state.filled & (1 << hole) != 0;
+    final crate = state.crateAt(i);
+    final goal = puzzle.goals[i];
+    return [
+      cellName(i ~/ puzzle.cols, i % puzzle.cols),
+      switch (puzzle.terrain.tiles[i]) {
+        IceTile.ice => 'ice',
+        IceTile.rough => 'rough',
+        IceTile.rock => 'rock',
+        IceTile.hole => filled ? 'filled hole' : 'hole',
+      },
+      if (goal != null) 'goal${color(goal)}',
+      if (crate >= 0) 'crate${color(state.crates[crate].color)}',
+      if (state.player == i) 'skater',
+    ].join(', ');
+  }
+
   void _updateStatus() {
     final puzzle = board.puzzle;
     status.value =

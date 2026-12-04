@@ -127,6 +127,44 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     }
   }
 
+  @override
+  String get semanticsSummary {
+    final docked = [
+      for (final d in model.docks)
+        if (d != null)
+          '${colorSymbolName(d.color)} ${d.collected} of ${d.capacity}',
+    ];
+    final free = model.docks.where((d) => d == null).length;
+    return [
+      '${model.beltCount} of ${model.beltCapacity} beads on the belt',
+      '${model.filledBuckets} of ${model.totalBuckets} buckets done',
+      '$free of ${model.docks.length} docks free',
+      if (docked.isNotEmpty) 'docked: ${docked.join(', ')}',
+    ].join(', ');
+  }
+
+  /// One node per lane with a bucket in front; a tap docks it.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (!_layoutReady) return const [];
+    return [
+      for (var lane = 0; lane < model.lanes.length; lane++)
+        if (lane < _laneRects.length && model.lanes[lane].isNotEmpty)
+          ArcadeSemanticsNode(
+            rect: _laneRects[lane],
+            label: () {
+              final front = model.lanes[lane].first;
+              final color = front.color;
+              return 'Lane ${lane + 1}, ${colorSymbolName(color)} bucket '
+                  'for ${front.capacity}, '
+                  '${model.beltCountOf(color)} on the belt, '
+                  '${plural(model.lanes[lane].length, 'bucket')} in lane';
+            }(),
+            onTap: () => tapLane(lane),
+          ),
+    ];
+  }
+
   void _updateStatus() {
     status.value =
         'Belt ${model.beltCount}/${model.beltCapacity}'

@@ -127,6 +127,68 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
     status.value = parts.join(' · ');
   }
 
+  static const List<String> _sides = ['up', 'right', 'down', 'left'];
+
+  @override
+  String get semanticsSummary {
+    final b = board;
+    return [
+      '${b.taps} taps, par ${b.par}',
+      plural(b.openEnds, 'open end'),
+      if (b.puzzle.hasSource) '${b.litCount} of ${b.tileCount} tiles lit',
+    ].join(', ');
+  }
+
+  /// One node per tile: 'Row 1, column 2, curve, up joined, right open'.
+  /// A tap turns it a quarter clockwise.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    return [
+      for (var i = 0; i < board.masks.length; i++)
+        if (board.masks[i] != 0)
+          ArcadeSemanticsNode(
+            rect: Rect.fromLTWH(
+              gridRect.left + (i % board.cols) * cell,
+              gridRect.top + (i ~/ board.cols) * cell,
+              cell,
+              cell,
+            ),
+            label: _tileLabel(i),
+            onTap: () => tapCell(i ~/ board.cols, i % board.cols),
+          ),
+    ];
+  }
+
+  String _tileLabel(int i) {
+    final mask = board.masks[i];
+    final ends = loopEnds(mask);
+    final shape = switch (ends) {
+      1 => 'end',
+      2 => loopIsCurve(mask) ? 'curve' : 'straight',
+      3 => 'T',
+      _ => 'cross',
+    };
+    final puzzle = board.puzzle;
+    return [
+      cellName(i ~/ board.cols, i % board.cols),
+      shape,
+      for (var side = 0; side < 4; side++)
+        if (mask & (1 << side) != 0)
+          '${_sides[side]} ${board.joined(i, side) ? 'joined' : 'open'}',
+      if (puzzle.locked.contains(i)) 'locked',
+      if (puzzle.source == i) 'power source',
+      if (puzzle.hasSource && board.lit[i]) 'lit',
+      if (puzzle.pairOf(i) >= 0) 'turns with ${_partnerName(i)}',
+    ].join(', ');
+  }
+
+  String _partnerName(int i) {
+    final (a, b) = board.puzzle.pairs[board.puzzle.pairOf(i)];
+    final other = a == i ? b : a;
+    return cellName(other ~/ board.cols, other % board.cols).toLowerCase();
+  }
+
   @override
   void update(double dt) {
     super.update(dt);

@@ -449,7 +449,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
               container: true,
               button: node.onTap != null,
               label: node.label,
-              onTap: node.onTap == null ? null : () => _tapNode(node),
+              onTap: node.onTap == null ? null : () => _act(node.onTap!),
+              onLongPress: node.onLongPress == null
+                  ? null
+                  : () => _act(node.onLongPress!),
               child: const SizedBox.expand(),
             ),
           ),
@@ -457,9 +460,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     ),
   );
 
-  void _tapNode(ArcadeSemanticsNode node) {
+  /// Runs a screen reader action of a node, then reads the game again.
+  void _act(VoidCallback action) {
     if (_hint != null || _paused || _result != null) return;
-    node.onTap!();
+    action();
     _refreshSemantics();
   }
 

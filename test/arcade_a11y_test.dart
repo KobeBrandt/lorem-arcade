@@ -1,5 +1,5 @@
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_hints.dart';
@@ -19,9 +19,20 @@ Future<ArcadeLevelGame> _pump(
   WidgetTester tester,
   SharedPreferences prefs, {
   ArcadeGame game = ArcadeGame.beadBelt,
+  double textScale = 1,
 }) async {
   await tester.pumpWidget(
-    MaterialApp(
+    WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, _) => builder(context),
+      ),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: ArcadeLevelScreen(
         game: game,
         progress: Progress(prefs),
@@ -48,12 +59,14 @@ void main() {
       expect(find.bySemanticsLabel('Restart level'), findsOneWidget);
       expect(find.bySemanticsLabel('Bead Belt, level 1'), findsOneWidget);
       expect(
-        tester.getSemantics(find.bySemanticsLabel(RegExp(r'^Belt \d+ of'))),
-        containsSemantics(isLiveRegion: true),
+        tester.getSemantics(
+          find.bySemanticsLabel(RegExp(r'^\d+ of \d+ beads on the belt')),
+        ),
+        isSemantics(isLiveRegion: true),
       );
       expect(
         tester.getSemantics(find.bySemanticsLabel('Home')),
-        containsSemantics(isButton: true, hasTapAction: true),
+        isSemantics(isButton: true, hasTapAction: true),
       );
       // Touch targets stay at least 48 by 48.
       for (final label in ['Home', 'How to play', 'Restart level']) {
@@ -171,6 +184,20 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, prefs, game: ArcadeGame.loopTurn);
       expect(find.text('Got it'), findsNothing);
+    });
+
+    testWidgets('large text fits the top bar and the card', (tester) async {
+      tester.view.physicalSize = const Size(720, 1280);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final prefs = await _prefs();
+      await _pump(tester, prefs, game: ArcadeGame.isleLink, textScale: 2);
+      expect(find.text('Got it'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final size = tester.getSize(find.byTooltip('How to play'));
+      expect(size.width, greaterThanOrEqualTo(48));
     });
 
     test('a player far into a game gets one card, not every rule', () async {

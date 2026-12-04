@@ -100,6 +100,48 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  String get semanticsSummary {
+    final clashing = board.clashingKings.length;
+    return [
+      '${board.kingCount} of ${board.size} kings',
+      plural(board.mistakes, 'mistake'),
+      if (clashing > 0) '$clashing kings clash',
+    ].join(', ');
+  }
+
+  /// One tappable node per cell: 'Row 2, column 3, region 4, king'.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    final clashing = board.clashingKings;
+    return [
+      for (var row = 0; row < board.size; row++)
+        for (var col = 0; col < board.size; col++)
+          ArcadeSemanticsNode(
+            rect: Rect.fromLTWH(
+              gridRect.left + col * cell,
+              gridRect.top + row * cell,
+              cell,
+              cell,
+            ),
+            label: [
+              cellName(row, col),
+              'region ${board.puzzle.regionAt(row, col) + 1}',
+              switch (board.markAt(row, col)) {
+                KingsMark.king =>
+                  clashing.contains(row * board.size + col)
+                      ? 'king, clashes'
+                      : 'king',
+                KingsMark.cross => 'ruled out',
+                KingsMark.empty => 'empty',
+              },
+            ].join(', '),
+            onTap: () => tapCell(row, col),
+          ),
+    ];
+  }
+
+  @override
   void update(double dt) {
     super.update(dt);
     clock += min(dt, 0.1);

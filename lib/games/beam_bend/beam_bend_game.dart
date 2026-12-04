@@ -298,6 +298,80 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     return move;
   }
 
+  static const List<String> _dirs = ['up', 'right', 'down', 'left'];
+
+  static String _tint(int color) =>
+      color == beamWhite ? 'white' : 'tint $color';
+
+  static String _pieceWords(BeamPiece piece) => switch (piece.kind) {
+    BeamPieceKind.mirror => 'mirror ${piece.slash ? 'slash' : 'backslash'}',
+    BeamPieceKind.splitter => 'splitter ${piece.slash ? 'slash' : 'backslash'}',
+    BeamPieceKind.filter => '${_tint(piece.color)} filter',
+  };
+
+  @override
+  String get semanticsSummary => [
+    '${board.litCount} of ${puzzle.litGoal} targets lit',
+    '${board.moves} moves, par ${puzzle.par}',
+    if (selected != null) 'placing ${_pieceWords(selected!)}',
+  ].join(', ');
+
+  /// Nodes for every cell (a tap places or flips, a long press takes a
+  /// piece back) and the tray slots (a tap picks one).
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    return [
+      for (var i = 0; i < puzzle.cellCount; i++)
+        ArcadeSemanticsNode(
+          rect: cellRect(i),
+          label: _cellLabel(i),
+          onTap: () => tapCell(i),
+          onLongPress: board.placed.containsKey(i)
+              ? () => removePiece(i)
+              : null,
+        ),
+      for (var s = 0; s < slots.length && s < slotRects.length; s++)
+        ArcadeSemanticsNode(
+          rect: slotRects[s],
+          label:
+              'Tray: ${_pieceWords(slots[s])}, ${board.left(slots[s])} left'
+              '${selected == slots[s] ? ', picked' : ''}',
+          onTap: () => selectSlot(slots[s]),
+        ),
+    ];
+  }
+
+  String _cellLabel(int i) {
+    final trace = board.trace;
+    final emitter = puzzle.emitterAt(i);
+    final need = puzzle.targets[i];
+    final piece = board.pieceAt(i);
+    final fixed = puzzle.fixed[i];
+    final light = trace.hits[i] ?? const <int>{};
+    return [
+      cellName(puzzle.rowOf(i), puzzle.colOf(i)),
+      if (puzzle.walls.contains(i)) 'wall',
+      if (emitter != null)
+        '${_tint(emitter.color)} light shining ${_dirs[emitter.dir]}',
+      if (need != null)
+        switch (need) {
+          targetDark => 'dark target',
+          targetAny => 'target',
+          _ => '${_tint(need)} target',
+        },
+      if (need != null && light.isNotEmpty)
+        'gets ${light.map(_tint).join(' and ')} light',
+      if (need != null) trace.satisfied(i, need) ? 'done' : 'not done',
+      if (piece != null)
+        '${fixed == null ? '' : (fixed.rotatable ? 'fixed, turns, ' : 'fixed, ')}'
+            '${_pieceWords(piece)}',
+      if (need == null && piece == null && trace.visited.contains(i))
+        'light passes',
+      if (puzzle.isOpen(i) && piece == null && need == null) 'open',
+    ].join(', ');
+  }
+
   void _updateStatus() {
     status.value =
         'Lit ${board.litCount}/${puzzle.litGoal} · '

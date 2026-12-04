@@ -202,6 +202,55 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
     return (ahead + b.length).toDouble();
   }
 
+  @override
+  String get semanticsSummary =>
+      '${board.blocksLeft} of ${board.blocks.length} blocks left, '
+      '${plural(board.heartsLeft, 'heart')}';
+
+  /// One node per block on the board, over all its cells. A tap slides
+  /// it. The label says what a tap would do, as the board shows it.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    return [
+      for (final b in board.blocks)
+        if (!board.isGone(b.id)) _blockNode(b),
+    ];
+  }
+
+  ArcadeSemanticsNode _blockNode(ArrowBlock b) {
+    final row = board.rowOf(b.id), col = board.colOf(b.id);
+    final headRow = row + (b.length - 1) * b.dir.dr;
+    final headCol = col + (b.length - 1) * b.dir.dc;
+    final rect = Rect.fromLTRB(
+      gridRect.left + min(col, headCol) * cell,
+      gridRect.top + min(row, headRow) * cell,
+      gridRect.left + (max(col, headCol) + 1) * cell,
+      gridRect.top + (max(row, headRow) + 1) * cell,
+    );
+    final ice = board.iceOf(b.id);
+    final label = [
+      'Arrow ${b.dir.name}',
+      if (b.length > 1) '${b.length} long',
+      cellName(row, col),
+      if (b.kind == ArrowKind.key) 'key ${b.value}',
+      if (b.kind == ArrowKind.lock) 'lock ${b.value}',
+      switch (board.peek(b.id).move) {
+        ArrowMove.exit => 'way out clear',
+        ArrowMove.park => 'stops at a stone',
+        ArrowMove.bump => 'blocked',
+        ArrowMove.frozen => 'frozen, waits for $ice more to leave',
+        ArrowMove.locked => 'locked',
+        ArrowMove.ignored => '',
+      },
+    ].where((part) => part.isNotEmpty).join(', ');
+    return ArcadeSemanticsNode(
+      rect: rect,
+      label: label,
+      onTap: () => tapBlock(b.id),
+    );
+  }
+
   void _updateStatus() {
     status.value =
         'Blocks ${board.blocksLeft}/${board.blocks.length} · '
