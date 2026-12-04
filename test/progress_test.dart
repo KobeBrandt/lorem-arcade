@@ -81,6 +81,16 @@ void main() {
     });
   });
 
+  test('playing an earlier level never lowers the level reached', () async {
+    SharedPreferences.setMockInitialValues({'level': 8});
+    final p = Progress(await SharedPreferences.getInstance());
+    await p.reachLevel(GameMode.levels, 3);
+    await p.saveLevelWon(GameMode.levels, 3);
+    expect(p.level(GameMode.levels), 8);
+    await p.saveLevelWon(GameMode.levels, 8);
+    expect(p.level(GameMode.levels), 9);
+  });
+
   group('Daily longest streak', () {
     test('grows with the streak and stays after a missed day', () async {
       final p = Progress(await _prefs());

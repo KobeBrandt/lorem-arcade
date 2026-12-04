@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -11,6 +13,7 @@ import 'app_theme.dart';
 import 'confirm_dialog.dart';
 import 'hud.dart';
 import 'level_complete_screen.dart';
+import 'level_picker.dart';
 import 'result_banner.dart';
 import 'tutorial_card.dart';
 
@@ -64,6 +67,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   bool _left = false;
   GameStatus? _lastStatus;
+
+  /// Failed or stuck tries in a row on [_failLevel], for the skip offer.
+  int _fails = 0;
+  int? _failLevel;
 
   @override
   void initState() {
@@ -130,7 +137,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         style: style,
         sounds: sounds,
         haptics: haptics,
-        onLevelReached: (level) => progress.setLevel(mode, level),
+        onLevelReached: (level) => progress.reachLevel(mode, level),
         onWon: _onLevelWon,
       ),
     };
@@ -145,7 +152,73 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (status == GameStatus.won || status == GameStatus.failed) {
       widget.progress.clearGameState(widget.mode);
     }
+    if (status == GameStatus.failed || status == GameStatus.stuck) {
+      _countFail();
+    }
     if (mounted) setState(() {});
+  }
+
+  void _countFail() {
+    if (!widget.mode.hasLevels) return;
+    if (_failLevel != _game.level) {
+      _failLevel = _game.level;
+      _fails = 0;
+    }
+    _fails++;
+  }
+
+  /// Whether the stuck or failed card offers to skip the level.
+  bool get _canSkip =>
+      widget.mode.hasLevels &&
+      _failLevel == _game.level &&
+      _fails >= skipAfterFails;
+
+  /// Moves on past a level the player keeps losing. It stays unwon, so
+  /// it can be played later from the level picker.
+  void _skip() {
+    _fails = 0;
+    _game.nextLevel();
+  }
+
+  /// Opens the level picker from the title and starts the picked level,
+  /// after a confirm when that throws away progress. Playing an earlier
+  /// level does not lower the level reached.
+  Future<void> _pickLevel() async {
+    if (_dialogOpen || _showTutorial) return;
+    final mode = widget.mode;
+    final progress = widget.progress;
+    _dialogOpen = true;
+    final wasPaused = _game.isPaused;
+    _game.pause();
+    final int? picked;
+    try {
+      picked = await showLevelPicker(
+        context,
+        title: mode.title,
+        reached: max(progress.level(mode), _game.level),
+        current: _game.level,
+        starsOf: (level) => progress.levelStars(mode, level),
+      );
+    } finally {
+      _dialogOpen = false;
+      if (!wasPaused && !_showPaused && mounted) _game.resume();
+    }
+    if (picked == null || !mounted) return;
+    final ask = leaveNeedsConfirm(
+      status: _game.status,
+      hasProgress: _game.hasProgress,
+    );
+    if (ask &&
+        !await _confirm(
+          title: 'Play level $picked?',
+          message: 'This level starts over from the beginning.',
+          confirmLabel: 'Play level $picked',
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    _fails = 0;
+    await _game.startLevel(picked);
   }
 
   @override
@@ -376,6 +449,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       actionLabel: endless ? 'Skip' : 'Retry',
       onAction: endless ? game.skipBoard : game.retryLevel,
       onHome: _home,
+      secondaryLabel: _canSkip ? 'Skip level' : null,
+      onSecondary: _skip,
     );
   }
 
@@ -383,10 +458,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     title: game.failReason,
     message: game.mode == GameMode.rush
         ? 'Score ${game.hud.value.score ?? 0}. Start a new run.'
+        : _canSkip
+        ? 'Try again, or skip it and come back for it later.'
         : 'Try the same level again.',
     actionLabel: 'Retry',
     onAction: game.retryLevel,
     onHome: _home,
+    secondaryLabel: _canSkip ? 'Skip level' : null,
+    onSecondary: _skip,
   );
 
   /// One screen reader button per tube over the board. It holds no
@@ -490,6 +569,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onRestart: _requestRestart,
                   day: _today,
                   onHeight: (height) => game.hudHeight = height,
+                  onPickLevel: widget.mode.hasLevels ? _pickLevel : null,
                 ),
                 'loading': _loading,
                 'stuck': _stuck,

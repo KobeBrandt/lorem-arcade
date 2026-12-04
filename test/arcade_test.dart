@@ -4,6 +4,7 @@ import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/hub_screen.dart';
+import 'package:lorem_arcade/ui/level_picker.dart';
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,6 +121,103 @@ void main() {
     expect(progress.gameLevelStars('beadBelt', 1), 3);
     expect(find.text('Play again'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
+  });
+
+  test(
+    'winning or skipping an earlier level never lowers the level reached',
+    () async {
+      final progress = Progress(await _prefs({'level_beadBelt': 5}));
+      await progress.reachGameLevel('beadBelt', 3);
+      expect(progress.gameLevel('beadBelt'), 5);
+      await progress.reachGameLevel('beadBelt', 6);
+      expect(progress.gameLevel('beadBelt'), 6);
+    },
+  );
+
+  testWidgets('the level picker plays an earlier level again', (tester) async {
+    final prefs = await _prefs({
+      'level_beadBelt': 5,
+      'stars_beadBelt_2': 2,
+      'hint_seen_beadBelt': true,
+    });
+    final progress = Progress(prefs);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ArcadeLevelScreen(
+          game: ArcadeGame.beadBelt,
+          progress: progress,
+          settings: Settings(prefs),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Bead Belt · Level\u00a05'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(LevelPicker), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: find.byType(LevelPicker), matching: find.text('2')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Bead Belt · Level\u00a02'), findsOneWidget);
+
+    tester
+        .widget<GameWidget<ArcadeLevelGame>>(
+          find.byType(GameWidget<ArcadeLevelGame>),
+        )
+        .game!
+        .result
+        .value = const ArcadeResult.won(
+      3,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(progress.gameLevelStars('beadBelt', 2), 3);
+    expect(progress.gameLevel('beadBelt'), 5);
+  });
+
+  testWidgets('three losses in a row offer to skip the level', (tester) async {
+    final prefs = await _prefs({'hint_seen_beadBelt': true});
+    final progress = Progress(prefs);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ArcadeLevelScreen(
+          game: ArcadeGame.beadBelt,
+          progress: progress,
+          settings: Settings(prefs),
+        ),
+      ),
+    );
+    await tester.pump();
+    Future<void> lose() async {
+      tester
+          .widget<GameWidget<ArcadeLevelGame>>(
+            find.byType(GameWidget<ArcadeLevelGame>),
+          )
+          .game!
+          .result
+          .value = const ArcadeResult.lost(
+        'Belt full',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    for (var i = 0; i < skipAfterFails - 1; i++) {
+      await lose();
+      expect(find.text('Skip level'), findsNothing);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+    }
+    await lose();
+    expect(find.text('Skip level'), findsOneWidget);
+    await tester.tap(find.text('Skip level'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Bead Belt · Level\u00a02'), findsOneWidget);
+    expect(progress.gameLevel('beadBelt'), 2);
+    expect(progress.gameLevelStars('beadBelt', 1), 0);
   });
 
   test('ArcadeResult clamps stars and marks losses', () {

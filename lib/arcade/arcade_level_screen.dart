@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import '../settings.dart';
 import '../ui/app_theme.dart';
 import '../ui/confirm_dialog.dart';
 import '../ui/level_complete_screen.dart';
+import '../ui/level_picker.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
@@ -28,6 +30,11 @@ import 'how_to_play_card.dart';
 ///
 /// The first time a game opens, and when a level brings in a new rule, a
 /// "How to play" card shows over the paused game (see [ArcadeHintBook]).
+///
+/// Tapping the title (or Levels on the Paused card) opens the level
+/// picker, so any level reached can be played again for more stars.
+/// After [skipAfterFails] losses in a row on one level the lose card
+/// offers to skip it; a skipped level stays open in the picker.
 ///
 /// For screen readers it reads the game's [ArcadeLevelGame.semanticsSummary]
 /// and [ArcadeLevelGame.semanticsNodes] every [semanticsInterval] and
@@ -73,6 +80,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       : widget.progress.gameLevel(widget.game.id);
   late ArcadeLevelGame _game;
   ArcadeResult? _result;
+
+  /// Losses in a row on [_level] during this visit.
+  int _fails = 0;
 
   /// Mastery tier this win reached, or null when the tier stayed.
   MasteryTier? _tierUp;
@@ -220,12 +230,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       );
       final after = widget.progress.mastery(widget.game.id);
       _tierUp = after.index > tierBefore.index ? after : null;
-      await widget.progress.setGameLevel(widget.game.id, _level + 1);
+      await widget.progress.reachGameLevel(widget.game.id, _level + 1);
       final gained = AchievementBook.gained(before, book.unlockedIds);
       _achievementLine = gained.isEmpty
           ? ''
           : '\nAchievement unlocked: ${gained.map((a) => a.name).join(', ')}';
     } else {
+      _fails++;
       widget.sounds.fail();
     }
     if (!mounted) return;
@@ -263,9 +274,53 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     ),
   );
 
-  void _next() {
-    _level++;
+  void _next() => _goTo(_level + 1);
+
+  /// Starts [level] fresh.
+  void _goTo(int level) {
+    _level = level;
+    _fails = 0;
     _restartLevel();
+  }
+
+  /// Moves on past a level the player keeps losing. It stays unwon, so
+  /// it can be played later from the level picker.
+  Future<void> _skip() async {
+    await widget.progress.reachGameLevel(widget.game.id, _level + 1);
+    if (mounted) _next();
+  }
+
+  bool get _canSkip => _fails >= skipAfterFails;
+
+  /// Opens the level picker and starts the picked level, after a confirm
+  /// when that throws away progress.
+  Future<void> _pickLevel() async {
+    if (widget.endless || _hint != null || _dialogOpen) return;
+    final running = !_paused && _result == null;
+    if (running) _game.pauseEngine();
+    final id = widget.game.id;
+    final picked = await showLevelPicker(
+      context,
+      title: widget.game.title,
+      reached: max(widget.progress.gameLevel(id), _level),
+      current: _level,
+      starsOf: (level) => widget.progress.gameLevelStars(id, level),
+    );
+    if (!mounted) return;
+    if (picked == null) {
+      // The app may have gone to the background (and paused) meanwhile.
+      if (running && !_paused) _game.resumeEngine();
+      return;
+    }
+    if (_needsConfirm &&
+        !await _confirm(
+          'Play level $picked?',
+          _lostMessage,
+          'Play level $picked',
+        )) {
+      return;
+    }
+    if (mounted) _goTo(picked);
   }
 
   @override
@@ -403,21 +458,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                header: true,
-                label: _spokenTitle,
-                excludeSemantics: true,
-                child: Text(
-                  widget.endless
-                      ? '${widget.game.title} · Endless'
-                      // A no-break space keeps "Level 11" together when
-                      // a long title wraps.
-                      : '${widget.game.title} · Level\u00a0$_level',
-                  style: AppText.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              _title(),
               ValueListenableBuilder<String>(
                 valueListenable: _game.status,
                 builder: (context, text, _) => text.isEmpty
@@ -461,6 +502,46 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       ],
     ),
   );
+
+  /// The game title and level. Outside the endless run a tap opens the
+  /// level picker, shown by the arrow after the level.
+  Widget _title() {
+    final text = Text(
+      widget.endless
+          ? '${widget.game.title} · Endless'
+          // A no-break space keeps "Level 11" together when a long title
+          // wraps.
+          : '${widget.game.title} · Level\u00a0$_level',
+      style: AppText.title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (widget.endless) {
+      return Semantics(
+        header: true,
+        label: _spokenTitle,
+        excludeSemantics: true,
+        child: text,
+      );
+    }
+    return Semantics(
+      header: true,
+      button: true,
+      label: _spokenTitle,
+      hint: 'Choose a level',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: _pickLevel,
+        borderRadius: BorderRadius.circular(AppRadii.block),
+        child: Row(
+          children: [
+            Flexible(child: text),
+            const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// The game, with a screen reader description of it and its nodes on
   /// top. The nodes take no pointer events, so touches reach the game.
@@ -544,11 +625,15 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       : LevelCompleteScreen(
           pill: 'Level $_level',
           title: 'Level failed',
-          message: result.reason,
+          message: _canSkip
+              ? '${result.reason}\nStuck? Skip it and come back for it later.'
+              : result.reason,
           buttonLabel: 'Retry',
           onPressed: _restartLevel,
-          secondaryLabel: 'Home',
-          onSecondary: () => Navigator.of(context).pop(),
+          secondaryLabel: _canSkip ? 'Skip level' : 'Home',
+          onSecondary: _canSkip ? _skip : () => Navigator.of(context).pop(),
+          tertiaryLabel: _canSkip ? 'Home' : null,
+          onTertiary: () => Navigator.of(context).pop(),
         );
 
   /// Adds a 'Silver mastery!' line when this win reached a new tier.
@@ -595,6 +680,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                       label: widget.endless ? 'New run' : 'Restart level',
                       onPressed: _requestRestart,
                     ),
+                    if (!widget.endless) ...[
+                      const SizedBox(height: 10),
+                      GlassButton(label: 'Levels', onPressed: _pickLevel),
+                    ],
                     const SizedBox(height: 10),
                     GlassButton(label: 'Home', onPressed: _requestLeave),
                   ],

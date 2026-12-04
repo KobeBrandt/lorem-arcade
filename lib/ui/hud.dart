@@ -16,6 +16,7 @@ class Hud extends StatefulWidget {
     required this.onRestart,
     required this.day,
     this.onHeight,
+    this.onPickLevel,
   });
 
   final ColorFlowGame game;
@@ -28,6 +29,10 @@ class Hud extends StatefulWidget {
   final DateTime day;
 
   final ValueChanged<double>? onHeight;
+
+  /// Opens the level picker from a tap on the title; null in modes
+  /// without levels.
+  final VoidCallback? onPickLevel;
 
   @override
   State<Hud> createState() => _HudState();
@@ -91,6 +96,7 @@ class _HudState extends State<Hud> {
                           mode: game.mode,
                           level: state.level,
                           day: widget.day,
+                          onTap: widget.onPickLevel,
                         ),
                       ),
                       if (pillWidget != null) ...[
@@ -142,16 +148,43 @@ class _HudState extends State<Hud> {
   }
 }
 
-/// Mode name as a small caption over the level title.
+/// Mode name as a small caption over the level title. With [onTap] the
+/// title is a button (an arrow after it) that opens the level picker.
 class _Title extends StatelessWidget {
-  const _Title({required this.mode, required this.level, required this.day});
+  const _Title({
+    required this.mode,
+    required this.level,
+    required this.day,
+    this.onTap,
+  });
 
   final GameMode mode;
   final int level;
   final DateTime day;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final title = _text();
+    final tap = onTap;
+    if (tap == null) return title;
+    return Semantics(
+      button: true,
+      hint: 'Choose a level',
+      child: InkWell(
+        onTap: tap,
+        borderRadius: BorderRadius.circular(AppRadii.block),
+        child: Row(
+          children: [
+            Flexible(child: title),
+            const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _text() {
     final title = switch (mode) {
       GameMode.daily => weekdayNames[day.weekday - 1],
       GameMode.endless => 'Board $level',

@@ -58,10 +58,16 @@ class Progress {
   Future<void> setLevel(GameMode mode, int level) =>
       _prefs.setInt(_levelKey(mode), level);
 
+  /// Raises the level reached in [mode] to [level]. Playing an earlier
+  /// level again (from the level picker) never lowers it.
+  Future<void> reachLevel(GameMode mode, int level) async {
+    if (level > this.level(mode)) await setLevel(mode, level);
+  }
+
   /// Saves the next level right after [level] is won, so leaving on the
   /// win card does not play the same level again. Only for level modes.
   Future<void> saveLevelWon(GameMode mode, int level) async {
-    if (mode.hasLevels) await setLevel(mode, level + 1);
+    if (mode.hasLevels) await reachLevel(mode, level + 1);
   }
 
   int get endlessBest => _prefs.getInt(_endlessBestKey) ?? 0;
@@ -216,6 +222,12 @@ class Progress {
 
   Future<void> setGameLevel(String id, int level) =>
       _prefs.setInt('level_$id', level);
+
+  /// Raises the level reached in the hub game [id] to [level]. Winning or
+  /// skipping an earlier level again never lowers it.
+  Future<void> reachGameLevel(String id, int level) async {
+    if (level > gameLevel(id)) await setGameLevel(id, level);
+  }
 
   /// Best stars (0 when never won) for [level] of the hub game [id].
   int gameLevelStars(String id, int level) =>
