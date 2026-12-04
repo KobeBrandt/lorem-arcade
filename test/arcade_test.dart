@@ -68,7 +68,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Bead Belt · Level 1'), findsOneWidget);
+    expect(find.text('Bead Belt · Level\u00a01'), findsOneWidget);
     final game = tester
         .widget<GameWidget<ArcadeLevelGame>>(
           find.byType(GameWidget<ArcadeLevelGame>),
@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Next level'), findsOneWidget);
     await tester.tap(find.text('Next level'));
     await tester.pump();
-    expect(find.text('Bead Belt · Level 2'), findsOneWidget);
+    expect(find.text('Bead Belt · Level\u00a02'), findsOneWidget);
   });
 
   testWidgets('a win under 3 stars offers to play the level again', (
@@ -111,7 +111,7 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     await tester.tap(find.text('Play again'));
     await tester.pump();
-    expect(find.text('Bead Belt · Level 1'), findsOneWidget);
+    expect(find.text('Bead Belt · Level\u00a01'), findsOneWidget);
     expect(find.text('Play again'), findsNothing);
 
     game().result.value = const ArcadeResult.won(3);

@@ -389,9 +389,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                 child: Text(
                   widget.endless
                       ? '${widget.game.title} · Endless'
-                      : '${widget.game.title} · Level $_level',
+                      // A no-break space keeps "Level 11" together when
+                      // a long title wraps.
+                      : '${widget.game.title} · Level\u00a0$_level',
                   style: AppText.title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
