@@ -94,6 +94,10 @@ class GlowBackground extends StatelessWidget {
 }
 
 /// Frosted glass card, same look as the board card in the game.
+///
+/// Inside a [BackdropGroup] the cards share one backdrop capture, so a
+/// long list of cards that sit side by side blurs once instead of once
+/// per card. Only group cards that do not overlap each other.
 class GlassCard extends StatelessWidget {
   const GlassCard({super.key, required this.child, this.padding});
 
@@ -104,7 +108,7 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.card),
-      child: BackdropFilter(
+      child: BackdropFilter.grouped(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           padding: padding ?? const EdgeInsets.all(24),

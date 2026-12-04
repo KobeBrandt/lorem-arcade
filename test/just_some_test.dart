@@ -29,6 +29,9 @@ List<String> _cardTitles(WidgetTester tester) => [
     card.title,
 ];
 
+/// Games on a fresh hub: every game but the secret Moo Munch.
+final int _hubGames = HubGame.values.length - 1;
+
 void main() {
   group('Just some games settings', () {
     test('off by default, every game counts', () async {
@@ -93,7 +96,7 @@ void main() {
       await _pumpHub(tester, prefs);
       expect(_cardTitles(tester).toSet(), {'Kings', 'Douse'});
       expect(find.text('Just your 2 games'), findsOneWidget);
-      expect(find.bySemanticsLabel('Filter: All'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^Filter: All')), findsNothing);
     });
 
     testWidgets('a saved filter does not hide picked games', (tester) async {
@@ -114,7 +117,7 @@ void main() {
       await _pumpHub(tester, prefs);
       await tester.tap(find.bySemanticsLabel('Show all games'));
       await tester.pumpAndSettle();
-      expect(find.byType(HubCard), findsNWidgets(24));
+      expect(find.byType(HubCard), findsNWidgets(_hubGames));
       expect(Settings(prefs).isPicked(HubGame.kings), isTrue);
     });
 
@@ -140,9 +143,7 @@ void main() {
       expect(_cardTitles(tester), ['Douse']);
     });
 
-    testWidgets('removing the last game does not wake the cow', (
-      tester,
-    ) async {
+    testWidgets('removing the last game does not wake the cow', (tester) async {
       final prefs = await _prefs();
       final settings = Settings(prefs);
       await settings.setPicked(HubGame.kings, true);
@@ -155,7 +156,7 @@ void main() {
       await tester.tap(find.text('Remove from my games'));
       await tester.pumpAndSettle();
       expect(Progress(prefs).mooMunchUnlocked, isFalse);
-      expect(find.byType(HubCard), findsNWidgets(24));
+      expect(find.byType(HubCard), findsNWidgets(_hubGames));
     });
   });
 
@@ -175,7 +176,7 @@ void main() {
       await tester.tap(find.text('Just some games').last);
       await tester.pumpAndSettle();
       expect(settings.justSome, isTrue);
-      expect(find.byType(CheckboxListTile), findsNWidgets(24));
+      expect(find.byType(CheckboxListTile), findsNWidgets(_hubGames));
       expect(find.text('Moo Munch'), findsNothing);
       await tester.tap(find.widgetWithText(CheckboxListTile, 'Kings'));
       await tester.pumpAndSettle();

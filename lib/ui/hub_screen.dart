@@ -53,6 +53,21 @@ class _HubScreenState extends State<HubScreen> {
   Progress get _progress => widget.progress;
   Settings get _settings => widget.settings;
 
+  /// Text in the search field; only games whose title contains it show.
+  final TextEditingController _search = TextEditingController();
+  String get _query => _search.text;
+
+  /// Grid widths (logical pixels) from which the grid shows 3 and 4
+  /// columns.
+  static const double mediumGrid = 480;
+  static const double wideGrid = 720;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   Future<T?> _push<T>(WidgetBuilder builder) async {
     final result = await Navigator.of(context)
         .push(MaterialPageRoute<T>(builder: builder));
@@ -134,8 +149,16 @@ class _HubScreenState extends State<HubScreen> {
 
   /// Games as the hub shows them: the selected sort and filter, with
   /// favorites first.
-  List<HubGame> get _shown =>
-      arrangeHub(_sorted, favorites: _settings.favorites, filter: _filter);
+  List<HubGame> get _shown => arrangeHub(
+    _sorted,
+    favorites: _settings.favorites,
+    filter: _filter,
+    query: _query,
+  );
+
+  /// Games of [filter] (every kind for null), for the count on its chip.
+  int _countOf(HubCategory? filter) =>
+      arrangeHub(_customShown, filter: filter).length;
 
   /// The kind filter, which "Just some games" sets aside.
   HubCategory? get _filter =>
@@ -536,18 +559,83 @@ class _HubScreenState extends State<HubScreen> {
     );
   }
 
+  /// One row of filter chips that scrolls sideways when it does not fit,
+  /// so the games start right under it.
   Widget _filterChips() => Padding(
     padding: const EdgeInsets.only(bottom: 16),
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (i, filter) in [null, ...HubCategory.values].indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            HubFilterChip(
+              label: filter?.title ?? 'All',
+              count: _countOf(filter),
+              selected: _settings.hubFilter == filter,
+              onTap: () => _settings.setHubFilter(filter),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  /// Finds a game by its title.
+  Widget _searchField() => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: _search,
+      onChanged: (_) => setState(() {}),
+      style: AppText.body.copyWith(color: AppColors.text),
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Find a game',
+        hintStyle: AppText.body,
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          color: AppColors.textMuted,
+        ),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close_rounded),
+                color: AppColors.textMuted,
+                tooltip: 'Clear search',
+                onPressed: () => setState(_search.clear),
+              ),
+        filled: true,
+        fillColor: AppColors.glassFill,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          borderSide: const BorderSide(color: AppColors.accentMint),
+        ),
+      ),
+    ),
+  );
+
+  /// Shown when the search matches no game.
+  Widget _noMatch() => GlassCard(
+    child: Column(
       children: [
-        for (final filter in [null, ...HubCategory.values])
-          HubFilterChip(
-            label: filter?.title ?? 'All',
-            selected: _settings.hubFilter == filter,
-            onTap: () => _settings.setHubFilter(filter),
-          ),
+        Text(
+          'No game called "${_query.trim()}".',
+          style: AppText.title,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        AccentButton(
+          label: 'Clear search',
+          onPressed: () => setState(_search.clear),
+        ),
       ],
     ),
   );
@@ -555,6 +643,7 @@ class _HubScreenState extends State<HubScreen> {
   List<Widget> _games(double width) {
     final games = _shown;
     final filter = _filter;
+    if (games.isEmpty && _query.trim().isNotEmpty) return [_noMatch()];
     if (games.isEmpty && filter != null && _customShown.isNotEmpty) {
       return [
         GlassCard(
@@ -614,7 +703,11 @@ class _HubScreenState extends State<HubScreen> {
         ],
       ];
     }
-    final columns = width >= 480 ? 3 : 2;
+    final columns = width >= wideGrid
+        ? 4
+        : width >= mediumGrid
+        ? 3
+        : 2;
     return [
       for (var start = 0; start < games.length; start += columns) ...[
         if (start > 0) SizedBox(height: gap),
@@ -650,85 +743,90 @@ class _HubScreenState extends State<HubScreen> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final padding = pagePadding(constraints.maxWidth);
-                  return ListView(
-                    padding: padding,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          RoundIconButton(
-                            icon: Icons.tune_rounded,
-                            tooltip: 'View and order',
-                            onPressed: _showViewMenu,
-                          ),
-                          const SizedBox(width: 8),
-                          RoundIconButton(
-                            icon: Icons.bar_chart_rounded,
-                            tooltip: 'Stats',
-                            onPressed: _openStats,
-                          ),
-                          const SizedBox(width: 8),
-                          RoundIconButton(
-                            icon: Icons.palette_outlined,
-                            tooltip: 'Themes',
-                            onPressed: () => _push(
-                              (_) => ThemesScreen(
-                                progress: _progress,
-                                settings: _settings,
-                                sounds: widget.sounds,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          AchievementsButton(
-                            progress: _progress,
-                            onPressed: () => _push(
-                              (_) => AchievementsScreen(progress: _progress),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          RoundIconButton(
-                            icon: Icons.settings_outlined,
-                            tooltip: 'Settings',
-                            onPressed: _openSettings,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
+                  // The game cards never overlap, so they share one blur.
+                  return BackdropGroup(
+                    child: ListView(
+                      padding: padding,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            const Flexible(
-                              child: Text(
-                                'Lorem Arcade',
-                                style: AppText.display,
+                            RoundIconButton(
+                              icon: Icons.tune_rounded,
+                              tooltip: 'View and order',
+                              onPressed: _showViewMenu,
+                            ),
+                            const SizedBox(width: 8),
+                            RoundIconButton(
+                              icon: Icons.bar_chart_rounded,
+                              tooltip: 'Stats',
+                              onPressed: _openStats,
+                            ),
+                            const SizedBox(width: 8),
+                            RoundIconButton(
+                              icon: Icons.palette_outlined,
+                              tooltip: 'Themes',
+                              onPressed: () => _push(
+                                (_) => ThemesScreen(
+                                  progress: _progress,
+                                  settings: _settings,
+                                  sounds: widget.sounds,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            StarCountPill(
-                              stars: _progress.totalStars,
-                              onTap: () => _push(
-                                (_) => StarRoadScreen(progress: _progress),
+                            const SizedBox(width: 8),
+                            AchievementsButton(
+                              progress: _progress,
+                              onPressed: () => _push(
+                                (_) => AchievementsScreen(progress: _progress),
                               ),
+                            ),
+                            const SizedBox(width: 8),
+                            RoundIconButton(
+                              icon: Icons.settings_outlined,
+                              tooltip: 'Settings',
+                              onPressed: _openSettings,
                             ),
                           ],
                         ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
-                        child: Text(
-                          'Stars from every game unlock themes. '
-                          'Long-press a game to star, move or hide it.',
-                          style: AppText.body,
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Row(
+                            children: [
+                              const Flexible(
+                                child: Text(
+                                  'Lorem Arcade',
+                                  style: AppText.display,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              StarCountPill(
+                                stars: _progress.totalStars,
+                                onTap: () => _push(
+                                  (_) => StarRoadScreen(progress: _progress),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (_settings.justSomeActive)
-                        _justSomeBar()
-                      else if (_customShown.isNotEmpty)
-                        _filterChips(),
-                      ..._games(constraints.maxWidth - padding.horizontal),
-                    ],
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
+                          child: Text(
+                            'Stars from every game unlock themes. '
+                            'Long-press a game to star, move or hide it.',
+                            style: AppText.body,
+                          ),
+                        ),
+                        if (_settings.justSomeActive)
+                          _justSomeBar()
+                        else if (_customShown.isNotEmpty) ...[
+                          _searchField(),
+                          _filterChips(),
+                        ],
+                        ..._games(constraints.maxWidth - padding.horizontal),
+                      ],
+                    ),
                   );
                 },
               ),
@@ -1097,9 +1195,13 @@ class HubFilterChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.count,
   });
 
   final String label;
+
+  /// Games under this filter, shown after the label.
+  final int? count;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1108,7 +1210,9 @@ class HubFilterChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Filter: $label',
+      label: count == null
+          ? 'Filter: $label'
+          : 'Filter: $label, ${count == 1 ? '1 game' : '$count games'}',
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
@@ -1126,7 +1230,7 @@ class HubFilterChip extends StatelessWidget {
               child: Center(
                 widthFactor: 1,
                 child: Text(
-                  label,
+                  count == null ? label : '$label  $count',
                   style: AppText.caption.copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,

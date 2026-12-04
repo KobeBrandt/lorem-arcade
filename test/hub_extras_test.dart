@@ -12,6 +12,9 @@ Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   return SharedPreferences.getInstance();
 }
 
+/// Games on a fresh hub: every game but the secret Moo Munch.
+final int _hubGames = HubGame.values.length - 1;
+
 void main() {
   group('favorites and filter', () {
     test('favorites come first, both groups keep the sort', () {
@@ -41,6 +44,15 @@ void main() {
       expect(shown, isNot(contains(HubGame.gateDrop)));
     });
 
+    test('search keeps titles that contain the words, case ignored', () {
+      expect(arrangeHub(HubGame.values, query: '  ICE '), [HubGame.icePush]);
+      expect(arrangeHub(HubGame.values, query: 'flow'), [
+        HubGame.colorFlow,
+        HubGame.digFlow,
+      ]);
+      expect(arrangeHub(HubGame.values, query: 'zzz'), isEmpty);
+    });
+
     test('every kind has games', () {
       for (final category in HubCategory.values) {
         expect(HubGame.values.where((g) => g.category == category), isNotEmpty);
@@ -61,7 +73,6 @@ void main() {
       expect(reloaded.favorites, isEmpty);
       expect(reloaded.hubFilter, isNull);
     });
-
   });
 
   group('hub screen', () {
@@ -110,16 +121,39 @@ void main() {
       final prefs = await _prefs();
       final settings = Settings(prefs);
       await pumpHub(tester, Progress(prefs), settings);
-      await tester.tap(find.bySemanticsLabel('Filter: Strategy'));
+      // The chips scroll sideways; Strategy may start off screen.
+      final strategy = find.bySemanticsLabel(RegExp('^Filter: Strategy'));
+      await tester.ensureVisible(strategy);
+      await tester.pumpAndSettle();
+      await tester.tap(strategy);
       await tester.pumpAndSettle();
       expect(settings.hubFilter, HubCategory.strategy);
       expect(cardTitles(tester), [
         for (final g in HubGame.values)
           if (g.category == HubCategory.strategy) g.title,
       ]);
-      await tester.tap(find.bySemanticsLabel('Filter: All'));
+      final all = find.bySemanticsLabel(RegExp('^Filter: All'));
+      await tester.ensureVisible(all);
       await tester.pumpAndSettle();
-      expect(find.byType(HubCard), findsNWidgets(24));
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      expect(find.byType(HubCard), findsNWidgets(_hubGames));
+    });
+
+    testWidgets('the search field narrows the hub and can be cleared', (
+      tester,
+    ) async {
+      final prefs = await _prefs();
+      await pumpHub(tester, Progress(prefs), Settings(prefs));
+      await tester.enterText(find.byType(TextField), 'tower');
+      await tester.pumpAndSettle();
+      expect(cardTitles(tester), ['Totter Tower']);
+      await tester.enterText(find.byType(TextField), 'nothing like it');
+      await tester.pumpAndSettle();
+      expect(find.byType(HubCard), findsNothing);
+      await tester.tap(find.text('Clear search').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(HubCard), findsWidgets);
     });
 
     testWidgets('small screen with large text does not overflow', (
