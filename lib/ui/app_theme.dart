@@ -139,10 +139,15 @@ class RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The tooltip is the spoken label; the Tooltip itself stays out of
+    // the semantics tree so it is not read twice.
     return Semantics(
+      container: true,
       button: true,
+      label: tooltip,
       child: Tooltip(
         message: tooltip,
+        excludeFromSemantics: true,
         child: Material(
           color: AppColors.glassStrong,
           shape: const CircleBorder(

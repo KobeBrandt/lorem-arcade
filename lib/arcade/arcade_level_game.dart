@@ -47,6 +47,40 @@ class ArcadeResult {
   bool get won => stars > 0;
 }
 
+/// One spot of a game that a screen reader can find: a cell, a tile or a
+/// button drawn on the canvas. With [onTap] it can be used, too.
+class ArcadeSemanticsNode {
+  const ArcadeSemanticsNode({
+    required this.rect,
+    required this.label,
+    this.onTap,
+  });
+
+  /// Where it is, in game coordinates (the same as the game widget's).
+  final Rect rect;
+
+  /// What it is and its state, for example 'Row 2, column 3, king'.
+  final String label;
+
+  /// What a screen reader tap does, or null when it is only read.
+  final VoidCallback? onTap;
+}
+
+/// Turns a compact status line into words a screen reader says well:
+/// 'Belt 12/40 · Buckets 2/5' becomes 'Belt 12 of 40, Buckets 2 of 5'.
+String spokenStatus(String status) => status
+    .replaceAll(' · ', ', ')
+    .replaceAllMapped(RegExp(r'(\d+)/(\d+)'), (m) => '${m[1]} of ${m[2]}')
+    .replaceAll('×', 'times ')
+    .replaceAll('÷', 'divided by ');
+
+/// 'Row 2, column 3' for 0-based [row] and [col].
+String cellName(int row, int col) => 'Row ${row + 1}, column ${col + 1}';
+
+/// '1 bridge' or '2 bridges'.
+String plural(int count, String one, [String? many]) =>
+    '$count ${count == 1 ? one : (many ?? '${one}s')}';
+
 /// Base class of the level games in the hub (Bead Belt, Cog Clash, Gate
 /// Drop). The shell ([ArcadeLevelScreen]) owns the top bar, pause, back
 /// confirm, the result cards, stars and saved levels. A game only plays
@@ -72,6 +106,17 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// Optional Flutter controls the shell shows under the game, for
   /// example arrow buttons. Null (the default) shows none.
   Widget? buildControls(BuildContext context) => null;
+
+  /// A short spoken description of the game right now, for screen
+  /// readers, for example '12 beads on the belt, 2 of 3 docks used'. The
+  /// shell reads it every few seconds and after a screen reader tap, so
+  /// it should be cheap. By default it is [status] in words.
+  String get semanticsSummary => spokenStatus(status.value);
+
+  /// Spots on the canvas a screen reader can find and tap, for example
+  /// the cells of a grid puzzle. Empty (the default) adds none. Read at
+  /// the same times as [semanticsSummary].
+  List<ArcadeSemanticsNode> get semanticsNodes => const [];
 
   /// Ends the level. Later calls are ignored.
   @protected
