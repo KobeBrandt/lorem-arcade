@@ -1,5 +1,5 @@
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_hints.dart';
@@ -10,6 +10,8 @@ import 'package:lorem_arcade/games/kings/kings_game.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/finders.dart';
 
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
@@ -161,7 +163,7 @@ void main() {
       final prefs = await _prefs({'hint_seen_kings': true});
       final game = await _pump(tester, prefs, game: ArcadeGame.kings);
       expect(find.text('Got it'), findsNothing);
-      await tester.tap(find.byTooltip('How to play'));
+      await tester.tap(byTooltip('How to play'));
       await tester.pump();
       expect(find.text('Got it'), findsOneWidget);
       expect(game.paused, isTrue);
@@ -197,7 +199,7 @@ void main() {
       await tester.tap(find.text('Got it'));
       await tester.pump();
       expect(tester.takeException(), isNull);
-      final size = tester.getSize(find.byTooltip('How to play'));
+      final size = tester.getSize(byTooltip('How to play'));
       expect(size.width, greaterThanOrEqualTo(48));
     });
 
@@ -233,14 +235,14 @@ void main() {
       });
       final belt = await _pump(tester, prefs);
       expect(belt.isRealTime, isTrue);
-      expect(find.byTooltip('Pause'), findsOneWidget);
-      expect(find.byTooltip('How to play'), findsNothing);
+      expect(byTooltip('Pause'), findsOneWidget);
+      expect(byTooltip('How to play'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       final kings = await _pump(tester, prefs, game: ArcadeGame.kings);
       expect(kings.isRealTime, isFalse);
-      expect(find.byTooltip('Pause'), findsNothing);
-      expect(find.byTooltip('How to play'), findsOneWidget);
+      expect(byTooltip('Pause'), findsNothing);
+      expect(byTooltip('How to play'), findsOneWidget);
     });
 
     testWidgets('pausing stops the belt and resume runs it again', (
@@ -254,7 +256,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(game.model.phase, isNot(running));
 
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(byTooltip('Pause'));
       await tester.pump();
       expect(game.paused, isTrue);
       expect(find.text('Paused'), findsOneWidget);
@@ -277,7 +279,7 @@ void main() {
     ) async {
       final prefs = await _prefs({'hint_seen_beadBelt': true});
       final game = await _pump(tester, prefs);
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(byTooltip('Pause'));
       await tester.pump();
       await tester.tap(find.text('How to play'));
       await tester.pump();
@@ -297,9 +299,9 @@ void main() {
     ) async {
       final prefs = await _prefs({'hint_seen_beadBelt': true});
       final game = await _pump(tester, prefs);
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(byTooltip('Pause'));
       await tester.pump();
-      await tester.tap(find.byTooltip('Pause'), warnIfMissed: false);
+      await tester.tap(byTooltip('Pause'), warnIfMissed: false);
       await tester.pump();
       expect(game.paused, isTrue);
       expect(find.text('Paused'), findsOneWidget);
@@ -329,7 +331,7 @@ void main() {
               as BeadBeltGame;
       expect(game.tapLane(0), isTrue);
       expect(game.hasProgress, isTrue);
-      await tester.tap(find.byTooltip('Restart level'));
+      await tester.tap(byTooltip('Restart level'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -355,11 +357,11 @@ void main() {
       await _pump(tester, prefs, game: ArcadeGame.mergeMuster, textScale: 2);
       expect(tester.takeException(), isNull);
       for (final tip in ['Home', 'Pause', 'Restart level']) {
-        final size = tester.getSize(find.byTooltip(tip));
+        final size = tester.getSize(byTooltip(tip));
         expect(size.width, greaterThanOrEqualTo(48), reason: tip);
         expect(size.height, greaterThanOrEqualTo(48), reason: tip);
       }
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(byTooltip('Pause'));
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(find.text('Resume'), findsOneWidget);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../arcade/arcade_catalog.dart';
 import '../arcade/arcade_level_screen.dart';

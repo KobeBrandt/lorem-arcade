@@ -1,5 +1,5 @@
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/achievements/achievement.dart';
 import 'package:lorem_arcade/achievements/achievement_book.dart';
@@ -13,6 +13,8 @@ import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/achievements_screen.dart';
 import 'package:lorem_arcade/ui/hub_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/finders.dart';
 
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
@@ -365,14 +367,14 @@ void main() {
 
     testWidgets('button has no dot without new unlocks', (tester) async {
       await pumpHub(tester, await _prefs(_migrated));
-      expect(find.byTooltip('Achievements'), findsOneWidget);
+      expect(byTooltip('Achievements'), findsOneWidget);
       expect(find.byKey(const Key('achievements_new_dot')), findsNothing);
     });
 
     testWidgets('dot shows for new unlocks and goes once seen', (tester) async {
       await pumpHub(tester, await _prefs({..._migrated, ..._wins('kings', 1)}));
       expect(find.byKey(const Key('achievements_new_dot')), findsOneWidget);
-      await tester.tap(find.byTooltip('Achievements, new unlocked'));
+      await tester.tap(byTooltip('Achievements, new unlocked'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('achievement_kings_win1')), findsOneWidget);
       Navigator.of(tester.element(find.byType(AchievementsScreen))).pop();

@@ -10,7 +10,7 @@ import 'package:lorem_arcade/ui/home_screen.dart';
 import 'package:lorem_arcade/ui/settings_screen.dart';
 import 'package:lorem_arcade/ui/stats_screen.dart';
 import 'package:lorem_arcade/ui/themes_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

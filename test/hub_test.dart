@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/hub/hub_game.dart';
 import 'package:lorem_arcade/progress.dart';
@@ -6,6 +6,8 @@ import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/hub_screen.dart';
 import 'package:lorem_arcade/ui/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/finders.dart';
 
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
@@ -174,7 +176,7 @@ void main() {
     await pumpHub(tester, Progress(prefs), settings);
     expect(find.byType(HubCard), findsNWidgets(_visible.length));
 
-    await tester.tap(find.byTooltip('View and order'));
+    await tester.tap(byTooltip('View and order'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Grid'));
     await tester.pumpAndSettle();
