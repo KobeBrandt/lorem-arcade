@@ -46,6 +46,9 @@ class HubScreen extends StatefulWidget {
   State<HubScreen> createState() => _HubScreenState();
 }
 
+/// How long an "Undo" snackbar stays before it closes on its own.
+const _undoDuration = Duration(seconds: 4);
+
 class _HubScreenState extends State<HubScreen> {
   Progress get _progress => widget.progress;
   Settings get _settings => widget.settings;
@@ -191,6 +194,8 @@ class _HubScreenState extends State<HubScreen> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text('A hungry cow wandered in. Say hi to Moo Munch!'),
+        persist: false,
+        duration: _undoDuration,
         ),
       );
       return;
@@ -221,6 +226,8 @@ class _HubScreenState extends State<HubScreen> {
           '${GameMode.values.length} modes.';
 
   Future<void> _showGameMenu(HubGame game) async {
+        persist: false,
+        duration: _undoDuration,
     final custom = _settings.hubSort == HubSort.custom;
     final favorite = _settings.isFavorite(game);
     // Moves swap the game with its neighbour on screen, within its group
