@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../settings.dart';
 import 'app_theme.dart';
+import 'backup_section.dart';
 import 'glass_page.dart';
 
 /// Public privacy policy page. Google Play requires a link to it inside the app.
@@ -16,7 +17,8 @@ typedef UrlOpener = Future<bool> Function(Uri url);
 Future<bool> _openInBrowser(Uri url) =>
     launchUrl(url, mode: LaunchMode.externalApplication);
 
-/// Haptics, sound, the color-blind palette, hidden games and the privacy link.
+/// Haptics, sound, the color-blind palette, hidden games, backup and the
+/// privacy link.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -67,6 +69,13 @@ class SettingsScreen extends StatelessWidget {
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: _hiddenGames(),
+          ),
+          const SizedBox(height: 24),
+          _sectionHeader('Backup'),
+          const SizedBox(height: 12),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: BackupSection(settings: settings),
           ),
           const SizedBox(height: 24),
           _sectionHeader('About'),

@@ -147,6 +147,13 @@ class Settings extends ChangeNotifier {
 
   final SharedPreferences _prefs;
 
+  /// The saved values, for the backup section.
+  SharedPreferences get prefs => _prefs;
+
+  /// Tells listeners that saved values changed all at once (a restored
+  /// backup).
+  void reload() => notifyListeners();
+
   static const String _hapticsKey = 'setting_haptics';
   static const String _soundKey = 'setting_sound';
   static const String _colorBlindKey = 'setting_color_blind';

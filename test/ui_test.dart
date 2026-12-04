@@ -46,7 +46,7 @@ void main() {
         ),
       ),
     );
-    await tester.ensureVisible(find.text('Privacy policy'));
+    await tester.scrollUntilVisible(find.text('Privacy policy'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Privacy policy'));
     await tester.pumpAndSettle();
@@ -66,7 +66,7 @@ void main() {
         ),
       ),
     );
-    await tester.ensureVisible(find.text('Privacy policy'));
+    await tester.scrollUntilVisible(find.text('Privacy policy'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Privacy policy'));
     await tester.pumpAndSettle();

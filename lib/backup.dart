@@ -1,0 +1,248 @@
+import 'dart:convert';
+import 'dart:io' show gzip;
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Backup and restore of every saved value (progress, settings, unlocks).
+///
+/// A backup is versioned JSON:
+/// `{app: "lorem_arcade", version: 1, createdAt, data: {key: {t, v}}}`.
+/// Every key is exported with its type, so keys added later are included.
+/// The share code is that JSON, gzipped and base64url-encoded behind
+/// [backupCodePrefix].
+
+/// App id written into every backup.
+const String backupAppId = 'lorem_arcade';
+
+/// Newest backup format this build reads and the one it writes.
+const int backupVersion = 1;
+
+/// Marks a compact backup code.
+const String backupCodePrefix = 'LA1:';
+
+/// Largest code or JSON text accepted, before and after unzipping.
+const int backupMaxBytes = 1024 * 1024;
+
+/// Stars of a level are saved under keys with this prefix.
+const String _starsPrefix = 'stars_';
+
+/// Saved value types and their names in the backup.
+enum BackupType { bool, int, double, string, stringList }
+
+/// Why a backup could not be read or restored. [message] is shown to
+/// the player.
+class BackupException implements Exception {
+  const BackupException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'BackupException: $message';
+}
+
+/// A checked backup, ready to restore.
+class Backup {
+  const Backup({required this.createdAt, required this.data});
+
+  final DateTime createdAt;
+
+  /// Saved values by key: bool, int, double, String or `List<String>`.
+  final Map<String, Object> data;
+
+  /// Stars from levels in this backup.
+  int get levelStars => data.entries
+      .where((e) => e.key.startsWith(_starsPrefix) && e.value is int)
+      .fold(0, (sum, e) => sum + (e.value as int));
+
+  /// Number of saved values.
+  int get valueCount => data.length;
+}
+
+/// Every saved value in [prefs].
+Map<String, Object> snapshotPrefs(SharedPreferences prefs) {
+  final values = <String, Object>{};
+  for (final key in prefs.getKeys()) {
+    final value = prefs.get(key);
+    if (value is List) {
+      values[key] = List<String>.from(value);
+    } else if (value != null) {
+      values[key] = value;
+    }
+  }
+  return values;
+}
+
+/// Backup JSON of every saved value in [prefs].
+String exportBackupJson(SharedPreferences prefs, {DateTime? now}) {
+  final data = snapshotPrefs(prefs);
+  final keys = data.keys.toList()..sort();
+  return jsonEncode({
+    'app': backupAppId,
+    'version': backupVersion,
+    'createdAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
+    'data': {for (final key in keys) key: _encodeValue(data[key]!)},
+  });
+}
+
+/// Compact share code of every saved value in [prefs].
+String exportBackupCode(SharedPreferences prefs, {DateTime? now}) {
+  final json = exportBackupJson(prefs, now: now);
+  final zipped = gzip.encode(utf8.encode(json));
+  return backupCodePrefix + base64Url.encode(zipped).replaceAll('=', '');
+}
+
+Map<String, Object> _encodeValue(Object value) {
+  final type = switch (value) {
+    bool() => BackupType.bool,
+    int() => BackupType.int,
+    double() => BackupType.double,
+    String() => BackupType.string,
+    List<String>() => BackupType.stringList,
+    _ => throw ArgumentError.value(value, 'value', 'unsupported type'),
+  };
+  return {'t': type.name, 'v': value};
+}
+
+/// Reads a backup code or backup JSON. Throws [BackupException] with a
+/// message for the player when it is not a valid backup of this app.
+Backup parseBackup(String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) throw const BackupException('Paste a backup code.');
+  if (trimmed.length > backupMaxBytes) {
+    throw const BackupException('This backup is too large.');
+  }
+  final json = trimmed.startsWith('{') ? trimmed : _unzipCode(trimmed);
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(json);
+  } on FormatException {
+    throw const BackupException('This is not a valid backup code.');
+  }
+  return _readBackup(decoded);
+}
+
+String _unzipCode(String code) {
+  var body = code.replaceAll(RegExp(r'\s'), '');
+  if (body.startsWith(backupCodePrefix)) {
+    body = body.substring(backupCodePrefix.length);
+  }
+  try {
+    final zipped = base64Url.decode(base64Url.normalize(body));
+    return utf8.decode(_gunzipLimited(zipped));
+  } on BackupException {
+    rethrow;
+  } on Object {
+    throw const BackupException('This is not a valid backup code.');
+  }
+}
+
+/// Unzips [zipped], stopping as soon as the output passes
+/// [backupMaxBytes].
+List<int> _gunzipLimited(List<int> zipped) {
+  final sink = _LimitedSink(backupMaxBytes);
+  final input = gzip.decoder.startChunkedConversion(sink);
+  const chunk = 64 * 1024;
+  for (var i = 0; i < zipped.length; i += chunk) {
+    final end = i + chunk < zipped.length ? i + chunk : zipped.length;
+    input.add(zipped.sublist(i, end));
+  }
+  input.close();
+  return sink.bytes;
+}
+
+class _LimitedSink implements Sink<List<int>> {
+  _LimitedSink(this.limit);
+
+  final int limit;
+  final List<int> bytes = [];
+
+  @override
+  void add(List<int> data) {
+    if (bytes.length + data.length > limit) {
+      throw const BackupException('This backup is too large.');
+    }
+    bytes.addAll(data);
+  }
+
+  @override
+  void close() {}
+}
+
+Backup _readBackup(Object? decoded) {
+  if (decoded is! Map<String, Object?>) {
+    throw const BackupException('This is not a valid backup code.');
+  }
+  if (decoded['app'] != backupAppId) {
+    throw const BackupException('This backup is not from Lorem Arcade.');
+  }
+  final version = decoded['version'];
+  if (version is! int || version < 1) {
+    throw const BackupException('This backup has an unknown format.');
+  }
+  if (version > backupVersion) {
+    throw const BackupException(
+      'This backup is from a newer version. Update the app first.',
+    );
+  }
+  final createdAt = DateTime.tryParse('${decoded['createdAt']}');
+  final data = decoded['data'];
+  if (createdAt == null || data is! Map<String, Object?>) {
+    throw const BackupException('This backup is damaged.');
+  }
+  return Backup(
+    createdAt: createdAt,
+    data: {
+      for (final entry in data.entries)
+        entry.key: _decodeValue(entry.key, entry.value),
+    },
+  );
+}
+
+Object _decodeValue(String key, Object? entry) {
+  const damaged = BackupException('This backup is damaged.');
+  if (key.isEmpty || entry is! Map<String, Object?>) throw damaged;
+  final value = entry['v'];
+  final type = BackupType.values.where((t) => t.name == entry['t']);
+  if (type.isEmpty) throw damaged;
+  return switch (type.single) {
+    BackupType.bool when value is bool => value,
+    BackupType.int when value is int => value,
+    BackupType.double when value is num => value.toDouble(),
+    BackupType.string when value is String => value,
+    BackupType.stringList
+        when value is List && value.every((v) => v is String) =>
+      List<String>.from(value),
+    _ => throw damaged,
+  };
+}
+
+/// Replaces every saved value in [prefs] with [backup]. When a write
+/// fails, the values from before are put back and a [BackupException]
+/// is thrown.
+Future<void> restoreBackup(SharedPreferences prefs, Backup backup) async {
+  final before = snapshotPrefs(prefs);
+  try {
+    await _replaceAll(prefs, backup.data);
+  } on Object {
+    await _replaceAll(prefs, before);
+    throw const BackupException('Could not restore. Nothing was changed.');
+  }
+}
+
+Future<void> _replaceAll(
+  SharedPreferences prefs,
+  Map<String, Object> values,
+) async {
+  if (!await prefs.clear()) throw StateError('clear failed');
+  for (final MapEntry(:key, :value) in values.entries) {
+    final ok = switch (value) {
+      bool() => await prefs.setBool(key, value),
+      int() => await prefs.setInt(key, value),
+      double() => await prefs.setDouble(key, value),
+      String() => await prefs.setString(key, value),
+      List<String>() => await prefs.setStringList(key, value),
+      _ => false,
+    };
+    if (!ok) throw StateError('write failed for $key');
+  }
+}
