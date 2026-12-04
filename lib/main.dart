@@ -20,7 +20,8 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final settings = Settings(prefs);
   final progress = Progress(prefs);
-  // Achievements unlocked before they existed start as seen.
+  // Achievements unlocked before they existed start as seen; old Daily 3
+  // data is dropped.
   await AchievementBook(progress).migrate();
   final sounds = await SoundPlayer.load();
   sounds.enabled = settings.sound;

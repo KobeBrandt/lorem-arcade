@@ -297,22 +297,6 @@ final AchievementSet _arcadeSet = () {
         Icons.calendar_today_rounded,
       ),
       make(
-        'daily3x3',
-        'Hat Trick',
-        'Finish the Daily 3 3 days in a row',
-        3,
-        (p) => p.dailyThreeLongestStreak,
-        Icons.looks_3_outlined,
-      ),
-      make(
-        'daily3x7',
-        'Triple Week',
-        'Finish the Daily 3 7 days in a row',
-        7,
-        (p) => p.dailyThreeLongestStreak,
-        Icons.event_available_rounded,
-      ),
-      make(
         'bronzeAll',
         'Bronze Age',
         'Reach Bronze mastery in every game',

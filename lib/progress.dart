@@ -131,7 +131,6 @@ class Progress {
     if (value > levelStars(mode, level)) {
       await _prefs.setInt(_starsKey(mode, level), value);
     }
-    if (mode == GameMode.levels) await noteDailyThreeWin(colorFlowId, level);
   }
 
   Future<void> recordDailyStars(DateTime day, int stars) =>
@@ -228,7 +227,6 @@ class Progress {
     if (value > gameLevelStars(id, level)) {
       await _prefs.setInt('$_starsPrefix${id}_$level', value);
     }
-    await noteDailyThreeWin(id, level);
   }
 
   /// Best stars of every won level of the hub game [id] (or a Color
@@ -341,125 +339,6 @@ class Progress {
 
   static DateTime _yesterday(DateTime day) =>
       DateTime(day.year, day.month, day.day - 1);
-
-  // Daily 3: three hub games a day, each with a target level (see
-  // DailyThree in hub/daily_three.dart). Winning that level or a later
-  // one checks the game off; all three extend the streak.
-
-  /// Today's picks: `{"day": yyyymmdd, "picks": [[id, level], ...],
-  /// "done": [id, ...]}`.
-  static const String _dailyThreeKey = 'daily3';
-
-  /// Last completed day and streak in one value ('yyyymmdd:streak').
-  static const String _dailyThreeStreakKey = 'daily3_streak';
-
-  static const String _dailyThreeLongestKey = 'daily3_longest';
-
-  /// Today for win checks. Tests set a fixed day.
-  DateTime Function() clock = DateTime.now;
-
-  Map<String, Object?>? _dailyThreeRaw(DateTime day) {
-    final raw = _prefs.getString(_dailyThreeKey);
-    if (raw == null) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, Object?>) return null;
-      return decoded['day'] == dayKey(day) ? decoded : null;
-    } on FormatException {
-      return null;
-    }
-  }
-
-  /// The (game id, target level) picks saved for [day], or null when
-  /// none are saved for it. Broken data counts as none.
-  List<(String, int)>? dailyThreePicks(DateTime day) {
-    final picks = _dailyThreeRaw(day)?['picks'];
-    if (picks is! List) return null;
-    final result = <(String, int)>[];
-    for (final pick in picks) {
-      if (pick is! List || pick.length != 2) return null;
-      final [id, level] = pick;
-      if (id is! String || level is! int) return null;
-      result.add((id, level));
-    }
-    return result;
-  }
-
-  /// Saves the picks for [day], unless picks for [day] are saved already.
-  Future<void> startDailyThree(DateTime day, List<(String, int)> picks) async {
-    if (dailyThreePicks(day) != null) return;
-    await _prefs.setString(
-      _dailyThreeKey,
-      jsonEncode({
-        'day': dayKey(day),
-        'picks': [
-          for (final (id, level) in picks) [id, level],
-        ],
-        'done': <String>[],
-      }),
-    );
-  }
-
-  /// Ids of the picks of [day] already won.
-  Set<String> dailyThreeDone(DateTime day) {
-    final done = _dailyThreeRaw(day)?['done'];
-    return done is List ? {...done.whereType<String>()} : {};
-  }
-
-  /// (last completed day, streak), or null when never completed.
-  (int, int)? get _dailyThreeStreak {
-    final parts = _prefs.getString(_dailyThreeStreakKey)?.split(':');
-    if (parts == null || parts.length != 2) return null;
-    final day = int.tryParse(parts[0]);
-    final streak = int.tryParse(parts[1]);
-    if (day == null || streak == null) return null;
-    return (day, streak);
-  }
-
-  /// Whether all three picks of [day] are done.
-  bool dailyThreeComplete(DateTime day) => _dailyThreeStreak?.$1 == dayKey(day);
-
-  /// Days with all three done in a row, up to today or yesterday. A
-  /// missed day shows 0.
-  int dailyThreeStreak(DateTime today) {
-    final saved = _dailyThreeStreak;
-    if (saved == null) return 0;
-    final (last, streak) = saved;
-    if (last == dayKey(today) || last == dayKey(_yesterday(today))) {
-      return streak;
-    }
-    return 0;
-  }
-
-  /// Longest Daily 3 streak ever.
-  int get dailyThreeLongestStreak => max(
-    _prefs.getInt(_dailyThreeLongestKey) ?? 0,
-    _dailyThreeStreak?.$2 ?? 0,
-  );
-
-  /// Checks off the game [id] when [level] is at least its target in the
-  /// picks of [day] (default [clock]). The last of the three extends the
-  /// streak.
-  Future<void> noteDailyThreeWin(String id, int level, [DateTime? day]) async {
-    final today = day ?? clock();
-    final picks = dailyThreePicks(today);
-    if (picks == null) return;
-    final target = picks.where((p) => p.$1 == id).firstOrNull;
-    if (target == null || level < target.$2) return;
-    final done = dailyThreeDone(today);
-    if (!done.add(id)) return;
-    await _prefs.setString(
-      _dailyThreeKey,
-      jsonEncode({..._dailyThreeRaw(today)!, 'done': done.toList()}),
-    );
-    if (done.length < picks.length || dailyThreeComplete(today)) return;
-    final streak = dailyThreeStreak(today) + 1;
-    await _prefs.setString(_dailyThreeStreakKey, '${dayKey(today)}:$streak');
-    await _prefs.setInt(
-      _dailyThreeLongestKey,
-      max(dailyThreeLongestStreak, streak),
-    );
-  }
 
   /// Whether the "How to play" card [key] was shown: a hub game id
   /// ('beadBelt') or a game id and a rule ('loopTurn_locked').

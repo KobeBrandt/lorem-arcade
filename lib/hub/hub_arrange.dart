@@ -1,3 +1,5 @@
+import '../game/game_mode.dart';
+import '../progress.dart';
 import 'hub_game.dart';
 
 /// The hub's games as shown: [sorted] (already in the selected sort)
@@ -35,4 +37,12 @@ HubGame? continueGame(
     }
   }
   return best;
+}
+
+/// Level the player is at in [game]: the next level to win.
+int frontierLevel(Progress progress, HubGame game) {
+  final arcade = game.arcade;
+  return arcade == null
+      ? progress.level(GameMode.levels)
+      : progress.gameLevel(arcade.id);
 }

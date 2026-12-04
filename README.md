@@ -269,12 +269,11 @@ plates you can see through but that still hold the bolts below.
 - Mastery per game (Bronze, Silver, Gold, Crown) and a star road with every
   unlock; tap the star count on the hub.
 - Achievements: 6 or 7 per game (win levels, 3-star levels, stars, mastery,
-  endless runs) plus 12 for the whole arcade (games won, total stars, daily
-  streaks, mastery). They count progress you already have. Finishing every
+  endless runs) plus 10 for the whole arcade (games won, total stars, the
+  daily puzzle streak, mastery). They count progress you already have. Finishing every
   achievement of a game gives a title. A dot on the hub button shows new
   ones.
-- A hub that fits how you play: a Continue card for your last game, a
-  Daily 3 (three levels from different games each day, with a streak),
+- A hub that fits how you play: a Continue card for your last game,
   favorites first, filters for puzzle, arcade and strategy games, and
   **Just some games** in Settings to keep only the games you pick on the
   home screen.

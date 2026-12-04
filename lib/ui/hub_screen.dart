@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../arcade/arcade_level_screen.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
-import '../hub/daily_three.dart';
 import '../hub/hub_arrange.dart';
 import '../hub/hub_game.dart';
 import '../mastery.dart';
@@ -30,8 +29,7 @@ import 'themes_screen.dart';
 /// first), moves games and hides them. Hiding every game unlocks Moo
 /// Munch.
 ///
-/// Above the games: a Continue card for the last played game and the
-/// Daily 3, three games a day with a level to win in each.
+/// Above the games: a Continue card for the last played game.
 class HubScreen extends StatefulWidget {
   const HubScreen({
     super.key,
@@ -52,51 +50,11 @@ class _HubScreenState extends State<HubScreen> {
   Progress get _progress => widget.progress;
   Settings get _settings => widget.settings;
 
-  /// Today's Daily 3 picks and the day they belong to (yyyymmdd).
-  List<DailyPick> _daily = const [];
-  int? _dailyDay;
-  bool _dailySyncing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _syncDaily();
-  }
-
-  DateTime get _today {
-    final now = _progress.clock();
-    return DateTime(now.year, now.month, now.day);
-  }
-
-  /// Loads today's Daily 3, making the picks on the first visit of the day.
-  Future<void> _syncDaily() async {
-    if (_dailySyncing) return;
-    _dailySyncing = true;
-    final today = _today;
-    final picks = await DailyThree.ensure(
-      _progress,
-      today,
-      hidden: {
-        ..._settings.hiddenGames,
-        for (final game in HubGame.values)
-          if (!_settings.inJustSome(game)) game,
-      },
-    );
-    _dailySyncing = false;
-    if (!mounted) return;
-    setState(() {
-      _daily = picks;
-      _dailyDay = dayKey(today);
-    });
-  }
-
   Future<T?> _push<T>(WidgetBuilder builder) async {
     final result = await Navigator.of(context)
         .push(MaterialPageRoute<T>(builder: builder));
     // Progress or settings may have changed on the other screen.
     if (mounted) setState(() {});
-    // The day may have turned while the other screen was open.
-    if (mounted) await _syncDaily();
     return result;
   }
 
@@ -556,34 +514,19 @@ class _HubScreenState extends State<HubScreen> {
     };
   }
 
-  /// Continue card and Daily 3 above the games. Both stay out of the way
-  /// while every game is hidden.
+  /// Continue card above the games. It stays out of the way while every
+  /// game is hidden.
   List<Widget> _topCards() {
     if (_customShown.isEmpty) return const [];
     final last = continueGame(_customShown, (g) => _progress.lastPlayed(g.id));
-    final today = _today;
     return [
       if (last != null) ...[
         HubContinueCard(
           icon: last.icon,
           title: last.title,
-          status: 'Level ${DailyThree.frontier(_progress, last)}',
+          status: 'Level ${frontierLevel(_progress, last)}',
           mastery: _progress.mastery(last.id),
           onTap: () => _playNext(last),
-        ),
-        const SizedBox(height: 12),
-      ],
-      if (_daily.isNotEmpty && _dailyDay == dayKey(today)) ...[
-        DailyThreeCard(
-          picks: _daily,
-          done: {
-            for (final pick in _daily)
-              if (_progress.dailyThreeDone(today).contains(pick.game.id))
-                pick.game,
-          },
-          streak: _progress.dailyThreeStreak(today),
-          complete: _progress.dailyThreeComplete(today),
-          onOpen: _playNext,
         ),
         const SizedBox(height: 16),
       ],
@@ -731,10 +674,6 @@ class _HubScreenState extends State<HubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_dailyDay != null && _dailyDay != dayKey(_today)) {
-      // A new day began while the hub was open.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _syncDaily());
-    }
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => Scaffold(
@@ -1233,140 +1172,6 @@ class HubContinueCard extends StatelessWidget {
               size: 40,
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The Daily 3 on the hub: today's three games with their levels, a
-/// check for each one won today, and the streak of completed days.
-class DailyThreeCard extends StatelessWidget {
-  const DailyThreeCard({
-    super.key,
-    required this.picks,
-    required this.done,
-    required this.streak,
-    required this.complete,
-    required this.onOpen,
-  });
-
-  final List<DailyPick> picks;
-
-  /// Picks won today.
-  final Set<HubGame> done;
-
-  /// Days in a row with all three won (0 after a missed day).
-  final int streak;
-
-  /// Whether all three are won today.
-  final bool complete;
-  final void Function(HubGame game) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final streakText = streak == 0 ? 'No streak yet' : '$streak-day streak';
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Semantics(
-                header: true,
-                child: const Text('Daily 3', style: AppText.title),
-              ),
-              Semantics(
-                label: 'Daily 3 streak: $streak',
-                excludeSemantics: true,
-                child: GlassPill(text: streakText),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            complete
-                ? 'All three done. Come back tomorrow.'
-                : 'Win these three levels today to keep your streak.',
-            style: AppText.caption,
-          ),
-          const SizedBox(height: 4),
-          for (final pick in picks)
-            _DailyRow(
-              pick: pick,
-              done: done.contains(pick.game),
-              onTap: () => onOpen(pick.game),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DailyRow extends StatelessWidget {
-  const _DailyRow({
-    required this.pick,
-    required this.done,
-    required this.onTap,
-  });
-
-  final DailyPick pick;
-  final bool done;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = pick.game.title;
-    final level = 'Level ${pick.level}';
-    return Semantics(
-      button: true,
-      label: '$title, $level, ${done ? 'done' : 'not done yet'}',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.tube),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  _IconBadge(icon: pick.game.icon, size: 40),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: AppText.body.copyWith(
-                            color: AppColors.text,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(level, style: AppText.caption),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    done
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    color: done ? AppColors.accentMint : AppColors.textMuted,
-                    size: 28,
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );
