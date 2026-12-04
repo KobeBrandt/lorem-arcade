@@ -24,6 +24,10 @@ enum HubGame {
   beamBend,
   inkRamp,
   totterTower,
+  tileTray,
+  digFlow,
+  mergeMuster,
+  boltOut,
 
   /// Secret game: it joins the hub the first time every other game is
   /// hidden, and stays from then on.
@@ -51,6 +55,10 @@ enum HubGame {
     HubGame.beamBend => ArcadeGame.beamBend,
     HubGame.inkRamp => ArcadeGame.inkRamp,
     HubGame.totterTower => ArcadeGame.totterTower,
+    HubGame.tileTray => ArcadeGame.tileTray,
+    HubGame.digFlow => ArcadeGame.digFlow,
+    HubGame.mergeMuster => ArcadeGame.mergeMuster,
+    HubGame.boltOut => ArcadeGame.boltOut,
     HubGame.mooMunch => ArcadeGame.mooMunch,
   };
 

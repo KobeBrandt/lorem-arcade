@@ -36,6 +36,10 @@ const _visible = [
   HubGame.beamBend,
   HubGame.inkRamp,
   HubGame.totterTower,
+  HubGame.tileTray,
+  HubGame.digFlow,
+  HubGame.mergeMuster,
+  HubGame.boltOut,
 ];
 
 void main() {
@@ -99,6 +103,10 @@ void main() {
         HubGame.beamBend,
         HubGame.inkRamp,
         HubGame.totterTower,
+        HubGame.tileTray,
+        HubGame.digFlow,
+        HubGame.mergeMuster,
+        HubGame.boltOut,
         HubGame.mooMunch,
       ]);
       // Nothing moves past the edge.
@@ -210,6 +218,10 @@ void main() {
       'Beam Bend',
       'Ink Ramp',
       'Totter Tower',
+      'Tile Tray',
+      'Dig Flow',
+      'Merge Muster',
+      'Bolt Out',
     ]);
   });
 

@@ -4,8 +4,10 @@ import '../games/arrow_out/arrow_out_game.dart';
 import '../games/bank_shot/bank_shot_game.dart';
 import '../games/beam_bend/beam_bend_game.dart';
 import '../games/bead_belt/bead_belt_game.dart';
+import '../games/bolt_out/bolt_out_game.dart';
 import '../games/cog_clash/cog_clash_game.dart';
 import '../games/dice_forge/dice_forge_game.dart';
+import '../games/dig_flow/dig_flow_game.dart';
 import '../games/douse/douse_game.dart';
 import '../games/gate_drop/gate_drop_game.dart';
 import '../games/ice_push/ice_push_game.dart';
@@ -14,12 +16,14 @@ import '../games/grid_guard/grid_guard_game.dart';
 import '../games/ink_ramp/ink_ramp_game.dart';
 import '../games/kings/kings_game.dart';
 import '../games/loop_turn/loop_turn_game.dart';
+import '../games/merge_muster/merge_muster_game.dart';
 import '../games/moo_munch/moo_munch_game.dart';
 import '../games/rail_lay/rail_lay_game.dart';
 import '../games/pin_drop/pin_drop_game.dart';
 import '../games/power_climb/power_climb_game.dart';
 import '../games/shikaku/shikaku_game.dart';
 import '../games/totter_tower/totter_tower_game.dart';
+import '../games/tile_tray/tile_tray_game.dart';
 import 'arcade_level_game.dart';
 
 /// The level games in the hub, next to Color Flow.
@@ -144,6 +148,30 @@ enum ArcadeGame {
     Icons.view_in_ar_outlined,
     TotterTowerGame.new,
     TotterTowerGame.endless,
+  ),
+  tileTray(
+    'Tile Tray',
+    'Pick free tiles off the pile into the tray. Three alike clear.',
+    Icons.layers_outlined,
+    TileTrayGame.new,
+  ),
+  digFlow(
+    'Dig Flow',
+    'Dig tunnels through the sand and lead the water down to the thirsty sprouts.',
+    Icons.water_outlined,
+    DigFlowGame.new,
+  ),
+  mergeMuster(
+    'Merge Muster',
+    'Buy and merge your army, place it against the foe, then watch it fight.',
+    Icons.groups_outlined,
+    MergeMusterGame.new,
+  ),
+  boltOut(
+    'Bolt Out',
+    'Unscrew the bolts into matching toolboxes and clear the plates.',
+    Icons.hardware_outlined,
+    BoltOutGame.new,
   ),
 
   /// Secret game, see [HubGame.mooMunch]. Its levels play here; its
