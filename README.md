@@ -272,8 +272,15 @@ plates you can see through but that still hold the bolts below.
   streaks, mastery). They count progress you already have. Finishing every
   achievement of a game gives a title. A dot on the hub button shows new
   ones.
+- A hub that fits how you play: a Continue card for your last game, a
+  Daily 3 (three levels from different games each day, with a streak),
+  favorites first, filters for puzzle, arcade and strategy games, and
+  **Just some games** in Settings to keep only the games you pick on the
+  home screen.
 - Progress is saved per game and per mode; an unfinished Color Flow level is
   restored after the app is closed.
+- Back up your progress from Settings: share a backup file or copy a code,
+  and paste it back on a new phone.
 - Sound effects and haptics, both can be turned off.
 - Stars also unlock win celebrations (confetti, fireworks, star shower,
   bubbles, golden rain) and sound packs (Chiptune, Soft bells, Arcade synth).
