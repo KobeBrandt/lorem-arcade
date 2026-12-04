@@ -357,16 +357,42 @@ void main() {
     }
 
     testWithGame<BeadBeltGame>(
-      'the belt does not feed before the first tap',
+      'the belt starts with beads but feeds no more before the first tap',
       () => BeadBeltGame(_setup(1)),
       (game) async {
         _prepare(game);
+        final start = game.model.beltCount;
+        expect(start, greaterThan(0));
+        final reservoir = game.model.reservoirCount;
         for (var i = 0; i < 60 * 10; i++) {
           game.update(1 / 60);
         }
-        expect(game.model.beltCount, 0);
+        expect(game.model.beltCount, start);
+        expect(game.model.reservoirCount, reservoir);
+        expect(game.model.timeScale, 1);
         expect(game.result.value, isNull);
-        expect(game.status.value, 'Belt 0/34 · Buckets 0/4');
+        expect(game.status.value, 'Belt $start/34 · Buckets 0/4');
+      },
+    );
+
+    testWithGame<BeadBeltGame>(
+      'the game speeds up while every dock is full, and not before',
+      () => BeadBeltGame(_setup(1)),
+      (game) async {
+        _prepare(game);
+        expect(game.tapLane(0), isTrue);
+        game.update(1 / 60);
+        expect(game.model.isWaiting, isFalse);
+        expect(game.model.timeScale, 1);
+        game
+          ..tapLane(1)
+          ..tapLane(0);
+        expect(game.model.hasFreeDock, isFalse);
+        for (var i = 0; i < 30 && game.model.isWaiting; i++) {
+          game.update(1 / 60);
+        }
+        expect(game.model.timeScale, greaterThan(1.5));
+        expect(game.model.timeScale, lessThanOrEqualTo(2));
       },
     );
 

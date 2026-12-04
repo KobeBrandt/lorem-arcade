@@ -79,8 +79,15 @@ class BeadBeltModel {
       ],
       totalBuckets = level.bucketCount;
 
-  static const double leaveDuration = 0.45;
-  static const double flightDuration = 0.32;
+  static const double leaveDuration = 0.25;
+  static const double flightDuration = 0.2;
+
+  /// How much faster the game runs while the player can only wait.
+  static const double waitSpeedUp = 2;
+
+  /// Share of a lap the belt is fed before the level starts, so the first
+  /// beads are about to reach the docks.
+  static const double warmUpLaps = 0.45;
   static const double _maxStep = 1 / 60;
 
   final BeadBeltLevel level;
@@ -98,6 +105,10 @@ class BeadBeltModel {
 
   /// Belt turn in bead places, in [0, placesPerTrack).
   double phase = 0;
+
+  /// Current speed-up: 1 while the player can act, up to [waitSpeedUp]
+  /// while they can only wait (see [isWaiting]).
+  double timeScale = 1;
 
   int filledBuckets = 0;
   bool feeding = false;
@@ -181,8 +192,33 @@ class BeadBeltModel {
     return best;
   }
 
+  /// True while no tap can help: every dock holds a bucket, or every
+  /// bucket is placed. The game then runs faster.
+  bool get isWaiting =>
+      feeding && (!hasFreeDock || lanes.every((lane) => lane.isEmpty));
+
+  /// Feeds the belt for part of a lap before the first tap, so beads are
+  /// already arriving at the docks when the level starts. Feeding then
+  /// waits for the first tap, as before.
+  void warmUp() {
+    feeding = true;
+    var left = warmUpLaps * level.lapTime;
+    while (left > 1e-9) {
+      final step = min(left, _maxStep);
+      _step(step);
+      left -= step;
+    }
+    feeding = false;
+  }
+
+  /// Runs the game for [dt] seconds of real time. While [isWaiting] the
+  /// game runs up to [waitSpeedUp] times faster; the speed eases in and
+  /// out so the belt never jumps.
   void update(double dt) {
-    var left = dt;
+    final target = isWaiting ? waitSpeedUp : 1.0;
+    timeScale += (target - timeScale) * min(1.0, dt * 6);
+    if ((timeScale - target).abs() < 0.01) timeScale = target;
+    var left = dt * timeScale;
     while (left > 1e-9 && !isOver) {
       final step = min(left, _maxStep);
       _step(step);

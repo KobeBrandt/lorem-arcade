@@ -19,7 +19,8 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     : model = BeadBeltModel(level ?? BeadBeltLevel.generate(setup.level)) {
     model
       ..onBucketFilled = _onBucketFilled
-      ..onBucketLeft = _onBucketLeft;
+      ..onBucketLeft = _onBucketLeft
+      ..warmUp();
     _updateStatus();
   }
 
@@ -439,6 +440,28 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
       canvas,
       _hopperRect.center - Offset(label.width / 2, label.height / 2),
     );
+
+    // A fast-forward mark left of the hopper while the game speeds up.
+    // Rounded to tenths so the label cache holds at most ten of them.
+    final speedUp =
+        (((model.timeScale - 1) / (BeadBeltModel.waitSpeedUp - 1)) * 10)
+            .round()
+            .clamp(0, 10) /
+        10;
+    if (speedUp > 0.05) {
+      final mark = _painter.text(
+        '»',
+        20,
+        AppColors.accentMint.withValues(alpha: speedUp),
+      );
+      mark.paint(
+        canvas,
+        Offset(
+          _hopperRect.left - 10 - mark.width,
+          _hopperRect.center.dy - mark.height / 2,
+        ),
+      );
+    }
 
     // The next beads to come, nearest first, fading out.
     final next = model.upcoming(previewCount);
