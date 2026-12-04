@@ -406,6 +406,127 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
     status.value = text;
   }
 
+  // ------------------------------------------------------- screen reader
+
+  /// 'top left' or 'middle' for world point [p].
+  static String placeOf(Offset p) {
+    final v = p.dy < worldHeight / 3
+        ? 'top'
+        : (p.dy < worldHeight * 2 / 3 ? 'middle' : 'bottom');
+    final h = p.dx < worldWidth / 3
+        ? 'left'
+        : (p.dx < worldWidth * 2 / 3 ? 'middle' : 'right');
+    return v == h ? v : '$v $h';
+  }
+
+  /// 'circle ' for a colored ball or cup, '' for any color.
+  static String colorWords(int id) =>
+      id == anyColor ? '' : '${colorSymbolName(id)} ';
+
+  String _cupLabel(int i) {
+    final cup = board.cups[i];
+    final caught = sim?.caught[i] ?? 0;
+    return 'Cup ${placeOf(cup.inner.center)}, '
+        '${_colored ? colorWords(cup.color) : ''}'
+        '$caught of ${cup.need} balls';
+  }
+
+  /// Balls and cups only have a color when there is more than one cup
+  /// (as drawn).
+  bool get _colored => board.cups.length > 1;
+
+  String _spoutLabel(Spout s) {
+    final counts = <int, int>{};
+    for (final c in s.colors) {
+      counts[c] = (counts[c] ?? 0) + 1;
+    }
+    final balls = _colored
+        ? [
+            for (final e in counts.entries)
+              plural(e.value, '${colorWords(e.key)}ball'),
+          ].join(', ')
+        : plural(s.count, 'ball');
+    return 'Spout ${placeOf(s.at)}, $balls';
+  }
+
+  @override
+  String get semanticsSummary {
+    final run = sim;
+    final ink = board.budget <= 0 ? 0 : (inkLeft / board.budget * 100).round();
+    return [
+      switch (phase.value) {
+        InkPhase.drawing =>
+          'Drawing, ink $ink percent left, '
+              '${plural(strokes.length, 'line')} drawn',
+        InkPhase.running => 'Balls rolling',
+        InkPhase.won => 'Done',
+        InkPhase.missed => 'Not enough balls landed, reset to try again',
+      },
+      for (final s in board.spouts) _spoutLabel(s),
+      for (var i = 0; i < board.cups.length; i++) _cupLabel(i),
+      if (board.spikes.isNotEmpty) plural(board.spikes.length, 'spike strip'),
+      if (board.pads.isNotEmpty) plural(board.pads.length, 'bouncy pad'),
+      if (board.fans.isNotEmpty) plural(board.fans.length, 'fan'),
+      if (board.gates.isNotEmpty) plural(board.gates.length, 'sliding gate'),
+      if (board.pickups.isNotEmpty)
+        'stars ${run?.pickedUp.length ?? 0} of ${board.pickups.length}',
+      if (board.hint.isNotEmpty) board.hint,
+    ].join(', ');
+  }
+
+  Rect _screenRect(Rect world) =>
+      Rect.fromPoints(toScreen(world.topLeft), toScreen(world.bottomRight));
+
+  /// The parts of the board, read only. Drawing lines stays a drag; Undo,
+  /// Clear and Go are Flutter buttons under the board.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (scale <= 0) return const [];
+    final picked = sim?.pickedUp ?? const <int>{};
+    return [
+      for (final s in board.spouts)
+        ArcadeSemanticsNode(rect: _screenRect(s.area), label: _spoutLabel(s)),
+      for (var i = 0; i < board.cups.length; i++)
+        ArcadeSemanticsNode(
+          rect: _screenRect(board.cups[i].area),
+          label: _cupLabel(i),
+        ),
+      for (final s in board.spikes)
+        ArcadeSemanticsNode(
+          rect: _screenRect(s.area),
+          label: 'Spikes ${placeOf(s.area.center)}, pop balls',
+        ),
+      for (final s in board.pads)
+        ArcadeSemanticsNode(
+          rect: _screenRect(s.area),
+          label: 'Bouncy pad ${placeOf(s.area.center)}',
+        ),
+      for (final f in board.fans)
+        ArcadeSemanticsNode(
+          rect: _screenRect(f.area),
+          label:
+              'Fan ${placeOf(f.area.center)}, blows '
+              '${f.push < 0 ? 'left' : 'right'}',
+        ),
+      for (final g in board.gates)
+        ArcadeSemanticsNode(
+          rect: _screenRect(g.sweep),
+          label: 'Sliding gate ${placeOf(g.rest.center)}',
+        ),
+      for (var i = 0; i < board.pickups.length; i++)
+        ArcadeSemanticsNode(
+          rect: Rect.fromCenter(
+            center: toScreen(board.pickups[i]),
+            width: 24,
+            height: 24,
+          ),
+          label:
+              'Star ${placeOf(board.pickups[i])}'
+              '${picked.contains(i) ? ', collected' : ''}',
+        ),
+    ];
+  }
+
   @override
   void disposeNotifiers() {
     phase.dispose();

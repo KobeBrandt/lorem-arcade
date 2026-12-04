@@ -199,6 +199,89 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
         : 'Carrots $carrots/${level.carrots} · Lives $lives';
   }
 
+  // ------------------------------------------------------- screen reader
+
+  bool _blocked(Cell c) =>
+      c.x < 0 ||
+      c.y < 0 ||
+      c.x >= board.cols ||
+      c.y >= board.rows ||
+      board.rocks.contains(c) ||
+      board.body.contains(c);
+
+  /// Free cells in front of the head going [h] before something stops
+  /// the cow.
+  int _freeAhead(Heading h) {
+    var n = 0;
+    var c = board.head;
+    while (true) {
+      c = (x: c.x + h.dx, y: c.y + h.dy);
+      if (_blocked(c)) return n;
+      n++;
+    }
+  }
+
+  /// '3 up, 2 left' from the head to [c].
+  String _wayTo(Cell c) {
+    final dx = c.x - board.head.x;
+    final dy = c.y - board.head.y;
+    return [
+      if (dy != 0) '${dy.abs()} ${dy < 0 ? 'up' : 'down'}',
+      if (dx != 0) '${dx.abs()} ${dx < 0 ? 'left' : 'right'}',
+    ].join(', ');
+  }
+
+  @override
+  String get semanticsSummary {
+    final carrot = board.carrot;
+    final h = board.facing;
+    final sides = [
+      for (final s in Heading.values)
+        if (s != h && s != h.opposite) '${s.name} ${_freeAhead(s)}',
+    ];
+    return [
+      if (endless)
+        'Carrots $carrots'
+      else
+        'Carrots $carrots of ${level.carrots}, '
+            '${plural(lives, 'life', 'lives')}',
+      board.moving
+          ? 'cow going ${h.name}, ${_freeAhead(h)} free ahead'
+          : 'cow waiting, use the arrows to start',
+      'free cells ${sides.join(', ')}',
+      if (carrot != null) 'carrot ${_wayTo(carrot)}',
+      'length ${board.body.length}',
+    ].join(', ');
+  }
+
+  Rect _cellRect(Cell c) => Rect.fromLTWH(
+    fieldRect.left + c.x * cell,
+    fieldRect.top + c.y * cell,
+    cell,
+    cell,
+  );
+
+  /// The cow's head and the carrot, read only: the arrow buttons under
+  /// the field (and swipes and keys) steer.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    final carrot = board.carrot;
+    return [
+      ArcadeSemanticsNode(
+        rect: _cellRect(board.head).inflate(max(0, (44 - cell) / 2)),
+        label:
+            'Cow, going ${board.facing.name}, '
+            '${_freeAhead(board.facing)} free ahead',
+      ),
+      if (carrot != null)
+        ArcadeSemanticsNode(
+          rect: _cellRect(carrot).inflate(max(0, (44 - cell) / 2)),
+          label: 'Carrot, ${_wayTo(carrot)} from the cow',
+        ),
+    ];
+  }
+
   @override
   void render(Canvas canvas) {
     if (cell > 1) _painter.render(canvas, this);

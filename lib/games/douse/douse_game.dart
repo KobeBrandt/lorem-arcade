@@ -493,6 +493,78 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
         : 'Water $squad · Fort $foes';
   }
 
+  // ------------------------------------------------------- screen reader
+
+  /// 'times 2' or 'minus 5' for [gate].
+  static String gateWords(RushGate gate) => switch (gate.op) {
+    GateOp.add => 'plus ${gate.value}',
+    GateOp.subtract => 'minus ${gate.value}',
+    GateOp.multiply => 'times ${gate.value}',
+    GateOp.divide => 'divided by ${gate.value}',
+  };
+
+  String _rowWords(RushRow row) => switch (row.kind) {
+    RowKind.gates => 'gates ${row.gates.map(gateWords).join(', ')}',
+    RowKind.enemies => 'fire of ${row.foes}',
+    RowKind.fort => 'burning fort of ${row.foes}',
+  };
+
+  @override
+  String get semanticsSummary {
+    final row = currentRow;
+    final after = nextRow + 1 < rows.length ? rows[nextRow + 1] : null;
+    final lane = aimLane;
+    return [
+      if (endless) 'Wave $wave',
+      'water $squad',
+      if (!started) 'tap a lane to start',
+      if (fighting) 'fighting, $foesLeft left to douse',
+      if (!fighting && row != null)
+        'next in ${max(0, (row.at - distance) / speed).ceil()} seconds: '
+            '${_rowWords(row)}',
+      if (lane != null) 'aimed at lane ${lane + 1}',
+      if (after != null) 'then ${_rowWords(after)}',
+    ].join(', ');
+  }
+
+  /// One column per lane of the next gate row: a tap starts the run and
+  /// steers the water into that lane. Steering by drag stays as it is.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (scale <= 0) return const [];
+    final row = nextGates;
+    if (row == null) {
+      return [
+        ArcadeSemanticsNode(
+          rect: trackRect,
+          label: started ? semanticsSummary : 'Track, tap to start',
+          onTap: started ? null : start,
+        ),
+      ];
+    }
+    final n = row.gates.length;
+    final aim = aimLane;
+    return [
+      for (var k = 0; k < n; k++)
+        ArcadeSemanticsNode(
+          rect: Rect.fromLTRB(
+            toScreenX(k * trackWidth / n),
+            trackRect.top,
+            toScreenX((k + 1) * trackWidth / n),
+            trackRect.bottom,
+          ),
+          label:
+              'Lane ${k + 1} of $n, ${gateWords(row.gates[k])} gate, '
+              'water would be ${row.gates[k].apply(squad)}'
+              '${aim == k ? ', aimed' : ', tap to steer here'}',
+          onTap: () {
+            start();
+            steerTo(row.laneCenter(k));
+          },
+        ),
+    ];
+  }
+
   @override
   void render(Canvas canvas) {
     if (scale > 0) {

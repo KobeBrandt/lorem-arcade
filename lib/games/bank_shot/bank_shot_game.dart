@@ -388,6 +388,144 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
         'Shots $shotsLeft · Orbs ${table.targetsLeft} · Par ${level.par}';
   }
 
+  // ------------------------------------------------------- screen reader
+
+  /// Power of a screen reader shot, set with its power button.
+  double readerPower = 0.5;
+
+  /// Turn of the aim buttons: a tap and a long press, in degrees.
+  static const double coarseTurn = 15;
+  static const double fineTurn = 3;
+
+  /// 'top left' or 'middle' for arena point ([x], [y]).
+  static String placeOf(double x, double y) {
+    final v = y < arenaHeight / 3
+        ? 'top'
+        : (y < arenaHeight * 2 / 3 ? 'middle' : 'bottom');
+    final h = x < arenaWidth / 3
+        ? 'left'
+        : (x < arenaWidth * 2 / 3 ? 'middle' : 'right');
+    return v == h ? v : '$v $h';
+  }
+
+  /// Aim [angle] in degrees clockwise from straight up, 0 to 359.
+  static int aimDegrees(double angle) =>
+      ((angle + pi / 2) * 180 / pi).round() % 360;
+
+  /// Aims straight at arena point ([x], [y]) from the ball.
+  void aimAt(double x, double y) {
+    if (!canShoot) return;
+    aim(atan2(y - table.y, x - table.x), readerPower);
+    _tap();
+  }
+
+  /// Turns the aim clockwise by [degrees] (counter-clockwise when
+  /// negative).
+  void turnAim(double degrees) {
+    if (!canShoot) return;
+    aim(aimAngle + degrees * pi / 180, readerPower);
+    _tap();
+  }
+
+  /// Steps [readerPower] through 25, 50, 75 and 100 percent.
+  void cyclePower() {
+    readerPower = readerPower >= 0.99 ? 0.25 : readerPower + 0.25;
+    aim(aimAngle, readerPower);
+    _tap();
+  }
+
+  String get _aimWords {
+    final bounce = table.firstBounce(aimAngle, max(minPower, readerPower));
+    return 'aim ${aimDegrees(aimAngle)} degrees from up, power '
+        '${(readerPower * 100).round()} percent, first bounce '
+        '${placeOf(bounce.x, bounce.y)}';
+  }
+
+  @override
+  String get semanticsSummary {
+    final orbs = [
+      for (var i = 0; i < level.layout.targets.length; i++)
+        if (table.hp[i] > 0) _orbWords(i),
+    ];
+    final l = level.layout;
+    return [
+      'Shots $shotsLeft, par ${level.par}',
+      if (table.moving) 'ball rolling' else 'ball ${placeOf(table.x, table.y)}',
+      '${plural(orbs.length, 'orb')} left: ${orbs.join('; ')}',
+      if (l.bumpers.isNotEmpty) plural(l.bumpers.length, 'bumper'),
+      if (l.pits.isNotEmpty) plural(l.pits.length, 'pit'),
+      if (l.sands.isNotEmpty) 'sand slows the ball',
+      if (l.portals != null) 'two portals',
+      if (l.blocker != null) 'a sliding bar',
+      if (canShoot) _aimWords,
+    ].join(', ');
+  }
+
+  String _orbWords(int i) {
+    final t = level.layout.targets[i];
+    final angle = atan2(t.y - table.y, t.x - table.x);
+    return '${placeOf(t.x, t.y)}${table.hp[i] > 1 ? ', ${table.hp[i]} hits' : ''}'
+        ', at ${aimDegrees(angle)} degrees';
+  }
+
+  /// The ball, each orb (a tap aims straight at it), and buttons to turn
+  /// the aim, set the power and shoot. Dragging stays the finger way.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (scale <= 0) return const [];
+    final ball = toScreen(table.x, table.y);
+    final targets = level.layout.targets;
+    const size = 52.0;
+    final w = arenaRect.width / 4;
+    Rect button(int k) =>
+        Rect.fromLTWH(arenaRect.left + k * w, arenaRect.bottom - size, w, size);
+    return [
+      ArcadeSemanticsNode(
+        rect: Rect.fromCenter(center: ball, width: 40, height: 40),
+        label: table.moving
+            ? 'Ball, rolling'
+            : 'Ball ${placeOf(table.x, table.y)}, $_aimWords',
+      ),
+      for (var i = 0; i < targets.length; i++)
+        if (table.hp[i] > 0)
+          ArcadeSemanticsNode(
+            rect: Rect.fromCenter(
+              center: toScreen(targets[i].x, targets[i].y),
+              width: 40,
+              height: 40,
+            ),
+            label: 'Orb ${_orbWords(i)}, tap to aim at it',
+            onTap: () => aimAt(targets[i].x, targets[i].y),
+          ),
+      ArcadeSemanticsNode(
+        rect: button(0),
+        label:
+            'Turn aim left ${coarseTurn.round()} degrees, '
+            'long press for ${fineTurn.round()}',
+        onTap: () => turnAim(-coarseTurn),
+        onLongPress: () => turnAim(-fineTurn),
+      ),
+      ArcadeSemanticsNode(
+        rect: button(1),
+        label: 'Power ${(readerPower * 100).round()} percent, tap to change',
+        onTap: cyclePower,
+      ),
+      ArcadeSemanticsNode(
+        rect: button(2),
+        label: canShoot ? 'Shoot' : 'Shoot, wait for the ball to stop',
+        onTap: () => shoot(aimAngle, readerPower),
+      ),
+      ArcadeSemanticsNode(
+        rect: button(3),
+        label:
+            'Turn aim right ${coarseTurn.round()} degrees, '
+            'long press for ${fineTurn.round()}',
+        onTap: () => turnAim(coarseTurn),
+        onLongPress: () => turnAim(fineTurn),
+      ),
+    ];
+  }
+
   @override
   void render(Canvas canvas) {
     if (scale > 0) {

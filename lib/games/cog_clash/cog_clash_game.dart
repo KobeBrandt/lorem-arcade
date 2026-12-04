@@ -16,6 +16,7 @@ import 'cog_painter.dart';
 part 'cog_clash_actions.dart';
 part 'cog_clash_render_arena.dart';
 part 'cog_clash_render_board.dart';
+part 'cog_clash_semantics.dart';
 part 'cog_clash_types.dart';
 
 /// Cog Clash: buy gears and link them to your weapon gears while waves
@@ -146,6 +147,14 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
 
   @override
   bool get hasProgress => _placed || battle.hasStarted;
+
+  @override
+  String get semanticsSummary => _semanticsSummaryText();
+
+  /// The arena, every socket, the offers with their locks, reroll and the
+  /// coin pill. Placing by screen reader: tap an offer, then a socket.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes => _semanticsNodeList();
 
   @override
   Color backgroundColor() => const Color(0x00000000);

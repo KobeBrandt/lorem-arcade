@@ -12,6 +12,8 @@ import 'gate_drop_levels.dart';
 import 'gate_drop_painter.dart';
 import 'gate_drop_shaft.dart';
 
+part 'gate_drop_semantics.dart';
+
 /// Gate Drop: pour balls through multiplier gates to stop a horde.
 ///
 /// A cup at the top of the shaft follows the finger and pours balls while
@@ -260,6 +262,14 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
 
   /// Screen x of the wall the horde must not reach.
   double get wallX => stripRect.right - 22;
+
+  @override
+  String get semanticsSummary => gateDropSummary;
+
+  /// The horde strip and one node per lane: a tap pours there until
+  /// tapped again (see [GateDropSemantics]).
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes => gateDropNodes;
 
   /// Screen x of the front of the horde.
   double get hordeFrontX =>
