@@ -311,6 +311,147 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     status.value = 'Coins ${run.coins}$battle · Army ${run.grid.unitCount}';
   }
 
+  // ------------------------------------------------------- screen reader
+
+  /// Unit picked by a screen reader tap, waiting for a cell to move to.
+  int? _pickedCell;
+
+  /// [_pickedCell] while it still holds a unit in planning, else null.
+  int? get pickedCell {
+    final c = _pickedCell;
+    if (c == null || !run.isPlanning || run.grid[c] == null) return null;
+    return c;
+  }
+
+  /// Screen reader tap on own [cell]: picks a unit, or moves (merges,
+  /// swaps) the picked one there. Tapping the picked unit drops it.
+  void tapCellForReader(int cell) {
+    if (isOver || !run.isPlanning) return;
+    final from = pickedCell;
+    _pickedCell = null;
+    if (from == null) {
+      if (run.grid[cell] == null) {
+        _reject();
+        _shakeAt(cellRect(cell));
+        return;
+      }
+      _pickedCell = cell;
+      setup.sounds.tap();
+    } else if (from == cell) {
+      setup.sounds.tap();
+    } else if (moveUnit(from, cell) == GridMove.none) {
+      _shakeAt(cellRect(cell));
+    }
+  }
+
+  static const List<String> _rowNames = ['front', 'middle', 'back'];
+
+  String _unitName(Unit u) => '${u.kind.title.toLowerCase()} tier ${u.tier}';
+
+  String _cellText(int cell, {required bool enemy}) =>
+      '${enemy ? 'Enemy' : 'Your'} ${_rowNames[MusterGrid.rowOf(cell)]} '
+      'row, column ${MusterGrid.colOf(cell) + 1}';
+
+  /// 'brawler tier 1 times 2, archer tier 2' for the units of [grid].
+  String _armyText(MusterGrid grid) {
+    final counts = <Unit, int>{};
+    for (final u in grid.cells) {
+      if (u != null) counts[u] = (counts[u] ?? 0) + 1;
+    }
+    if (counts.isEmpty) return 'no units';
+    return [
+      for (final e in counts.entries)
+        e.value > 1 ? '${_unitName(e.key)} times ${e.value}' : _unitName(e.key),
+    ].join(', ');
+  }
+
+  @override
+  String get semanticsSummary {
+    final n = config.battleCount;
+    final battle = n > 1 ? 'Battle ${run.battleIndex + 1} of $n. ' : '';
+    if (run.phase == MusterPhase.battle) {
+      final b = run.battle!;
+      return '${battle}Fighting: your army ${b.aliveCount(true)}, '
+          'enemy ${b.aliveCount(false)}';
+    }
+    final picked = pickedCell;
+    return [
+      '${battle}Coins ${run.coins}',
+      'Your army: ${_armyText(run.grid)}',
+      'Enemy army: ${_armyText(run.enemy)}',
+      if (picked != null)
+        '${_unitName(run.grid[picked]!)} picked, tap a cell to move or merge',
+    ].join('. ');
+  }
+
+  /// While planning: own cells (tap to pick, tap another to move or
+  /// merge, long press to sell), enemy cells (read only), the shop and
+  /// Fight. During a battle: the field with the counts.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (!_layoutReady) return const [];
+    if (!run.isPlanning) {
+      return [ArcadeSemanticsNode(rect: _field, label: semanticsSummary)];
+    }
+    final picked = pickedCell;
+    final enemy = run.enemy;
+    return [
+      for (var c = 0; c < MusterGrid.cellCount; c++)
+        if (enemy[c] != null)
+          ArcadeSemanticsNode(
+            rect: _enemyCellRect(c),
+            label: '${_cellText(c, enemy: true)}, ${_unitName(enemy[c]!)}',
+          ),
+      for (var c = 0; c < MusterGrid.cellCount; c++)
+        ArcadeSemanticsNode(
+          rect: cellRect(c),
+          label: _ownCellLabel(c, picked),
+          onTap: () => tapCellForReader(c),
+          onLongPress: run.grid[c] == null
+              ? null
+              : () {
+                  if (_pickedCell == c) _pickedCell = null;
+                  sellUnit(c);
+                },
+        ),
+      for (final kind in config.kinds)
+        ArcadeSemanticsNode(
+          rect: shopRect(kind),
+          label:
+              'Buy ${kind.title.toLowerCase()} for '
+              '${plural(kind.price, 'coin')}'
+              '${run.canBuy(kind) ? '' : ', not enough coins'}',
+          onTap: () {
+            if (buy(kind) == null) _shakeAt(shopRect(kind));
+          },
+        ),
+      ArcadeSemanticsNode(
+        rect: _fightRect,
+        label: run.grid.unitCount == 0
+            ? 'Fight, buy a unit first'
+            : 'Fight with ${plural(run.grid.unitCount, 'unit')}',
+        onTap: () {
+          if (!fight()) _shakeAt(_fightRect);
+        },
+      ),
+    ];
+  }
+
+  String _ownCellLabel(int c, int? picked) {
+    final u = run.grid[c];
+    final name = _cellText(c, enemy: false);
+    if (u == null) {
+      return picked == null ? '$name, empty' : '$name, empty, tap to move here';
+    }
+    if (picked == c) return '$name, ${_unitName(u)}, picked, tap to drop';
+    if (picked != null) {
+      final action = run.grid[picked]!.canMergeWith(u) ? 'merge' : 'swap';
+      return '$name, ${_unitName(u)}, tap to $action';
+    }
+    return '$name, ${_unitName(u)}, long press to sell for '
+        '${plural(u.value, 'coin')}';
+  }
+
   // ---------------------------------------------------------------- update
 
   @override

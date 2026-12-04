@@ -230,6 +230,86 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     status.value = 'Dig $digLeft · Water $water$hint';
   }
 
+  // ------------------------------------------------------- screen reader
+
+  /// 'left', 'middle' or 'right' for column [x].
+  static String sideOf(num x) => x < FlowGrid.cols / 3
+      ? 'left'
+      : (x < FlowGrid.cols * 2 / 3 ? 'middle' : 'right');
+
+  /// [name] when the field holds [tile], else null.
+  String? _hazard(int tile, String name) {
+    final n = grid.count(tile);
+    return n == 0 ? null : name;
+  }
+
+  @override
+  String get semanticsSummary {
+    final tankX = (level.tankLeft + level.tankRight) / 2;
+    final hazards = [
+      _hazard(Tile.lava, 'lava'),
+      _hazard(Tile.rock, 'rock'),
+      _hazard(Tile.loose, 'loose sand'),
+      _hazard(Tile.sponge, 'sponges'),
+    ].whereType<String>();
+    return [
+      'Dig $digLeft left',
+      'tank top ${sideOf(tankX)}, '
+          '${opened ? 'valve open' : 'valve closed'}',
+      for (var g = 0; g < level.cups.length; g++) _cupWords(g),
+      if (hazards.isNotEmpty) 'in the sand: ${hazards.join(', ')}',
+      if (opened && grid.count(Tile.water) > 0) 'water flowing',
+    ].join(', ');
+  }
+
+  String _cupWords(int g) {
+    final cup = level.cups[g];
+    final rowsDown = cup.top - level.tankBottom;
+    return 'cup${level.cups.length > 1 ? ' ${g + 1}' : ''} '
+        '${sideOf(cup.x)}, ${plural(rowsDown, 'row')} below the tank, '
+        'water ${min(grid.goalTotals[g], level.need[g])} of ${level.need[g]}';
+  }
+
+  Rect _cellsRect(num left, num top, num right, num bottom) => Rect.fromLTRB(
+    fieldRect.left + left * cell,
+    fieldRect.top + top * cell,
+    fieldRect.left + right * cell,
+    fieldRect.top + bottom * cell,
+  );
+
+  /// The tank (a tap opens the valve) and the cups. Digging stays a
+  /// drag: tunnels through the sand have no sensible step by step form.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    if (cell <= 1) return const [];
+    return [
+      ArcadeSemanticsNode(
+        rect: _cellsRect(
+          level.tankLeft,
+          0,
+          level.tankRight + 1,
+          level.tankBottom + 1,
+        ),
+        label: opened
+            ? 'Tank, valve open'
+            : 'Tank, valve closed, tap to open. Dig a path first',
+        onTap: opened ? null : openValve,
+      ),
+      for (var g = 0; g < level.cups.length; g++)
+        ArcadeSemanticsNode(
+          rect: _cellsRect(
+            level.cups[g].x - 2,
+            level.cups[g].top,
+            level.cups[g].x + 3,
+            FlowGrid.rows - 1,
+          ),
+          label:
+              'Cup${level.cups.length > 1 ? ' ${g + 1}' : ''}, water '
+              '${min(grid.goalTotals[g], level.need[g])} of ${level.need[g]}',
+        ),
+    ];
+  }
+
   @override
   void render(Canvas canvas) {
     if (cell > 1) _painter.render(canvas, this);

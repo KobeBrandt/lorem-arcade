@@ -288,6 +288,111 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     status.value = text;
   }
 
+  // ------------------------------------------------------- screen reader
+
+  /// Blocks the move buttons of a screen reader shift the hanging block.
+  static const double readerStep = 0.25;
+
+  /// '1.5 blocks left of the middle' for world x [x].
+  static String sideWords(double x) {
+    final d = (x.abs() * 10).round() / 10;
+    if (d == 0) return 'in the middle';
+    final side = x < 0 ? 'left' : 'right';
+    return '${d.toStringAsFixed(1)} blocks $side of the middle';
+  }
+
+  /// 'plank, standing up' for [kind] turned [turns] quarter turns.
+  static String pieceWords(PieceKind kind, int turns) {
+    final t = turns % kind.distinctTurns;
+    final how = switch (kind) {
+      PieceKind.box || PieceKind.stone => '',
+      PieceKind.plank => t == 0 ? ', lying flat' : ', standing up',
+      PieceKind.wedge || PieceKind.ell =>
+        t == 0 ? ', not turned' : ', turned ${plural(t, 'quarter turn')}',
+    };
+    return '${kind.name}$how';
+  }
+
+  String _num(double v) => v.toStringAsFixed(1);
+
+  @override
+  String get semanticsSummary {
+    final top = play.pieces.isEmpty
+        ? null
+        : play.pieces.reduce((a, b) => a.position.y > b.position.y ? a : b);
+    final gust = play.upcomingGust;
+    final next = play.preview;
+    final hang = play.hanging;
+    return [
+      if (endless)
+        'height ${_num(play.height)}, best ${_num(play.bestHeight)}'
+      else ...[
+        'height ${_num(play.height)} of ${_num(play.goal)}',
+        if (play.hold > 0)
+          'above the line, hold ${(TotterPlay.holdTime - play.hold).ceil()} '
+              'more seconds',
+        'blocks ${play.used} of par ${play.level!.par}, '
+            '${play.piecesLeft} left',
+      ],
+      plural(play.lives, 'life', 'lives'),
+      if (top != null) 'tower top ${sideWords(top.position.x)}',
+      if (hang != null)
+        'hanging ${pieceWords(hang, play.turns)}, ${sideWords(play.hangX)}'
+      else
+        'a block is falling',
+      if (next != null) 'next ${next.name}',
+      if (gust != null)
+        'gust to the ${gust.$2 < 0 ? 'left' : 'right'} in '
+            '${plural(gust.$1.ceil(), 'second')}',
+    ].join(', ');
+  }
+
+  /// The hanging block (tap turns it) and move left and right buttons at
+  /// the sides. Turn and Drop are also Flutter buttons under the game.
+  @override
+  List<ArcadeSemanticsNode> get semanticsNodes {
+    final hang = play.hanging;
+    if (scale <= 0 || hang == null) return const [];
+    var box = Rect.zero;
+    for (final poly in play.hangingShape()) {
+      for (final p in poly) {
+        final s = Rect.fromCenter(center: toScreen(p), width: 1, height: 1);
+        box = box == Rect.zero ? s : box.expandToInclude(s);
+      }
+    }
+    box = box.intersect(viewRect);
+    if (box.width <= 0 || box.height <= 0) {
+      box = Rect.fromLTWH(viewRect.left, viewRect.top, viewRect.width, 48);
+    }
+    final side = Rect.fromLTWH(viewRect.left, box.top, 56, 56);
+    void move(double by) {
+      if (result.value != null) return;
+      _touched = true;
+      play.moveTo(play.hangX + by);
+      setup.sounds.tap();
+    }
+
+    return [
+      ArcadeSemanticsNode(
+        rect: box,
+        label:
+            'Hanging ${pieceWords(hang, play.turns)}, '
+            '${sideWords(play.hangX)}, tap to turn',
+        onTap: rotate,
+      ),
+      ArcadeSemanticsNode(
+        rect: side,
+        label: 'Move block left',
+        onTap: () => move(-readerStep),
+      ),
+      ArcadeSemanticsNode(
+        rect: side.translate(viewRect.width - side.width, 0),
+        label: 'Move block right',
+        onTap: () => move(readerStep),
+      ),
+    ];
+  }
+
   @override
   void render(Canvas canvas) {
     if (scale > 0) {
