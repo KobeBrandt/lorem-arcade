@@ -31,6 +31,31 @@ style. Stars from every game add up and unlock color themes for all of them.
   <img src="docs/screenshots/bolt_out.png" width="200" alt="Bolt Out">
 </p>
 
+## Fair play
+
+Lorem Arcade is meant to be a fun, down-to-earth arcade: you play because
+you feel like it, not because the app pulls you back. These fundamentals
+hold for every game and every change to the app:
+
+- **No ads and no purchases.** Nothing to buy, no premium version, no
+  coins or gems for real money.
+- **No tracking.** No analytics, no accounts, no data leaves the phone.
+  The release build does not even ask for internet access.
+- **No pressure to come back.** No streaks, no daily rewards, no
+  notifications, no "come back tomorrow". The daily puzzle is there when
+  you want it, and a missed day costs nothing.
+- **No waiting.** No energy, lives that refill over time or timers to
+  play again. Lose a level and you can retry it right away.
+- **Everything is earned by playing.** Themes, backgrounds, sounds and
+  celebrations unlock with stars, never with money.
+- **No dead ends.** Tap the level title to play any level you reached
+  again for more stars. Lose a level three times in a row and you can skip
+  it and come back for it later.
+- **Your progress is yours.** Back it up and restore it from Settings,
+  without an account.
+
+A feature that only works by nagging, guilt or paying does not go in.
+
 ## Games
 
 ### Color Flow
