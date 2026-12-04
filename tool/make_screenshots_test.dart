@@ -17,6 +17,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_catalog.dart';
+import 'package:lorem_arcade/arcade/arcade_hints.dart';
 import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/game/game_mode.dart';
@@ -54,7 +55,14 @@ void main() {
   for (final game in ArcadeGame.values) {
     if (game == ArcadeGame.mooMunch) continue;
     testWidgets(game.title, (tester) async {
-      final prefs = await _prefs({'level_${game.id}': _level});
+      // Every "How to play" card counts as seen, so it does not cover
+      // the board.
+      final prefs = await _prefs({
+        'level_${game.id}': _level,
+        'hint_seen_${game.id}': true,
+        for (final rule in game.hint.rulesUpTo(_level))
+          'hint_seen_${game.id}_${rule.id}': true,
+      });
       await _shoot(
         tester,
         _fileName(game.id),
