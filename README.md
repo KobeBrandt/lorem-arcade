@@ -1,6 +1,6 @@
 # Lorem Arcade
 
-Seven small puzzle and arcade games in one Android app, in one dark glass
+24 small puzzle and arcade games in one Android app, in one dark glass
 style. Stars from every game add up and unlock color themes for all of them.
 
 <p>
@@ -12,6 +12,23 @@ style. Stars from every game add up and unlock color themes for all of them.
   <img src="docs/screenshots/shikaku.png" width="200" alt="Shikaku">
   <img src="docs/screenshots/kings.png" width="200" alt="Kings">
   <img src="docs/screenshots/douse.png" width="200" alt="Douse">
+  <img src="docs/screenshots/loop_turn.png" width="200" alt="Loop Turn">
+  <img src="docs/screenshots/ice_push.png" width="200" alt="Ice Push">
+  <img src="docs/screenshots/rail_lay.png" width="200" alt="Rail Lay">
+  <img src="docs/screenshots/isle_link.png" width="200" alt="Isle Link">
+  <img src="docs/screenshots/arrow_out.png" width="200" alt="Arrow Out">
+  <img src="docs/screenshots/bank_shot.png" width="200" alt="Bank Shot">
+  <img src="docs/screenshots/dice_forge.png" width="200" alt="Dice Forge">
+  <img src="docs/screenshots/grid_guard.png" width="200" alt="Grid Guard">
+  <img src="docs/screenshots/power_climb.png" width="200" alt="Power Climb">
+  <img src="docs/screenshots/pin_drop.png" width="200" alt="Pin Drop">
+  <img src="docs/screenshots/beam_bend.png" width="200" alt="Beam Bend">
+  <img src="docs/screenshots/ink_ramp.png" width="200" alt="Ink Ramp">
+  <img src="docs/screenshots/totter_tower.png" width="200" alt="Totter Tower">
+  <img src="docs/screenshots/tile_tray.png" width="200" alt="Tile Tray">
+  <img src="docs/screenshots/dig_flow.png" width="200" alt="Dig Flow">
+  <img src="docs/screenshots/merge_muster.png" width="200" alt="Merge Muster">
+  <img src="docs/screenshots/bolt_out.png" width="200" alt="Bolt Out">
 </p>
 
 ## Games
@@ -250,9 +267,6 @@ plates you can see through but that still hold the bolts below.
   Starfield, Deep sea, Ember, Grid), and there is a color-blind palette.
 - Mastery per game (Bronze, Silver, Gold, Crown) and a star road with every
   unlock; tap the star count on the hub.
-
-- 1 to 3 stars per level in every level-based mode; stars unlock themes
-  (Neon, Pastel, Mono + shapes) and there is a color-blind palette.
 - A sticker album: 6 stickers per game earned with that game's stars, plus
   cross-game feats; full sets give a foil frame and a title, and 5, 10 and
   20 full sets give a holo album cover.
@@ -284,7 +298,8 @@ flutter pub get
 flutter run
 ```
 
-Run the tests and the analyzer:
+Run the tests and the analyzer (GitHub Actions runs both on every push and
+pull request):
 
 ```bash
 flutter test
@@ -303,16 +318,46 @@ Release builds are signed with the key described in `android/key.properties`
 (not in git). It holds `storeFile`, `storePassword`, `keyAlias` and
 `keyPassword`. Without that file, release builds fall back to the debug key
 and Gradle prints a warning; such a build must not be published.
+`storeFile` is read relative to `android/app/`; an absolute path works too.
+
+### Releases
+
+Pushing a tag like `v0.8.0` builds a signed release APK on GitHub Actions
+and puts it on the Releases page. The job needs four repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: the keystore file, base64 encoded
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+- `ANDROID_STORE_PASSWORD`
+
+Without them the job fails, so no debug-signed APK is ever published.
+
+### Screenshots
+
+The README screenshots are drawn headless, no emulator needed:
+
+```bash
+flutter run -d flutter-tester --show-test-device -t tool/make_screenshots_test.dart
+```
+
+It keeps pictures that already exist; delete one to draw it again.
 
 ## Project layout
 
 | Path | What |
 |---|---|
 | `lib/game/` | Color Flow: board rules, level generator and solver, the Flame game |
-| `lib/games/bead_belt/`, `cog_clash/`, `gate_drop/` | The other three games |
+| `lib/games/<name>/` | One folder per hub game: model, levels, painter, game |
 | `lib/arcade/` | Shared level screen and game catalog for the hub games |
+| `lib/hub/` | The cards on the hub |
+| `lib/album/` | Sticker album: the stickers, when they are earned, how they are drawn |
 | `lib/ui/` | Hub, Color Flow screens, stats, themes, settings, shared widgets |
-| `lib/audio/` | Sound effects, synthesized in Dart (`tool/make_sounds.dart`) |
+| `lib/audio/` | Sound effects and sound packs, synthesized in Dart (`tool/make_sounds.dart`) |
+| `lib/mastery.dart` | Mastery tiers per game |
+| `lib/celebration.dart` | Win celebrations unlocked with stars |
+| `lib/progress.dart` | Saved levels, stars and best runs |
+| `lib/settings.dart` | Settings, block themes and backgrounds |
+| `tool/` | Makes the sounds, the app icon and the README screenshots |
 | `test/` | Unit, game and widget tests |
 
 ## License
