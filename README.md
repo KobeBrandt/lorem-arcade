@@ -37,8 +37,8 @@ style. Stars from every game add up and unlock color themes for all of them.
 Tubes of colored blocks around a looping belt. Tap a tube to send its top run
 onto the belt; blocks drop into the tube that fits them best. Sort every tube.
 
-Seven modes: **Levels**, **Move limit**, **Timed**, **Daily puzzle** (with a
-streak), **Endless**, **Belt full** (the belt starts full) and **Rush** (new
+Seven modes: **Levels**, **Move limit**, **Timed**, **Daily puzzle** (the same
+for everyone, play it whenever you like), **Endless**, **Belt full** (the belt starts full) and **Rush** (new
 blocks keep arriving; clear full tubes before the belt overflows). Later
 levels add locked blocks, hidden blocks and wild rainbow blocks.
 
@@ -270,8 +270,8 @@ plates you can see through but that still hold the bolts below.
 - Mastery per game (Bronze, Silver, Gold, Crown) and a star road with every
   unlock; tap the star count on the hub.
 - Achievements: 6 or 7 per game (win levels, 3-star levels, stars, mastery,
-  endless runs) plus 10 for the whole arcade (games won, total stars, the
-  daily puzzle streak, mastery). They count progress you already have. Finishing every
+  endless runs) plus 10 for the whole arcade (games won, total stars, daily
+  puzzles solved, mastery). They count progress you already have. Finishing every
   achievement of a game gives a title. A dot on the hub button shows new
   ones.
 - A hub that fits how you play: favorites first, filters for puzzle,

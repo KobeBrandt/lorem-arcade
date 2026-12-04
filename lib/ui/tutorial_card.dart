@@ -16,7 +16,7 @@ String tutorialText(GameMode mode) => switch (mode) {
         'The clock turns red in the last 10 seconds.',
   GameMode.daily =>
     'One puzzle a day, the same for everyone. '
-        'Solve it every day to grow your streak.',
+        'Play it whenever you like.',
   GameMode.endless =>
     'Boards keep coming. Each sorted tube scores a point. '
         'Every 5 points earn a star.',

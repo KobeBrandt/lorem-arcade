@@ -290,10 +290,10 @@ final AchievementSet _arcadeSet = () {
       ),
       make(
         'daily7',
-        'Daily Habit',
-        'Solve the Color Flow daily 7 days in a row',
+        'Seven Dailies',
+        'Solve 7 Color Flow daily puzzles, on any days',
         7,
-        (p) => p.dailyLongestStreak,
+        (p) => p.dailiesSolved,
         Icons.calendar_today_rounded,
       ),
       make(

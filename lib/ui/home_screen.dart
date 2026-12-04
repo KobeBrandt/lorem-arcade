@@ -70,13 +70,9 @@ class _HomeScreenState extends State<HomeScreen> {
         Progress.keepsState(mode) && p.hasSavedState(mode, today);
     switch (mode) {
       case GameMode.daily:
-        final streak = p.dailyStreak(today);
-        final days = streak == 1 ? '1 day' : '$streak days';
-        if (p.dailySolved(today)) return 'Solved · streak $days';
         final weekday = weekdayNames[today.weekday - 1];
-        return inProgress
-            ? '$weekday · in progress'
-            : '$weekday · streak $days';
+        if (p.dailySolved(today)) return '$weekday · solved';
+        return inProgress ? '$weekday · in progress' : weekday;
       case GameMode.endless:
         return 'Best ${p.endlessBest}';
       case GameMode.rush:

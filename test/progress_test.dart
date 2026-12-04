@@ -81,6 +81,22 @@ void main() {
     });
   });
 
+  group('Dailies solved', () {
+    test('counts solved days, in a row or not, and older streaks', () async {
+      SharedPreferences.setMockInitialValues({
+        'stars_daily_20260101': 3,
+        'stars_daily_20260105': 1,
+        'stars_daily_20260109': 2,
+      });
+      final p = Progress(await SharedPreferences.getInstance());
+      expect(p.dailiesSolved, 3);
+
+      SharedPreferences.setMockInitialValues({'daily': '20260101:6'});
+      final old = Progress(await SharedPreferences.getInstance());
+      expect(old.dailiesSolved, 6);
+    });
+  });
+
   test('playing an earlier level never lowers the level reached', () async {
     SharedPreferences.setMockInitialValues({'level': 8});
     final p = Progress(await SharedPreferences.getInstance());

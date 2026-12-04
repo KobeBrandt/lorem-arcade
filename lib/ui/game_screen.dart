@@ -18,9 +18,9 @@ import 'result_banner.dart';
 import 'tutorial_card.dart';
 
 /// Text for the share sheet after a daily win.
-String dailyShareText(DateTime day, int taps, int streak) =>
+String dailyShareText(DateTime day, int taps) =>
     'Color Flow · ${weekdayNames[day.weekday - 1]} · '
-    '${taps == 1 ? '1 tap' : '$taps taps'} · streak $streak';
+    '${taps == 1 ? '1 tap' : '$taps taps'}';
 
 /// Plays one mode. Home goes back to the mode list.
 class GameScreen extends StatefulWidget {
@@ -370,9 +370,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   Future<void> _shareDaily() async {
     final taps = _lastResult?.taps ?? 0;
-    final streak = widget.progress.dailyStreak(_today);
     await SharePlus.instance.share(
-      ShareParams(text: dailyShareText(_today, taps, streak)),
+      ShareParams(text: dailyShareText(_today, taps)),
     );
   }
 
@@ -382,12 +381,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
     switch (game.mode) {
       case GameMode.daily:
-        final streak = widget.progress.dailyStreak(_today);
         return LevelCompleteScreen(
           celebration: celebration,
-          pill: streak == 1 ? 'Streak 1 day' : 'Streak $streak days',
+          pill: weekdayNames[_today.weekday - 1],
           title: 'Daily solved',
-          message: 'Come back tomorrow for a new puzzle.',
+          message: 'Nicely sorted.',
           stars: _lastResult?.stars,
           buttonLabel: 'Home',
           onPressed: _home,

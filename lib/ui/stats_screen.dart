@@ -120,8 +120,7 @@ class StatsScreen extends StatelessWidget {
         return [_Row('Best score', '${p.rushBest}')];
       case GameMode.daily:
         return [
-          _Row('Current streak', '${p.dailyStreak(DateTime.now())}'),
-          _Row('Longest streak', '${p.dailyLongestStreak}'),
+          _Row('Dailies solved', '${p.dailiesSolved}'),
           _Row('Best time', formatTime(p.bestTime(mode))),
         ];
       default:

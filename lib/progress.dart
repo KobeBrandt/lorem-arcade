@@ -115,6 +115,18 @@ class Progress {
   int get dailyLongestStreak =>
       max(_prefs.getInt(_dailyLongestKey) ?? 0, _daily?.$2 ?? 0);
 
+  /// Daily puzzles solved, on any days. The streak below is only kept so
+  /// older saves still count; the app shows no streak, so a missed day
+  /// never costs anything.
+  int get dailiesSolved {
+    final prefix = '$_starsPrefix${GameMode.daily.name}_';
+    final days = _prefs
+        .getKeys()
+        .where((key) => key.startsWith(prefix) && (_prefs.getInt(key) ?? 0) > 0)
+        .length;
+    return max(days, dailyLongestStreak);
+  }
+
   /// Saves today's solve and returns the new streak.
   Future<int> markDailySolved(DateTime today) async {
     if (dailySolved(today)) return dailyStreak(today);
