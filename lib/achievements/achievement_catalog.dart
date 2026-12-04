@@ -531,6 +531,23 @@ final List<AchievementSet> achievementSets = [
     'Bright Ideas',
     'Glyph Gallery',
   ]),
+  _gameSet(
+    HubGame.spokeSpin,
+    'Core Crafter',
+    [
+      'First Core',
+      'Spoke Slinger',
+      'Clean Spin',
+      'Silver Spokes',
+      'Star Hub',
+      'Spin Cycle',
+    ],
+    endless: (
+      'Clear 10 cores in Spoke Spin endless',
+      (p) => p.gameBest(HubGame.spokeSpin.id),
+      10,
+    ),
+  ),
 ];
 
 /// The set with [id], or null.

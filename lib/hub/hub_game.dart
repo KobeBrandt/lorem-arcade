@@ -29,6 +29,7 @@ enum HubGame {
   mergeMuster,
   boltOut,
   glyphGlow,
+  spokeSpin,
 
   /// Secret game: it joins the hub the first time every other game is
   /// hidden, and stays from then on.
@@ -61,6 +62,7 @@ enum HubGame {
     HubGame.mergeMuster => ArcadeGame.mergeMuster,
     HubGame.boltOut => ArcadeGame.boltOut,
     HubGame.glyphGlow => ArcadeGame.glyphGlow,
+    HubGame.spokeSpin => ArcadeGame.spokeSpin,
     HubGame.mooMunch => ArcadeGame.mooMunch,
   };
 
@@ -93,6 +95,7 @@ enum HubGame {
     HubGame.inkRamp ||
     HubGame.totterTower ||
     HubGame.digFlow ||
+    HubGame.spokeSpin ||
     HubGame.mooMunch => HubCategory.arcade,
     HubGame.cogClash ||
     HubGame.diceForge ||

@@ -23,6 +23,7 @@ import '../games/rail_lay/rail_lay_game.dart';
 import '../games/pin_drop/pin_drop_game.dart';
 import '../games/power_climb/power_climb_game.dart';
 import '../games/shikaku/shikaku_game.dart';
+import '../games/spoke_spin/spoke_spin_game.dart';
 import '../games/totter_tower/totter_tower_game.dart';
 import '../games/tile_tray/tile_tray_game.dart';
 import 'arcade_level_game.dart';
@@ -179,6 +180,13 @@ enum ArcadeGame {
     'Light the cells the row and column numbers call for to reveal a glyph.',
     Icons.auto_awesome_mosaic_outlined,
     GlyphGlowGame.new,
+  ),
+  spokeSpin(
+    'Spoke Spin',
+    'Time your taps to fire spokes into the spinning core without a clash.',
+    Icons.track_changes_rounded,
+    SpokeSpinGame.new,
+    SpokeSpinGame.endless,
   ),
 
   /// Secret game, see [HubGame.mooMunch]. Its levels play here; its

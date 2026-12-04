@@ -45,7 +45,7 @@ void main() {
         games.map((s) => s.game).toSet(),
         HubGame.values.where((g) => g != HubGame.mooMunch).toSet(),
       );
-      expect(games, hasLength(25));
+      expect(games, hasLength(26));
       expect(achievementSetById('arcade'), isNotNull);
       expect(achievementSetById('mooMunch'), isNull);
       for (final a in allAchievements) {
@@ -65,7 +65,7 @@ void main() {
     test('ids are unique and stable', () {
       final ids = allAchievements.map((a) => a.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
-      expect(ids, hasLength(161));
+      expect(ids, hasLength(167));
       expect(achievementSetById('kings')!.achievements.map((a) => a.id), [
         'kings_win1',
         'kings_win10',
@@ -76,7 +76,7 @@ void main() {
       ]);
       expect(_a('cogClash_endless').target, 10);
       expect(_a('colorFlow_modes').target, 4);
-      expect(_a('arcade_gamesAll').target, 25);
+      expect(_a('arcade_gamesAll').target, 26);
       expect(achievementSetById('cogClash')!.masterTitle, 'Cog Master');
       expect(_a('kings_win10').description, 'Win 10 Kings levels');
     });

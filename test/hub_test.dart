@@ -43,6 +43,7 @@ const _visible = [
   HubGame.mergeMuster,
   HubGame.boltOut,
   HubGame.glyphGlow,
+  HubGame.spokeSpin,
 ];
 
 void main() {
@@ -111,6 +112,7 @@ void main() {
         HubGame.mergeMuster,
         HubGame.boltOut,
         HubGame.glyphGlow,
+        HubGame.spokeSpin,
         HubGame.mooMunch,
       ]);
       // Nothing moves past the edge.
@@ -227,6 +229,7 @@ void main() {
       'Merge Muster',
       'Bolt Out',
       'Glyph Glow',
+      'Spoke Spin',
     ]);
   });
 

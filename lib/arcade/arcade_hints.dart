@@ -4,6 +4,7 @@ import '../games/gate_drop/gate_drop_levels.dart' as gate;
 import '../games/glyph_glow/glyph_glow_generator.dart' as glyph;
 import '../games/ice_push/ice_push_generator.dart' as ice;
 import '../games/power_climb/power_climb_levels.dart' as climb;
+import '../games/spoke_spin/spoke_levels.dart' as spoke;
 import '../progress.dart';
 import 'arcade_catalog.dart';
 
@@ -494,6 +495,56 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
         glyph.glyphThreeInksFrom,
         'Three inks',
         'A third ink joins. Its shape is on its tool and its numbers.',
+      ),
+    ],
+  ),
+  ArcadeGame.spokeSpin: GameHint(
+    'Tap to fire a spoke straight up into the spinning core. '
+    'A spoke that lands too close to another one bounces off and costs a '
+    'life. Place every spoke to clear the core.',
+    [
+      RuleHint(
+        'pinned',
+        spoke.pinnedFromLevel,
+        'Pinned spokes',
+        'Some spokes are in the core from the start. Shoot between them.',
+      ),
+      RuleHint(
+        'sparks',
+        spoke.sparksFromLevel,
+        'Sparks',
+        'Land a spoke on a spark to take it. '
+            'A spark left on the rim costs a star.',
+      ),
+      RuleHint(
+        'sway',
+        spoke.swayFromLevel,
+        'Sway',
+        'This core turns back for a moment in every cycle.',
+      ),
+      RuleHint(
+        'surge',
+        spoke.surgeFromLevel,
+        'Surge',
+        'This core slows to a stop, then speeds up again.',
+      ),
+      RuleHint(
+        'armor',
+        spoke.armorFromLevel,
+        'Armor',
+        'Spokes bounce off the red armor on the rim.',
+      ),
+      RuleHint(
+        'moon',
+        spoke.moonFromLevel,
+        'Moons',
+        'A moon circles the core and blocks every shot it meets.',
+      ),
+      RuleHint(
+        'twin',
+        spoke.twinMoonsFromLevel,
+        'Two moons',
+        'Two moons can circle at once, going opposite ways.',
       ),
     ],
   ),

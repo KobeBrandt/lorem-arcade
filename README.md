@@ -1,6 +1,6 @@
 # Lorem Arcade
 
-25 small puzzle and arcade games in one Android app, in one dark glass
+26 small puzzle and arcade games in one Android app, in one dark glass
 style. Stars from every game add up and unlock color themes for all of them.
 
 <p>
@@ -30,6 +30,7 @@ style. Stars from every game add up and unlock color themes for all of them.
   <img src="docs/screenshots/merge_muster.png" width="200" alt="Merge Muster">
   <img src="docs/screenshots/bolt_out.png" width="200" alt="Bolt Out">
   <img src="docs/screenshots/glyph_glow.png" width="200" alt="Glyph Glow">
+  <img src="docs/screenshots/spoke_spin.png" width="200" alt="Spoke Spin">
 </p>
 
 ## Fair play
@@ -299,6 +300,18 @@ other cells. Each level reveals a mirrored glyph that shimmers once found.
 Three stars for no slips. From level 11 the glyphs use two inks, from level
 21 three: pick the ink that matches the number, and runs of different inks
 may touch without a gap.
+
+### Spoke Spin
+A glowing core spins in the middle of the screen. Tap anywhere (or the
+Fire button) to shoot a spoke straight up into its rim, where it sticks
+and turns along. A spoke that lands too close to another one bounces off
+and costs one of your three lives; place every spoke in the quiver to
+clear the core. Later levels bring spokes pinned in from the start, sparks
+on the rim to collect, cores that sway back or surge to a stop, red armor
+that throws spokes off and moons that circle the core and block your
+shots. No bounces and no sparks left give three stars. Or play
+**Endless**: core after core with the same three lives, and your score is
+the number of cores you clear.
 
 ## Features
 
