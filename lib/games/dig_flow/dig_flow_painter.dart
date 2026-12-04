@@ -8,7 +8,8 @@ import '../../ui/app_theme.dart';
 import 'dig_flow_game.dart';
 import 'dig_flow_model.dart';
 
-/// Draws Dig Flow: grainy sand with dark tunnels, rock, the metal tank
+/// Draws Dig Flow in the app's dark glass style: dusky violet sand with
+/// dark tunnels, rock, the metal tank
 /// with its valve, water with a bright surface, glowing lava, sponges,
 /// the cups with their sprouts, the dig meter and the brush.
 class DigFlowPainter {
@@ -19,32 +20,39 @@ class DigFlowPainter {
     }
   }
 
-  static const Color _sandLight = Color(0xFFE9C27C);
-  static const Color _sandDark = Color(0xFFD0A15A);
-  static const Color _looseLight = Color(0xFFF3D9A4);
-  static const Color _looseDark = Color(0xFFDDBB7C);
-  static const Color _wetLight = Color(0xFF9C7446);
-  static const Color _wetDark = Color(0xFF835E36);
-  static const Color _grain = Color(0x40553311);
-  static const Color _tunnel = Color(0xFF2A1D14);
-  static const Color _tunnelShade = Color(0xFF1C130D);
-  static const Color _rock = Color(0xFF7D7A86);
-  static const Color _rockDark = Color(0xFF615E6A);
-  static const Color _rockLight = Color(0xFF9D9AA6);
-  static const Color _metal = Color(0xFF5B6B7E);
-  static const Color _metalLight = Color(0xFF8A9BB0);
-  static const Color _valve = Color(0xFFFF6B4A);
-  static const Color _water = Color(0xFF2F8FE8);
-  static const Color _waterDeep = Color(0xFF1D6CC4);
-  static const Color _waterTop = Color(0xFFA6E4FF);
-  static const Color _lava = Color(0xFFFF6A1F);
-  static const Color _lavaCore = Color(0xFFFFD25A);
-  static const Color _stone = Color(0xFF45424D);
-  static const Color _sponge = Color(0xFFFFD84D);
-  static const Color _spongeWet = Color(0xFF9CB8A8);
-  static const Color _soil = Color(0xFF3A2A1E);
-  static const Color _leafDry = Color(0xFF9A8455);
-  static const Color _leaf = Color(0xFF5FD27A);
+  // Dusky violet sand on the dark glass, so the field sits with the rest
+  // of the app; dug tunnels are the app's dark well.
+  static const Color _sandLight = Color(0xFF4A4163);
+  static const Color _sandDark = Color(0xFF3A3350);
+  static const Color _looseLight = Color(0xFF675B85);
+  static const Color _looseDark = Color(0xFF574C72);
+  static const Color _wetLight = Color(0xFF2E3A5E);
+  static const Color _wetDark = Color(0xFF26304F);
+  static const Color _grain = Color(0x26FFFFFF);
+  static const Color _rim = Color(0x33FFFFFF);
+  static const Color _surface = AppColors.accentMint;
+  static const Color _tunnel = AppColors.well;
+  static const Color _tunnelShade = Color(0xFF06060A);
+  static const Color _rock = Color(0xFF7A7690);
+  static const Color _rockDark = Color(0xFF66627C);
+  static const Color _rockLight = Color(0xFF9C98B4);
+  static const Color _metal = Color(0xFF3B4A66);
+  static const Color _metalLight = Color(0xFF6FA8FF);
+  static const Color _valve = AppColors.danger;
+  static const Color _valvePulse = Color(0xFFFFA3AE);
+  static const Color _water = Color(0xFF3FA9F5);
+  static const Color _waterDeep = Color(0xFF2479C9);
+  static const Color _waterTop = Color(0xFF9EE6FF);
+  static const Color _lava = Color(0xFFFF8A2A);
+  static const Color _lavaCore = Color(0xFFFFE07A);
+  static const Color _stone = Color(0xFF221F30);
+  static const Color _stoneDot = Color(0x40FFFFFF);
+  static const Color _sponge = Color(0xFFFFD86B);
+  static const Color _spongeWet = Color(0xFF8FB3C9);
+  static const Color _soil = Color(0xFF1A1726);
+  static const Color _leafDry = Color(0xFF7D7590);
+  static const Color _leaf = AppColors.accentMint;
+  static const Color _bloom = Color(0xFFFF6FB5);
 
   final List<double> _noise = List.filled(flowCols * flowRows, 0);
   final Map<String, TextPainter> _texts = {};
@@ -63,7 +71,7 @@ class DigFlowPainter {
         text: value,
         style: TextStyle(
           fontSize: size,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: color,
         ),
       ),
@@ -140,7 +148,7 @@ class DigFlowPainter {
             }
           case Tile.stone:
             _block(canvas, game, x, y, _stone);
-            _dot(canvas, game, x, y, n, const Color(0x55FFFFFF));
+            _dot(canvas, game, x, y, n, _stoneDot);
           case Tile.metal:
             _block(canvas, game, x, y, _metal);
             if (above != Tile.metal) {
@@ -158,7 +166,7 @@ class DigFlowPainter {
               game,
               x,
               y,
-              Color.lerp(_valve, const Color(0xFFFFB199), pulse * 0.5)!,
+              Color.lerp(_valve, _valvePulse, pulse * 0.5)!,
             );
           case Tile.water:
             _renderWater(canvas, game, x, y, above, n);
@@ -238,7 +246,7 @@ class DigFlowPainter {
     if (n > 0.55) _dot(canvas, game, x, y, (n * 3) % 1, _grain);
     if (above == Tile.empty && y > 0) {
       // A light rim along every dug edge.
-      _fill.color = const Color(0x33FFF4D8);
+      _fill.color = _rim;
       final r = _cellRect(game, x, y);
       canvas.drawRect(
         Rect.fromLTWH(r.left, r.top, r.width, game.cell * 0.18),
@@ -246,10 +254,10 @@ class DigFlowPainter {
       );
     }
     if (y == 0) {
-      _fill.color = const Color(0xFF6FBF5A);
+      _fill.color = _surface;
       final r = _cellRect(game, x, y);
       canvas.drawRect(
-        Rect.fromLTWH(r.left, r.top, r.width, game.cell * 0.3),
+        Rect.fromLTWH(r.left, r.top, r.width, game.cell * 0.18),
         _fill,
       );
     }
@@ -350,7 +358,7 @@ class DigFlowPainter {
         );
       }
       if (share >= 1) {
-        _fill.color = const Color(0xFFFF8FB1);
+        _fill.color = _bloom;
         canvas.drawCircle(top + Offset(0, -leaf * 0.5), leaf * 0.5, _fill);
       }
     }
