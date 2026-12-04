@@ -4,14 +4,18 @@ import '../arcade/arcade_level_screen.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
 import '../hub/hub_game.dart';
+import '../mastery.dart';
 import '../progress.dart';
 import '../settings.dart';
+import 'album_screen.dart';
 import 'app_theme.dart';
 import 'game_screen.dart';
 import 'glass_page.dart';
 import 'home_screen.dart';
+import 'mastery_badge.dart';
 import 'arcade_mode_screen.dart';
 import 'settings_screen.dart';
+import 'star_road_screen.dart';
 import 'stats_screen.dart';
 import 'themes_screen.dart';
 
@@ -369,6 +373,7 @@ class _HubScreenState extends State<HubScreen> {
 
   Widget _gameWidget(HubGame game, HubView view) {
     final status = _status(game);
+    final mastery = _progress.mastery(game.id);
     void onTap() => _open(game);
     void onLongPress() => _showGameMenu(game);
     return switch (view) {
@@ -377,6 +382,7 @@ class _HubScreenState extends State<HubScreen> {
         title: game.title,
         description: _description(game),
         status: status,
+        mastery: mastery,
         onTap: onTap,
         onLongPress: onLongPress,
       ),
@@ -384,6 +390,7 @@ class _HubScreenState extends State<HubScreen> {
         icon: game.icon,
         title: game.title,
         status: status,
+        mastery: mastery,
         onTap: onTap,
         onLongPress: onLongPress,
       ),
@@ -391,6 +398,7 @@ class _HubScreenState extends State<HubScreen> {
         icon: game.icon,
         title: game.title,
         status: status,
+        mastery: mastery,
         onTap: onTap,
         onLongPress: onLongPress,
       ),
@@ -493,8 +501,15 @@ class _HubScreenState extends State<HubScreen> {
                               (_) => ThemesScreen(
                                 progress: _progress,
                                 settings: _settings,
+                                sounds: widget.sounds,
                               ),
                             ),
+                          ),
+                          const SizedBox(width: 8),
+                          AlbumButton(
+                            progress: _progress,
+                            onPressed: () =>
+                                _push((_) => AlbumScreen(progress: _progress)),
                           ),
                           const SizedBox(width: 8),
                           RoundIconButton(
@@ -516,7 +531,12 @@ class _HubScreenState extends State<HubScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            StarCountPill(stars: _progress.totalStars),
+                            StarCountPill(
+                              stars: _progress.totalStars,
+                              onTap: () => _push(
+                                (_) => StarRoadScreen(progress: _progress),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -649,6 +669,7 @@ class HubCard extends StatelessWidget {
     required this.status,
     required this.onTap,
     this.onLongPress,
+    this.mastery = MasteryTier.none,
   });
 
   final IconData icon;
@@ -658,17 +679,20 @@ class HubCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
+  /// Mastery of the game, shown as a ring on the icon and in the status.
+  final MasteryTier mastery;
+
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: '$title, $status',
+      label: _hubLabel(title, status, mastery),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            _IconBadge(icon: icon, size: 56),
+            _IconBadge(icon: icon, size: 56, mastery: mastery),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -678,7 +702,7 @@ class HubCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(description, style: AppText.caption),
                   const SizedBox(height: 8),
-                  GlassPill(text: status),
+                  GlassPill(text: _withTier(status, mastery)),
                 ],
               ),
             ),
@@ -699,6 +723,7 @@ class HubCompactRow extends StatelessWidget {
     required this.status,
     required this.onTap,
     this.onLongPress,
+    this.mastery = MasteryTier.none,
   });
 
   final IconData icon;
@@ -707,17 +732,20 @@ class HubCompactRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
+  /// Mastery of the game, shown as a ring on the icon and in the status.
+  final MasteryTier mastery;
+
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: '$title, $status',
+      label: _hubLabel(title, status, mastery),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            _IconBadge(icon: icon, size: 40),
+            _IconBadge(icon: icon, size: 40, mastery: mastery),
             const SizedBox(width: 14),
             Expanded(
               child: Text(title, style: AppText.title.copyWith(fontSize: 18)),
@@ -725,7 +753,7 @@ class HubCompactRow extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                status,
+                _withTier(status, mastery),
                 style: AppText.caption,
                 textAlign: TextAlign.end,
               ),
@@ -747,6 +775,7 @@ class HubTile extends StatelessWidget {
     required this.status,
     required this.onTap,
     this.onLongPress,
+    this.mastery = MasteryTier.none,
   });
 
   final IconData icon;
@@ -755,10 +784,13 @@ class HubTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
+  /// Mastery of the game, shown as a ring on the icon and in the status.
+  final MasteryTier mastery;
+
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: '$title, $status',
+      label: _hubLabel(title, status, mastery),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
@@ -769,7 +801,7 @@ class HubTile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _IconBadge(icon: icon, size: 56),
+              _IconBadge(icon: icon, size: 56, mastery: mastery),
               const SizedBox(height: 12),
               // One line each, shrunk to fit, so every tile is as tall
               // as the others.
@@ -785,7 +817,7 @@ class HubTile extends StatelessWidget {
               const SizedBox(height: 8),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: GlassPill(text: status),
+                child: GlassPill(text: _withTier(status, mastery)),
               ),
             ],
           ),
@@ -795,20 +827,29 @@ class HubTile extends StatelessWidget {
   }
 }
 
+/// Screen-reader label of a hub game: 'Gate Drop, Level 3 · 3 ★', plus
+/// ', Silver mastery' once the game has a mastery tier.
+String _hubLabel(String title, String status, MasteryTier mastery) =>
+    mastery == MasteryTier.none
+    ? '$title, $status'
+    : '$title, $status, ${mastery.title} mastery';
+
+/// Status with the short tier name added, e.g. 'Level 9 · 20 ★ · Bronze'.
+String _withTier(String status, MasteryTier mastery) =>
+    mastery == MasteryTier.none ? status : '$status · ${mastery.title}';
+
 class _IconBadge extends StatelessWidget {
-  const _IconBadge({required this.icon, required this.size});
+  const _IconBadge({
+    required this.icon,
+    required this.size,
+    this.mastery = MasteryTier.none,
+  });
 
   final IconData icon;
   final double size;
+  final MasteryTier mastery;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: const BoxDecoration(
-      shape: BoxShape.circle,
-      gradient: AppColors.accentGradient,
-    ),
-    child: Icon(icon, color: AppColors.textOnAccent, size: size / 2),
-  );
+  Widget build(BuildContext context) =>
+      MasteryBadge(icon: icon, size: size, tier: mastery);
 }

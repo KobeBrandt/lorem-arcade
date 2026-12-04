@@ -3,6 +3,8 @@ import 'package:lorem_arcade/game/game_mode.dart';
 import 'package:lorem_arcade/main.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
+import 'package:lorem_arcade/ui/app_theme.dart';
+import 'package:lorem_arcade/ui/backgrounds.dart';
 import 'package:lorem_arcade/ui/confirm_dialog.dart';
 import 'package:lorem_arcade/ui/home_screen.dart';
 import 'package:lorem_arcade/ui/settings_screen.dart';
@@ -93,6 +95,99 @@ void main() {
     // Locked themes show their cost.
     expect(find.text('75'), findsOneWidget);
     expect(find.text('150'), findsOneWidget);
+  });
+
+  testWidgets('themes screen shows blocks and backgrounds with locks', (
+    tester,
+  ) async {
+    // 60 stars: Aurora (50) is open, Starfield (110) is locked.
+    final prefs = await _prefs({
+      for (var i = 1; i <= 20; i++) 'stars_levels_$i': 3,
+    });
+    final settings = Settings(prefs);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ThemesScreen(progress: Progress(prefs), settings: settings),
+      ),
+    );
+    expect(find.text('Next unlock at 75 stars.'), findsOneWidget);
+    expect(find.text('Blocks'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Backgrounds'), 200);
+    await tester.scrollUntilVisible(find.text('Starfield'), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('110'), findsOneWidget);
+    await tester.tap(find.text('Starfield'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(settings.backgroundTheme, BackgroundTheme.standard);
+    await tester.scrollUntilVisible(find.text('Aurora'), -200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aurora'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(settings.backgroundTheme, BackgroundTheme.aurora);
+    // Selected shows a check; Glow (no longer selected) does not.
+    final auroraCard = find.ancestor(
+      of: find.text('Aurora'),
+      matching: find.byType(UnlockCard),
+    );
+    expect(
+      find.descendant(
+        of: auroraCard,
+        matching: find.byIcon(Icons.check_circle_rounded),
+      ),
+      findsOneWidget,
+    );
+    final starfieldCard = find.ancestor(
+      of: find.text('Starfield'),
+      matching: find.byType(UnlockCard),
+    );
+    expect(
+      find.descendant(
+        of: starfieldCard,
+        matching: find.byIcon(Icons.lock_rounded),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('glow background follows the unlocked selection', (tester) async {
+    final prefs = await _prefs({'setting_background': 'grid'});
+    final settings = Settings(prefs);
+    var stars = 0;
+    await tester.pumpWidget(
+      BackgroundScope(
+        settings: settings,
+        stars: () => stars,
+        child: const GlowBackground(),
+      ),
+    );
+    AppBackground drawn() =>
+        tester.widget<AppBackground>(find.byType(AppBackground));
+    // Grid is saved but not unlocked: the default glow is drawn.
+    expect(drawn().theme, BackgroundTheme.standard);
+    stars = 600;
+    await settings.selectBackground(BackgroundTheme.grid, stars);
+    await tester.pump();
+    expect(drawn().theme, BackgroundTheme.grid);
+  });
+
+  testWidgets('every background draws, moving or still', (tester) async {
+    for (final background in BackgroundTheme.values) {
+      for (final reduceMotion in [false, true]) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: reduceMotion),
+            child: AppBackground(theme: background),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull, reason: background.title);
+        if (reduceMotion) {
+          // Nothing is left ticking with reduced motion.
+          expect(tester.hasRunningAnimations, isFalse);
+        }
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   group('Leave dialog', () {

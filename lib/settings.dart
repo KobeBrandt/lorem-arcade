@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'audio/sound_pack.dart';
+import 'celebration.dart';
 import 'game/game_feedback.dart';
 import 'hub/hub_game.dart';
 import 'ui/app_theme.dart';
@@ -32,6 +34,54 @@ enum BlockTheme {
     Color(0xFF878787),
     Color(0xFF666666),
     Color(0xFF4A4A4A),
+  ]),
+  sunset('Sunset', 225, [
+    Color(0xFFFF5E5B), // coral red
+    Color(0xFFFFA62B), // amber
+    Color(0xFFFFE66D), // sun yellow
+    Color(0xFFF06FC4), // dusk pink
+    Color(0xFFA77BFF), // violet
+    Color(0xFF5CC8FF), // evening sky
+  ]),
+  ocean('Ocean', 300, [
+    Color(0xFF00C2FF), // lagoon
+    Color(0xFF4D6BFF), // deep blue
+    Color(0xFF2EE6C5), // aqua
+    Color(0xFFC2F3FF), // foam
+    Color(0xFFFF7A8A), // coral
+    Color(0xFFFFD07A), // sand
+  ]),
+  forest('Forest', 400, [
+    Color(0xFFA8E05F), // leaf
+    Color(0xFF2FBF71), // emerald
+    Color(0xFFF2C14E), // ochre
+    Color(0xFFE07A4F), // clay
+    Color(0xFF4FC3C9), // stream
+    Color(0xFFE05A8A), // berry
+  ]),
+  candy('Candy', 525, [
+    Color(0xFFFF7EC7), // bubblegum
+    Color(0xFF7FF0FF), // ice
+    Color(0xFFFFF07A), // lemon
+    Color(0xFFB8FF7A), // apple
+    Color(0xFFC79BFF), // grape
+    Color(0xFFFFAE5C), // orange cream
+  ]),
+  gold('Gold', 700, [
+    Color(0xFFFFD54A), // gold
+    Color(0xFFC8CCD8), // silver
+    Color(0xFFD9894A), // bronze
+    Color(0xFFF0567A), // ruby
+    Color(0xFF3FD19A), // emerald
+    Color(0xFF5A8CFF), // sapphire
+  ]),
+  midnight('Midnight', 900, [
+    Color(0xFFFFF2B3), // moon
+    Color(0xFF9FE4FF), // ice
+    Color(0xFF7880FF), // indigo
+    Color(0xFFE08CFF), // orchid
+    Color(0xFF3FD3C0), // teal
+    Color(0xFFFF8FB0), // rose
   ]);
 
   const BlockTheme(this.title, this.cost, this.palette);
@@ -45,6 +95,36 @@ enum BlockTheme {
   BlockStyle get style => BlockStyle(palette: palette);
 
   bool unlockedWith(int stars) => stars >= cost;
+}
+
+/// App backgrounds (behind the hub, menus and games), unlocked with stars.
+/// Costs sit between the [BlockTheme] costs.
+enum BackgroundTheme {
+  standard('Glow', 0),
+  aurora('Aurora', 50),
+  starfield('Starfield', 110),
+  deepSea('Deep sea', 260),
+  ember('Ember', 450),
+  grid('Grid', 600);
+
+  const BackgroundTheme(this.title, this.cost);
+
+  final String title;
+
+  /// Total stars needed to unlock.
+  final int cost;
+
+  bool unlockedWith(int stars) => stars >= cost;
+}
+
+/// Lowest cost above [stars] among block themes and backgrounds, or null
+/// when everything is unlocked.
+int? nextUnlockCost(int stars) {
+  final costs = [
+    for (final t in BlockTheme.values) t.cost,
+    for (final b in BackgroundTheme.values) b.cost,
+  ].where((c) => c > stars);
+  return costs.isEmpty ? null : costs.reduce((a, b) => a < b ? a : b);
 }
 
 /// Okabe-Ito colors (without black), told apart with every common kind
@@ -110,6 +190,33 @@ class Settings extends ChangeNotifier {
     return selected.unlockedWith(stars)
         ? selected.style
         : BlockTheme.standard.style;
+  }
+
+  static const String _backgroundKey = 'setting_background';
+
+  /// The selected background (Glow when nothing or something unknown is
+  /// saved).
+  BackgroundTheme get backgroundTheme {
+    final name = _prefs.getString(_backgroundKey);
+    return BackgroundTheme.values.firstWhere(
+      (b) => b.name == name,
+      orElse: () => BackgroundTheme.standard,
+    );
+  }
+
+  /// Selects [background] when [stars] unlock it. Returns whether it did.
+  Future<bool> selectBackground(BackgroundTheme background, int stars) async {
+    if (!background.unlockedWith(stars)) return false;
+    await _prefs.setString(_backgroundKey, background.name);
+    notifyListeners();
+    return true;
+  }
+
+  /// The background to draw: the selected one, or Glow when it is no
+  /// longer unlocked.
+  BackgroundTheme background(int stars) {
+    final selected = backgroundTheme;
+    return selected.unlockedWith(stars) ? selected : BackgroundTheme.standard;
   }
 
   // Hub layout: hidden games, custom order, view and sort.
@@ -203,5 +310,54 @@ class Settings extends ChangeNotifier {
   Future<void> setHubSort(HubSort sort) async {
     await _prefs.setString(_sortKey, sort.name);
     notifyListeners();
+  }
+
+  // Win celebrations and sound packs, unlocked with stars.
+
+  static const String _celebrationKey = 'setting_celebration';
+  static const String _soundPackKey = 'setting_sound_pack';
+
+  /// The selected celebration (Default when nothing or something unknown
+  /// is saved).
+  Celebration get celebration => Celebration.values.firstWhere(
+    (c) => c.name == _prefs.getString(_celebrationKey),
+    orElse: () => Celebration.standard,
+  );
+
+  /// Selects [celebration] when [stars] unlock it. Returns whether it did.
+  Future<bool> selectCelebration(Celebration celebration, int stars) async {
+    if (!celebration.unlockedWith(stars)) return false;
+    await _prefs.setString(_celebrationKey, celebration.name);
+    notifyListeners();
+    return true;
+  }
+
+  /// What plays on a win: the selected celebration, or Default when it is
+  /// no longer unlocked.
+  Celebration celebrationFor(int stars) {
+    final selected = celebration;
+    return selected.unlockedWith(stars) ? selected : Celebration.standard;
+  }
+
+  /// The selected sound pack (Classic when nothing or something unknown
+  /// is saved).
+  SoundPack get soundPack => SoundPack.values.firstWhere(
+    (p) => p.name == _prefs.getString(_soundPackKey),
+    orElse: () => SoundPack.classic,
+  );
+
+  /// Selects [pack] when [stars] unlock it. Returns whether it did.
+  Future<bool> selectSoundPack(SoundPack pack, int stars) async {
+    if (!pack.unlockedWith(stars)) return false;
+    await _prefs.setString(_soundPackKey, pack.name);
+    notifyListeners();
+    return true;
+  }
+
+  /// What the game plays: the selected pack, or Classic when it is no
+  /// longer unlocked.
+  SoundPack soundPackFor(int stars) {
+    final selected = soundPack;
+    return selected.unlockedWith(stars) ? selected : SoundPack.classic;
   }
 }

@@ -304,10 +304,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   Widget _won(BuildContext context, ColorFlowGame game) {
+    final celebration = widget.settings.celebrationFor(
+      widget.progress.totalStars,
+    );
     switch (game.mode) {
       case GameMode.daily:
         final streak = widget.progress.dailyStreak(_today);
         return LevelCompleteScreen(
+          celebration: celebration,
           pill: streak == 1 ? 'Streak 1 day' : 'Streak $streak days',
           title: 'Daily solved',
           message: 'Come back tomorrow for a new puzzle.',
@@ -319,6 +323,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         );
       case GameMode.endless:
         return LevelCompleteScreen(
+          celebration: celebration,
           pill: 'Score ${game.hud.value.score ?? 0}',
           title: 'Board cleared',
           message: 'The next board is a bit bigger.',
@@ -327,6 +332,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         );
       default:
         return LevelCompleteScreen(
+          celebration: celebration,
           pill: 'Level ${game.level}',
           title: 'Level complete',
           message: 'Every tube is sorted.',

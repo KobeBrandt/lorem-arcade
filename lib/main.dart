@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show FlutterView;
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'game/game_feedback.dart';
 import 'progress.dart';
 import 'settings.dart';
 import 'ui/app_theme.dart';
+import 'ui/backgrounds.dart';
 import 'ui/hub_screen.dart';
 
 Future<void> main() async {
@@ -16,10 +18,15 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   final prefs = await SharedPreferences.getInstance();
   final settings = Settings(prefs);
+  final progress = Progress(prefs);
   final sounds = await SoundPlayer.load();
   sounds.enabled = settings.sound;
-  // Keep the player in step with the sound toggle.
-  settings.addListener(() => sounds.enabled = settings.sound);
+  unawaited(sounds.setPack(settings.soundPackFor(progress.totalStars)));
+  // Keep the player in step with the sound toggle and sound pack.
+  settings.addListener(() {
+    sounds.enabled = settings.sound;
+    unawaited(sounds.setPack(settings.soundPackFor(progress.totalStars)));
+  });
   // Phones play in portrait only; tablets may turn. Lock before the
   // first frame when the screen size is already known.
   final view = WidgetsBinding.instance.platformDispatcher.views.first;
@@ -27,9 +34,7 @@ Future<void> main() async {
   if (sizeKnown) {
     await SystemChrome.setPreferredOrientations(_orientationsFor(view));
   }
-  runApp(
-    ColorFlowApp(progress: Progress(prefs), settings: settings, sounds: sounds),
-  );
+  runApp(ColorFlowApp(progress: progress, settings: settings, sounds: sounds));
   if (!sizeKnown) {
     // Fallback: the screen size is known for sure once the first frame
     // is drawn.
@@ -73,6 +78,11 @@ class ColorFlowApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true)
           .copyWith(scaffoldBackgroundColor: AppColors.bgDeep),
+      builder: (context, child) => BackgroundScope(
+        settings: settings,
+        stars: () => progress.totalStars,
+        child: child!,
+      ),
       home: HubScreen(progress: progress, settings: settings, sounds: sounds),
     );
   }

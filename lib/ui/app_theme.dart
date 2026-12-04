@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'backgrounds.dart';
+
 /// Shared colors for the whole app (dark glass style).
 /// The Flame game and the Flutter widgets both read from here.
 abstract final class AppColors {
@@ -77,22 +79,16 @@ abstract final class AppText {
   );
 }
 
-/// Dark background with a soft glow from the bottom.
+/// The app background: by default a dark background with a soft glow
+/// from the bottom, or the unlocked background picked in Themes (see
+/// [BackgroundScope]).
 class GlowBackground extends StatelessWidget {
   const GlowBackground({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, 1.2),
-          radius: 1.3,
-          colors: [AppColors.bgGlow, AppColors.bgMid, AppColors.bgDeep],
-          stops: [0, 0.55, 1],
-        ),
-      ),
-      child: SizedBox.expand(),
+    return SizedBox.expand(
+      child: AppBackground(theme: BackgroundScope.of(context)),
     );
   }
 }

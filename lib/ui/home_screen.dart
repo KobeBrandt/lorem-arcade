@@ -116,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           (_) => ThemesScreen(
                             progress: widget.progress,
                             settings: widget.settings,
+                            sounds: widget.sounds,
                           ),
                         ),
                       ),

@@ -4,12 +4,17 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'game/game_mode.dart';
+import 'mastery.dart';
 
 /// Saved progress, separate per mode.
 class Progress {
   Progress(this._prefs);
 
   final SharedPreferences _prefs;
+
+  /// The saved values, for add-ons that keep their own keys (the
+  /// sticker album's seen list).
+  SharedPreferences get prefs => _prefs;
 
   static const String _endlessBestKey = 'endless_best';
 
@@ -285,6 +290,36 @@ class Progress {
         0,
         (sum, key) => sum + (_prefs.getInt(key) ?? 0) ~/ endlessPointsPerStar,
       );
+
+  // Mastery per game, see [MasteryTier].
+
+  /// Hub id of Color Flow, whose stars are saved per mode.
+  static const String colorFlowId = 'colorFlow';
+
+  /// Stars that count toward the mastery of the hub game [id]. For Color
+  /// Flow these are the stars of all its level modes (not the daily).
+  int masteryStars(String id) {
+    if (id != colorFlowId) return gameStars(id);
+    var sum = 0;
+    for (final mode in GameMode.values.where((m) => m.hasLevels)) {
+      sum += gameStars(mode.name);
+    }
+    return sum;
+  }
+
+  /// Whether levels 1 to [MasteryTier.crownLevels] of the hub game [id]
+  /// all have 3 stars. For Color Flow this is its Levels mode.
+  bool masteryPerfect(String id) {
+    final key = id == colorFlowId ? GameMode.levels.name : id;
+    for (var level = 1; level <= MasteryTier.crownLevels; level++) {
+      if (gameLevelStars(key, level) < 3) return false;
+    }
+    return true;
+  }
+
+  /// Mastery tier of the hub game [id].
+  MasteryTier mastery(String id) =>
+      MasteryTier.forStars(masteryStars(id), perfect: masteryPerfect(id));
 
   static DateTime _yesterday(DateTime day) =>
       DateTime(day.year, day.month, day.day - 1);

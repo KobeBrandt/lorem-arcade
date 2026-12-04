@@ -93,41 +93,67 @@ class StarRow extends StatelessWidget {
 
 const Color starColor = Color(0xFFFFD86B);
 
-/// Small pill with a star icon and a count.
+/// Small pill with a star icon and a count. With [onTap] it is a button
+/// (the hub opens the star road with it).
 class StarCountPill extends StatelessWidget {
-  const StarCountPill({super.key, required this.stars});
+  const StarCountPill({super.key, required this.stars, this.onTap});
 
   final int stars;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final pill = _pill();
+    if (onTap == null) {
+      return Semantics(
+        label: '$stars stars',
+        child: ExcludeSemantics(child: pill),
+      );
+    }
     return Semantics(
+      button: true,
       label: '$stars stars',
-      child: ExcludeSemantics(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.glassStrong,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(color: AppColors.glassBorder),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.star_rounded, color: starColor, size: 18),
-              const SizedBox(width: 4),
-              Text(
-                '$stars',
-                style: AppText.caption.copyWith(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.text,
-                ),
-              ),
-            ],
-          ),
+      hint: 'Open star road',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          onTap: onTap,
+          child: pill,
         ),
       ),
     );
   }
+
+  Widget _pill() => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: AppColors.glassStrong,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      border: Border.all(color: AppColors.glassBorder),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.star_rounded, color: starColor, size: 18),
+        const SizedBox(width: 4),
+        Text(
+          '$stars',
+          style: AppText.caption.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.text,
+          ),
+        ),
+        if (onTap != null)
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.textMuted,
+            size: 18,
+          ),
+      ],
+    ),
+  );
 }

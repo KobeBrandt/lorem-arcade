@@ -2,7 +2,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../celebration.dart';
 import 'app_theme.dart';
+import 'celebration_overlay.dart';
 import 'glass_page.dart';
 
 /// Win view in the same dark glass style as the game: blurred board
@@ -21,6 +23,7 @@ class LevelCompleteScreen extends StatefulWidget {
     this.onSecondary,
     this.tertiaryLabel,
     this.onTertiary,
+    this.celebration,
   });
 
   final String pill;
@@ -40,6 +43,10 @@ class LevelCompleteScreen extends StatefulWidget {
   /// the second one replays the level).
   final String? tertiaryLabel;
   final VoidCallback? onTertiary;
+
+  /// Effect played over the card. Pass it only for wins; null (or
+  /// Default) plays nothing.
+  final Celebration? celebration;
 
   @override
   State<LevelCompleteScreen> createState() => _LevelCompleteScreenState();
@@ -61,7 +68,8 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
   @override
   Widget build(BuildContext context) {
     final curve = CurvedAnimation(parent: _intro, curve: Curves.easeOutCubic);
-    return FadeTransition(
+    final celebration = widget.celebration;
+    final card = FadeTransition(
       opacity: curve,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
@@ -120,6 +128,16 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
           ),
         ),
       ),
+    );
+    if (celebration == null || celebration == Celebration.standard) {
+      return card;
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        card,
+        Positioned.fill(child: CelebrationOverlay(celebration: celebration)),
+      ],
     );
   }
 

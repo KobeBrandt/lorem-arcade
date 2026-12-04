@@ -1,7 +1,9 @@
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
+import '../album/sticker_album.dart';
 import '../game/game_feedback.dart';
+import '../mastery.dart';
 import '../progress.dart';
 import '../settings.dart';
 import '../ui/app_theme.dart';
@@ -44,6 +46,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       : widget.progress.gameLevel(widget.game.id);
   late ArcadeLevelGame _game;
   ArcadeResult? _result;
+
+  /// Mastery tier this win reached, or null when the tier stayed.
+  MasteryTier? _tierUp;
+
+  /// Line for the win card when the win earned stickers, else empty.
+  String _stickerLine = '';
   bool _paused = false;
   bool _dialogOpen = false;
 
@@ -84,6 +92,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     old.result.removeListener(_onResult);
     setState(() {
       _result = null;
+      _tierUp = null;
       _paused = false;
       _game = _build();
     });
@@ -104,12 +113,21 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       }
     } else if (result.won) {
       widget.sounds.win();
+      final tierBefore = widget.progress.mastery(widget.game.id);
+      final album = StickerAlbum(widget.progress);
+      final before = album.earnedIds;
       await widget.progress.recordGameStars(
         widget.game.id,
         _level,
         result.stars,
       );
+      final after = widget.progress.mastery(widget.game.id);
+      _tierUp = after.index > tierBefore.index ? after : null;
       await widget.progress.setGameLevel(widget.game.id, _level + 1);
+      final gained = StickerAlbum.gained(before, album.earnedIds);
+      _stickerLine = gained.isEmpty
+          ? ''
+          : '\nNew sticker! ${gained.map((s) => s.name).join(', ')}';
     } else {
       widget.sounds.fail();
     }
@@ -283,12 +301,17 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       ? LevelCompleteScreen(
           pill: 'Level $_level',
           title: 'Level complete',
-          message: switch (result.stars) {
-            3 => 'Perfect run.',
-            2 => 'Nice. Play it again for 3 stars.',
-            _ => 'Done. There is room for more stars.',
-          },
+          message:
+              _withTierUp(switch (result.stars) {
+                3 => 'Perfect run.',
+                2 => 'Nice. Play it again for 3 stars.',
+                _ => 'Done. There is room for more stars.',
+              }) +
+              _stickerLine,
           stars: result.stars,
+          celebration: widget.settings.celebrationFor(
+            widget.progress.totalStars,
+          ),
           buttonLabel: 'Next level',
           onPressed: _next,
           secondaryLabel: result.stars < 3 ? 'Play again' : 'Home',
@@ -307,6 +330,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           secondaryLabel: 'Home',
           onSecondary: () => Navigator.of(context).pop(),
         );
+
+  /// Adds a 'Silver mastery!' line when this win reached a new tier.
+  String _withTierUp(String message) {
+    final tier = _tierUp;
+    return tier == null ? message : '$message\n${tier.reachedLabel}';
+  }
 
   Widget _pausedCard() => ColoredBox(
     color: AppColors.bgDeep.withValues(alpha: 0.6),

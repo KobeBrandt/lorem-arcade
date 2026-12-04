@@ -162,6 +162,62 @@ void main() {
       expect(s.blockStyle(10).palette, AppColors.blocks);
       expect(s.blockStyle(150).palette, BlockTheme.mono.palette);
     });
+
+    test('block themes go up to 900 stars in rising cost order', () {
+      final costs = [for (final t in BlockTheme.values) t.cost];
+      expect(costs, [0, 30, 75, 150, 225, 300, 400, 525, 700, 900]);
+      expect(BlockTheme.midnight.unlockedWith(899), isFalse);
+      expect(BlockTheme.midnight.unlockedWith(900), isTrue);
+    });
+
+    test('theme colors stand out on the dark background', () {
+      for (final theme in BlockTheme.values) {
+        if (theme == BlockTheme.mono) continue; // Grays, shapes tell apart.
+        for (final color in theme.palette) {
+          final contrast =
+              (color.computeLuminance() + 0.05) /
+              (AppColors.bgDeep.computeLuminance() + 0.05);
+          expect(contrast, greaterThan(4.5), reason: '${theme.title} $color');
+        }
+      }
+    });
+
+    test('backgrounds unlock at their star cost, between theme costs', () {
+      final costs = [for (final b in BackgroundTheme.values) b.cost];
+      expect(costs, [0, 50, 110, 260, 450, 600]);
+      final themeCosts = {for (final t in BlockTheme.values) t.cost};
+      expect(costs.skip(1).where(themeCosts.contains), isEmpty);
+      expect(BackgroundTheme.aurora.unlockedWith(49), isFalse);
+      expect(BackgroundTheme.aurora.unlockedWith(50), isTrue);
+    });
+
+    test('background is saved and needs its stars', () async {
+      final prefs = await _prefs();
+      final s = Settings(prefs);
+      expect(s.backgroundTheme, BackgroundTheme.standard);
+      var calls = 0;
+      s.addListener(() => calls++);
+      expect(await s.selectBackground(BackgroundTheme.starfield, 109), isFalse);
+      expect(s.backgroundTheme, BackgroundTheme.standard);
+      expect(await s.selectBackground(BackgroundTheme.starfield, 110), isTrue);
+      expect(calls, 1);
+      expect(Settings(prefs).backgroundTheme, BackgroundTheme.starfield);
+    });
+
+    test('a saved background above the current stars falls back', () async {
+      final s = Settings(await _prefs({'setting_background': 'grid'}));
+      expect(s.background(10), BackgroundTheme.standard);
+      expect(s.background(600), BackgroundTheme.grid);
+      final unknown = Settings(await _prefs({'setting_background': 'nope'}));
+      expect(unknown.background(9999), BackgroundTheme.standard);
+    });
+
+    test('next unlock is the lowest cost above the stars', () {
+      expect(nextUnlockCost(0), 30);
+      expect(nextUnlockCost(30), 50);
+      expect(nextUnlockCost(600), 700);
+      expect(nextUnlockCost(900), isNull);
+    });
   });
 
   group('Level saved on win', () {
