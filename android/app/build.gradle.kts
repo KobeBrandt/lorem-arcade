@@ -60,6 +60,14 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+        // With the release key at hand, debug builds use it too, so a debug
+        // build installs over a release from GitHub (and back) without
+        // wiping progress. Android refuses an update signed by another key.
+        debug {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 }
 

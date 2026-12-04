@@ -332,6 +332,10 @@ Release builds are signed with the key described in `android/key.properties`
 and Gradle prints a warning; such a build must not be published.
 `storeFile` is read relative to `android/app/`; an absolute path works too.
 
+When that file is there, debug builds use the same key, so a debug build
+installs over a release (and back) without losing progress. Android refuses
+an update signed with a different key.
+
 ### Releases
 
 Pushing a tag like `v0.8.0` builds a signed release APK on GitHub Actions
