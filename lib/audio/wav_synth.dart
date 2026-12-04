@@ -7,6 +7,10 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'sound_pack.dart';
+
+part 'pack_synth.dart';
+
 const int sampleRate = 44100;
 
 /// Highest allowed amplitude (about -6 dBFS) for any sound.

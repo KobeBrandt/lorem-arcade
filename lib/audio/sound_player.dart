@@ -4,6 +4,7 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../game/game_feedback.dart';
+import 'sound_pack.dart';
 import 'wav_synth.dart' show completeLevels;
 
 /// Plays the game's sound effects from `assets/audio/` with flame_audio.
@@ -16,9 +17,16 @@ class SoundPlayer implements GameSounds {
   /// When false, every method does nothing.
   bool enabled = true;
 
-  final AudioPool? _tapPool;
-  final AudioPool? _whooshPool;
-  final AudioPool? _blockedPool;
+  AudioPool? _tapPool;
+  AudioPool? _whooshPool;
+  AudioPool? _blockedPool;
+
+  /// The sound pack every sound is played from.
+  SoundPack get pack => _pack;
+  SoundPack _pack = SoundPack.classic;
+
+  /// Counts pack changes, so a slow load never overrides a newer pack.
+  int _packChanges = 0;
 
   static const Duration _tapGap = Duration(milliseconds: 40);
   static const Duration _whooshGap = Duration(milliseconds: 80);
@@ -54,6 +62,59 @@ class SoundPlayer implements GameSounds {
             ),
           );
 
+  /// Every sound file of [pack], relative to `assets/audio/`.
+  static List<String> filesFor(SoundPack pack) => [
+    for (final name in [
+      _tapFile,
+      _whooshFile,
+      _blockedFile,
+      for (var level = 1; level <= completeLevels; level++)
+        _completeFile(level),
+      _winFile,
+      _failFile,
+    ])
+      pack.file(name),
+  ];
+
+  /// Switches every sound to [pack]: one-shot sounds at once, the pooled
+  /// ones (tap, whoosh, blocked) once their new pools are ready. Never
+  /// throws.
+  Future<void> setPack(SoundPack pack) async {
+    if (pack == _pack) return;
+    _pack = pack;
+    final change = ++_packChanges;
+    try {
+      await FlameAudio.audioCache.loadAll(filesFor(pack));
+    } catch (error) {
+      debugPrint('SoundPlayer: preload of ${pack.name} failed: $error');
+    }
+    final pools = await _createPools(pack);
+    if (change != _packChanges) {
+      for (final pool in pools) {
+        _disposePool(pool);
+      }
+      return;
+    }
+    final old = [_tapPool, _whooshPool, _blockedPool];
+    _tapPool = pools[0];
+    _whooshPool = pools[1];
+    _blockedPool = pools[2];
+    for (final pool in old) {
+      _disposePool(pool);
+    }
+  }
+
+  static Future<List<AudioPool?>> _createPools(SoundPack pack) => Future.wait([
+    _createPool(pack.file(_tapFile), maxPlayers: 4),
+    _createPool(pack.file(_whooshFile), maxPlayers: 3),
+    _createPool(pack.file(_blockedFile), maxPlayers: 2),
+  ]);
+
+  void _disposePool(AudioPool? pool) {
+    if (pool == null) return;
+    _guard(pool.dispose);
+  }
+
   /// Preloads every sound. Never throws; a sound that fails to load is
   /// simply silent.
   static Future<SoundPlayer> load() async {
@@ -63,23 +124,11 @@ class SoundPlayer implements GameSounds {
       debugPrint('SoundPlayer: audio context failed: $error');
     }
     try {
-      await FlameAudio.audioCache.loadAll([
-        _tapFile,
-        _whooshFile,
-        _blockedFile,
-        for (var level = 1; level <= completeLevels; level++)
-          _completeFile(level),
-        _winFile,
-        _failFile,
-      ]);
+      await FlameAudio.audioCache.loadAll(filesFor(SoundPack.classic));
     } catch (error) {
       debugPrint('SoundPlayer: preload failed: $error');
     }
-    final pools = await Future.wait([
-      _createPool(_tapFile, maxPlayers: 4),
-      _createPool(_whooshFile, maxPlayers: 3),
-      _createPool(_blockedFile, maxPlayers: 2),
-    ]);
+    final pools = await _createPools(SoundPack.classic);
     return SoundPlayer._(pools[0], pools[1], pools[2]);
   }
 
@@ -123,19 +172,19 @@ class SoundPlayer implements GameSounds {
   @override
   void complete(int combo) {
     if (!enabled) return;
-    _play(_completeFile(combo.clamp(1, completeLevels)));
+    _play(_pack.file(_completeFile(combo.clamp(1, completeLevels))));
   }
 
   @override
   void win() {
     if (!enabled) return;
-    _play(_winFile);
+    _play(_pack.file(_winFile));
   }
 
   @override
   void fail() {
     if (!enabled) return;
-    _play(_failFile);
+    _play(_pack.file(_failFile));
   }
 
   bool _ready(Duration? last, Duration gap) =>
