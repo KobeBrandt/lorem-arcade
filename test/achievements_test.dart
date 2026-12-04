@@ -63,7 +63,7 @@ void main() {
     test('ids are unique and stable', () {
       final ids = allAchievements.map((a) => a.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
-      expect(ids, hasLength(157));
+      expect(ids, hasLength(155));
       expect(achievementSetById('kings')!.achievements.map((a) => a.id), [
         'kings_win1',
         'kings_win10',
@@ -146,7 +146,6 @@ void main() {
             ..._stars('mooMunch', 30), // secret, not a game here
             'stars_daily_20260101': 2,
             'daily_longest': 7,
-            'daily3_longest': 3,
           }),
         ),
       );
@@ -156,8 +155,6 @@ void main() {
       expect(book.value(_a('arcade_games10')), 4);
       expect(book.value(_a('arcade_stars250')), 212);
       expect(book.isUnlocked(_a('arcade_daily7')), isTrue);
-      expect(book.isUnlocked(_a('arcade_daily3x3')), isTrue);
-      expect(book.value(_a('arcade_daily3x7')), 3);
       expect(book.value(_a('arcade_bronzeAll')), 3);
       expect(book.value(_a('arcade_gold3')), 2);
       expect(book.isUnlocked(_a('arcade_crown1')), isTrue);
@@ -225,6 +222,28 @@ void main() {
       await book.migrate();
       expect(prefs.getStringList(AchievementBook.seenKey), ['kings_win1']);
     });
+
+    test('migration drops the old Daily 3 keys', () async {
+      final prefs = await _prefs({
+        ..._migrated,
+        'daily3': '{"day":20260101,"picks":[],"done":[]}',
+        'daily3_streak': '20260101:3',
+        'daily3_longest': 3,
+        'daily_longest': 7,
+        AchievementBook.seenKey: ['arcade_daily3x3', 'arcade_daily7'],
+      });
+      final book = AchievementBook(Progress(prefs));
+      await book.migrate();
+      for (final key in AchievementBook.oldDailyThreeKeys) {
+        expect(prefs.containsKey(key), isFalse, reason: key);
+      }
+      // Color Flow's daily streak stays; a removed id in the seen list
+      // matches nothing.
+      expect(prefs.getInt('daily_longest'), 7);
+      expect(book.hasNew, isFalse);
+      await book.markSeen(allAchievements);
+      expect(book.hasNew, isFalse);
+    });
   });
 
   group('screen', () {
@@ -289,7 +308,7 @@ void main() {
       // A closed set opens on tap.
       expect(find.byKey(const Key('achievement_arcade_games3')), findsNothing);
       await tester.tap(
-        find.bySemanticsLabel(RegExp(r'^Whole arcade, \d+ of 12 achievements')),
+        find.bySemanticsLabel(RegExp(r'^Whole arcade, \d+ of 10 achievements')),
       );
       await tester.pump();
       expect(

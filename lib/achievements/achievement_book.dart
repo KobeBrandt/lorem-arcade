@@ -18,6 +18,13 @@ class AchievementBook {
   /// Seen list of the sticker album that achievements replaced.
   static const String oldSeenKey = 'album_seen';
 
+  /// Saved keys of the removed Daily 3.
+  static const List<String> oldDailyThreeKeys = [
+    'daily3',
+    'daily3_streak',
+    'daily3_longest',
+  ];
+
   SharedPreferences get _prefs => progress.prefs;
 
   /// How far [achievement] is, at most its target.
@@ -38,8 +45,13 @@ class AchievementBook {
 
   /// First start with achievements: everything already unlocked counts as
   /// seen, so an update does not flood the player with new badges. Also
-  /// drops the old sticker album's seen list.
+  /// drops the old sticker album's seen list, and on every start the
+  /// saved data of the removed Daily 3. Ids of removed achievements may
+  /// stay in the seen list; they match nothing.
   Future<void> migrate() async {
+    for (final key in oldDailyThreeKeys) {
+      if (_prefs.containsKey(key)) await _prefs.remove(key);
+    }
     if (_prefs.containsKey(seenKey)) return;
     await _prefs.setStringList(seenKey, unlockedIds.toList()..sort());
     await _prefs.remove(oldSeenKey);
