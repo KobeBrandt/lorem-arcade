@@ -10,6 +10,8 @@ import 'package:flame/game.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/zen.dart';
+
 /// Records every sound the game asks for.
 class _FakeSounds implements GameSounds {
   final List<String> events = [];
@@ -409,6 +411,43 @@ void main() {
         game.onGameResize(Vector2(1024, 700));
         expect(game.laneTapRect(0).left, greaterThan(200));
         game.render(Canvas(PictureRecorder()));
+      },
+    );
+  });
+
+  group('Zen', () {
+    testWithGame<BeadBeltGame>(
+      'a jammed belt empties into the hopper and the level goes on',
+      () => BeadBeltGame(
+        zenSetup(1),
+        level: const BeadBeltLevel(
+          number: 1,
+          colorCount: 2,
+          dockCount: 1,
+          beltCapacity: 4,
+          beltSpeed: 4,
+          feedInterval: 0.1,
+          lanes: [
+            [BeadBucket(0, 4)],
+            [BeadBucket(1, 4)],
+          ],
+          reservoir: [1, 1, 1, 1, 0, 0, 0, 0],
+        ),
+      ),
+      (game) async {
+        _prepare(game);
+        expect(game.tapLane(0), isTrue);
+        var jams = 0;
+        for (var i = 0; i < 60 * 60 && game.result.value == null; i++) {
+          final before = game.model.beltCount;
+          game.update(1 / 60);
+          if (before == 4 && game.model.beltCount == 0) jams++;
+          if (game.model.filledBuckets == 1 && game.model.docks[0] == null) {
+            game.tapLane(1);
+          }
+        }
+        expect(jams, greaterThan(0));
+        expect(game.result.value?.won, isTrue);
       },
     );
   });

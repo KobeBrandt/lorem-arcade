@@ -244,6 +244,29 @@ enum ArcadeGame {
     _ => false,
   };
 
+  /// True for the real-time games ([ArcadeLevelGame.isRealTime]), which
+  /// can also be played in Zen: no lives, no fail and no stars (see
+  /// [ArcadeSetup.zen]).
+  bool get hasZen => switch (this) {
+    beadBelt ||
+    cogClash ||
+    gateDrop ||
+    douse ||
+    bankShot ||
+    pinDrop ||
+    inkRamp ||
+    totterTower ||
+    digFlow ||
+    mergeMuster ||
+    spokeSpin ||
+    mooMunch => true,
+    _ => false,
+  };
+
+  /// True when the game opens on a mode list (Levels, Endless, Zen)
+  /// instead of straight into its levels.
+  bool get hasModes => hasEndless || hasZen;
+
   /// Key for saved progress: `level_{id}` and `stars_{id}_{level}`.
   String get id => name;
 }

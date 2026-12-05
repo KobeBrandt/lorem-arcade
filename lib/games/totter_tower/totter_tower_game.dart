@@ -38,11 +38,14 @@ class TotterWobble {
 /// The endless run ([TotterTowerGame.endless]) never ends on height:
 /// keep stacking; the score is the best standing height in tenths of a
 /// block, and it ends when three blocks have fallen.
+///
+/// In Zen ([ArcadeSetup.zen]) fallen blocks cost nothing and the blocks
+/// keep coming, see [TotterPlay.zen].
 class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   /// One level of the level list.
   TotterTowerGame(super.setup)
     : endless = false,
-      play = TotterPlay.level(buildTotterLevel(setup.level)) {
+      play = TotterPlay.level(buildTotterLevel(setup.level), zen: setup.zen) {
     _updateStatus();
   }
 
@@ -300,6 +303,8 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     final text = endless
         ? 'Height ${(play.height * 10).floor()} · Best ${play.score} · '
               'Lives ${play.lives}'
+        : setup.zen
+        ? 'Blocks ${play.used}'
         : 'Blocks ${play.used}/${play.level!.par} · '
               'Left ${play.piecesLeft} · Lives ${play.lives}';
     if (text == _status) return;
@@ -350,10 +355,13 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
         if (play.hold > 0)
           'above the line, hold ${(TotterPlay.holdTime - play.hold).ceil()} '
               'more seconds',
-        'blocks ${play.used} of par ${play.level!.par}, '
-            '${play.piecesLeft} left',
+        if (setup.zen)
+          plural(play.used, 'block')
+        else
+          'blocks ${play.used} of par ${play.level!.par}, '
+              '${play.piecesLeft} left',
       ],
-      plural(play.lives, 'life', 'lives'),
+      if (!setup.zen) plural(play.lives, 'life', 'lives'),
       if (top != null) 'tower top ${sideWords(top.position.x)}',
       if (hang != null)
         'hanging ${pieceWords(hang, play.turns)}, ${sideWords(play.hangX)}'

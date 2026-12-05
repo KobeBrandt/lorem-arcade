@@ -23,6 +23,10 @@ import 'dig_flow_painter.dart';
 /// every cup holds the water it needs. Stars: one for winning, one for
 /// digging at most [DigFlowLevel.par] cells, one for at least
 /// [DigFlowLevel.great] water in the cups.
+///
+/// In Zen ([ArcadeSetup.zen]) a pour that goes wrong (lava in a cup or
+/// too little water) is not lost: the field goes back to its start, so
+/// the player can dig again.
 class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   DigFlowGame(super.setup) : level = buildDigFlowLevel(setup.level) {
     grid = level.grid.copy();
@@ -33,7 +37,10 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   static const double stepsPerSecond = 36;
 
   final DigFlowLevel level;
-  late final FlowGrid grid;
+  late FlowGrid grid;
+
+  /// Times Zen put the field back after a pour went wrong.
+  int zenResets = 0;
   final DigFlowPainter _painter = DigFlowPainter();
 
   /// Cells dug so far.
@@ -191,7 +198,7 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     }
     if (grid.lavaInGoal) {
       if (setup.haptics) HapticFeedback.heavyImpact();
-      finish(const ArcadeResult.lost('Lava reached the cup'));
+      _lose('Lava reached the cup');
       return;
     }
     if (!opened) return;
@@ -209,8 +216,23 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
         ),
       );
     } else {
-      finish(const ArcadeResult.lost('Not enough water reached the cup'));
+      _lose('Not enough water reached the cup');
     }
+  }
+
+  /// Loses the level, or in Zen puts the field back to its start.
+  void _lose(String reason) {
+    if (!setup.zen) {
+      finish(ArcadeResult.lost(reason));
+      return;
+    }
+    zenResets++;
+    grid = level.grid.copy();
+    dug = 0;
+    _milestone = 0;
+    _accumulator = 0;
+    setup.sounds.whoosh();
+    _updateStatus();
   }
 
   void _cheer() {

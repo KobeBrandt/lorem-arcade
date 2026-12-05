@@ -12,6 +12,8 @@ import 'package:lorem_arcade/games/ink_ramp/ink_ramp_levels.dart';
 import 'package:lorem_arcade/games/ink_ramp/ink_ramp_model.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 ArcadeSetup _setup(int level, [GameSounds sounds = const SilentSounds()]) =>
     ArcadeSetup(
       level: level,
@@ -326,6 +328,23 @@ void main() {
     await tester.tap(find.text('Reset'));
     await tester.pump();
     expect(find.text('Go'), findsOneWidget);
+  });
+
+  group('Zen', () {
+    test('ink never runs out', () {
+      final game = InkRampGame(zenSetup(1));
+      expect(game.beginStroke(const Offset(5, 30)), isTrue);
+      var y = 30.0;
+      for (var i = 0; i < 400; i++) {
+        final x = i.isEven ? 5.0 : 95.0;
+        y += 0.05;
+        game.extendStroke(Offset(x, y));
+      }
+      game.endStroke();
+      expect(game.inkUsed, greaterThan(game.board.budget * 2));
+      expect(game.status.value, isNot(contains('Ink')));
+      expect(game.result.value, isNull);
+    });
   });
 }
 

@@ -19,10 +19,21 @@ enum MusterPhase {
 /// The rules of one level, without any drawing: coins, the player's
 /// grid, the battles in order. Survivors of a won battle keep their
 /// cells (at full health) and the reward is paid before the next one.
+///
+/// In Zen ([zen]) a lost battle is not the end: the run goes back to
+/// planning the same battle, with the army and coins as they were before
+/// it (see [retries]).
 class MusterRun {
-  MusterRun(this.config) : coins = config.startCoins;
+  MusterRun(this.config, {this.zen = false}) : coins = config.startCoins;
 
   final MusterLevel config;
+
+  /// Zen (`ArcadeSetup.zen`): a lost battle can be planned and fought
+  /// again.
+  final bool zen;
+
+  /// Lost battles that went back to planning in Zen.
+  int retries = 0;
 
   final MusterGrid grid = MusterGrid();
   int coins;
@@ -106,7 +117,8 @@ class MusterRun {
     final b = battle;
     if (phase != MusterPhase.battle || b == null || !b.isOver) return;
     if (!b.playerWon!) {
-      phase = MusterPhase.lost;
+      if (zen) retries++;
+      phase = zen ? MusterPhase.plan : MusterPhase.lost;
       return;
     }
     final standing = b.playerSurvivors;

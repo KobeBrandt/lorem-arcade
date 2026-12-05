@@ -10,6 +10,8 @@ import 'package:lorem_arcade/games/spoke_spin/spoke_model.dart';
 import 'package:lorem_arcade/games/spoke_spin/spoke_spin_game.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 ArcadeSetup _setup(int level) => ArcadeSetup(
   level: level,
   style: const BlockStyle(palette: AppColors.blocks),
@@ -405,6 +407,26 @@ void main() {
         game.render(canvas);
         recorder.endRecording();
       }
+    });
+  });
+
+  group('Zen', () {
+    test('a bounce costs no life and the spoke stays in the quiver', () {
+      final play = SpokePlay.level(_still(pinned: [impactAngle]), zen: true);
+      for (var i = 0; i < startLives + 2; i++) {
+        _shoot(play);
+      }
+      expect(play.outcome, isNull);
+      expect(play.lives, startLives);
+      expect(play.misses, startLives + 2);
+      expect(play.quiver, 3);
+      expect(play.canFire, isTrue);
+    });
+
+    test('the game passes Zen to the play and drops the lives', () {
+      final game = SpokeSpinGame(zenSetup(1));
+      expect(game.play.zen, isTrue);
+      expect(game.status.value, isNot(contains('Lives')));
     });
   });
 }

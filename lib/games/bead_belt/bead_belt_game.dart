@@ -127,8 +127,20 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     if (model.isCleared) {
       finish(ArcadeResult.won(model.stars));
     } else if (model.isJammed) {
-      finish(const ArcadeResult.lost('The belt jammed'));
+      _onJam();
     }
+  }
+
+  /// A jammed belt loses the level, or in Zen empties back into the
+  /// hopper and turns on.
+  void _onJam() {
+    if (!setup.zen) {
+      finish(const ArcadeResult.lost('The belt jammed'));
+      return;
+    }
+    model.unjam();
+    setup.sounds.whoosh();
+    _updateStatus();
   }
 
   @override

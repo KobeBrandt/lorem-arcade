@@ -9,7 +9,10 @@ import 'app_theme.dart';
 import 'glass_page.dart';
 import 'hub_screen.dart';
 
-/// Mode list of a hub game with an endless run: Levels and Endless.
+/// Mode list of a hub game with more than its levels
+/// ([ArcadeGame.hasModes]): Levels, Endless when the game has an endless
+/// run, and Zen for the real-time games (no lives, no fail, no stars,
+/// nothing saved).
 class ArcadeModeScreen extends StatefulWidget {
   const ArcadeModeScreen({
     super.key,
@@ -19,7 +22,7 @@ class ArcadeModeScreen extends StatefulWidget {
     this.sounds = const SilentSounds(),
   });
 
-  /// A game with [ArcadeGame.hasEndless].
+  /// A game with [ArcadeGame.hasModes].
   final ArcadeGame game;
   final Progress progress;
   final Settings settings;
@@ -29,8 +32,31 @@ class ArcadeModeScreen extends StatefulWidget {
   State<ArcadeModeScreen> createState() => _ArcadeModeScreenState();
 }
 
-/// Texts of the mode list of one game.
+/// Texts of the mode list of one game; [endless] is empty for a game
+/// without an endless run.
 typedef _ModeTexts = ({String intro, String levels, String endless});
+
+/// What Zen does instead of a lost level, per game (see
+/// [ArcadeSetup.zen]).
+String zenRule(ArcadeGame game) => switch (game) {
+  ArcadeGame.beadBelt => 'A jammed belt empties back into the hopper.',
+  ArcadeGame.cogClash => 'Your fighter gets back up at full health.',
+  ArcadeGame.gateDrop =>
+    'If the horde breaks through or the balls run out, the cup refills '
+        'and the horde walks back.',
+  ArcadeGame.douse => 'When your water runs out it refills, and on you go.',
+  ArcadeGame.bankShot => 'Shots never run out.',
+  ArcadeGame.pinDrop => 'A vault that goes wrong fills up again.',
+  ArcadeGame.inkRamp => 'Ink never runs out.',
+  ArcadeGame.totterTower =>
+    'Fallen blocks cost nothing and the blocks keep coming.',
+  ArcadeGame.digFlow => 'A pour that goes wrong puts the sand back.',
+  ArcadeGame.mergeMuster =>
+    'A lost battle goes back to planning, with your army as it was.',
+  ArcadeGame.spokeSpin => 'A bounced spoke goes back to the quiver.',
+  ArcadeGame.mooMunch => 'A crash costs nothing; the cow just starts over.',
+  _ => '',
+};
 
 class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
   ArcadeGame get _game => widget.game;
@@ -65,7 +91,21 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           'Wave after wave of gates and fires, each a bit tougher. '
           '${Progress.endlessPointsPerStar} waves give 1 star.',
     ),
-    _ => (
+    ArcadeGame.spokeSpin => (
+      intro: _game.description,
+      levels: 'Clear the core. You have 3 lives.',
+      endless:
+          'Core after core with the same 3 lives. '
+          '${Progress.endlessPointsPerStar} cores give 1 star.',
+    ),
+    ArcadeGame.totterTower => (
+      intro: _game.description,
+      levels: 'Hold the tower above the goal line. You have 3 lives.',
+      endless:
+          'No goal line: stack as high as you can until 3 blocks fall. '
+          'Height counts in tenths of a block.',
+    ),
+    ArcadeGame.mooMunch => (
       intro:
           'Swipe or use the arrows to steer. Every carrot makes the '
           'tail longer.',
@@ -74,9 +114,19 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           'One life, faster with every carrot. '
           '${Progress.endlessPointsPerStar} carrots give 1 star.',
     ),
+    _ => (
+      intro: _game.description,
+      levels: 'Play the levels for up to 3 stars each.',
+      endless: '',
+    ),
   };
 
-  Future<void> _open({required bool endless}) async {
+  /// The Zen card's description.
+  String get _zenText =>
+      'No lives, no fail and no stars. ${zenRule(_game)} '
+      'Nothing is saved.';
+
+  Future<void> _open({bool endless = false, bool zen = false}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ArcadeLevelScreen(
@@ -85,6 +135,7 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           settings: widget.settings,
           sounds: widget.sounds,
           endless: endless,
+          zen: zen,
         ),
       ),
     );
@@ -109,16 +160,28 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           title: 'Levels',
           description: texts.levels,
           status: stars == 0 ? level : '$level · $stars ★',
-          onTap: () => _open(endless: false),
+          onTap: _open,
         ),
-        const SizedBox(height: 12),
-        HubCard(
-          icon: Icons.all_inclusive_rounded,
-          title: 'Endless',
-          description: texts.endless,
-          status: 'Best ${p.gameBest(_game.id)}',
-          onTap: () => _open(endless: true),
-        ),
+        if (_game.hasEndless) ...[
+          const SizedBox(height: 12),
+          HubCard(
+            icon: Icons.all_inclusive_rounded,
+            title: 'Endless',
+            description: texts.endless,
+            status: 'Best ${p.gameBest(_game.id)}',
+            onTap: () => _open(endless: true),
+          ),
+        ],
+        if (_game.hasZen) ...[
+          const SizedBox(height: 12),
+          HubCard(
+            icon: Icons.spa_outlined,
+            title: 'Zen',
+            description: _zenText,
+            status: 'Just play',
+            onTap: () => _open(zen: true),
+          ),
+        ],
       ],
     );
   }

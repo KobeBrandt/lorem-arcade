@@ -12,6 +12,8 @@ import 'package:lorem_arcade/games/totter_tower/totter_physics.dart';
 import 'package:lorem_arcade/games/totter_tower/totter_tower_game.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 ArcadeSetup _setup(int level, [GameSounds sounds = const SilentSounds()]) =>
     ArcadeSetup(
       level: level,
@@ -501,6 +503,31 @@ void main() {
     expect(game.play.turns, isNot(0));
     expect(game.play.used, 0);
     await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  group('Zen', () {
+    test('fallen blocks cost nothing and the blocks keep coming', () {
+      final level = buildTotterLevel(1);
+      final play = TotterPlay.level(level, zen: true);
+      for (var i = 0; i < 60 * 120 && play.outcome == null; i++) {
+        // Drop every block off the right edge.
+        if (play.hanging != null) {
+          play
+            ..moveTo(4.5)
+            ..drop();
+        }
+        play.step();
+      }
+      expect(play.outcome, isNull);
+      expect(play.lives, TotterPlay.startLives);
+      expect(play.used, greaterThan(level.pieces.length));
+    });
+
+    test('the game passes Zen to the play and drops the lives', () {
+      final game = TotterTowerGame(zenSetup(1));
+      expect(game.play.zen, isTrue);
+      expect(game.status.value, isNot(contains('Lives')));
+    });
   });
 }
 

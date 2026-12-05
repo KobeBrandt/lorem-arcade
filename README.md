@@ -354,6 +354,15 @@ lots that double the points.
 - Tap the level pill under the game title to pick any level you reached
   and play it again for more stars. After three losses in a row on a level you can skip
   it; it stays open to finish later.
+- **Zen** for the 12 real-time games (Bead Belt, Cog Clash, Gate Drop,
+  Douse, Bank Shot, Pin Drop, Ink Ramp, Totter Tower, Dig Flow, Merge
+  Muster, Spoke Spin and Moo Munch): no lives, no fail and no stars. Where
+  a level would be lost it plays on calmly instead: a bounced spoke goes
+  back to the quiver, fallen blocks cost nothing, water and balls refill,
+  a jammed belt empties back into the hopper, a vault or a pour that goes
+  wrong starts over, a lost battle goes back to planning. Zen saves
+  nothing (no stars, levels, achievements or mastery) and shows a small
+  "Zen" pill in the top bar. Pick it from the game's mode list.
 - Progress is saved per game and per mode; an unfinished Color Flow level is
   restored after the app is closed.
 - Back up your progress from Settings: share a backup file or copy a code,

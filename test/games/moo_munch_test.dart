@@ -7,6 +7,8 @@ import 'package:lorem_arcade/games/moo_munch/moo_munch_game.dart';
 import 'package:lorem_arcade/games/moo_munch/moo_munch_level.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 ArcadeSetup _setup(int level) => ArcadeSetup(
   level: level,
   style: const BlockStyle(palette: AppColors.blocks),
@@ -135,5 +137,26 @@ void main() {
 
   test('silent sounds are the default', () {
     expect(_setup(1).sounds, isA<SilentSounds>());
+  });
+
+  group('Zen', () {
+    test('a crash costs no life and the level goes on', () {
+      final game = MooMunchGame.levels(zenSetup(1));
+      var crashes = 0;
+      for (var round = 0; round < mooLives + 2; round++) {
+        game.board.carrot = null;
+        game.steer(Heading.up);
+        for (var i = 0; i < mooRows * 2; i++) {
+          game.tick();
+          if (game.board.moving) continue;
+          crashes++;
+          break;
+        }
+      }
+      expect(crashes, mooLives + 2);
+      expect(game.lives, mooLives);
+      expect(game.result.value, isNull);
+      expect(game.status.value, isNot(contains('Lives')));
+    });
   });
 }

@@ -19,7 +19,8 @@ import 'moo_munch_painter.dart';
 /// Levels: eat the level's carrots with [mooLives] lives. A crash costs
 /// a life and puts the cow back at the start; stars are the lives left.
 /// Endless: one life, the cow gets faster with every carrot, and the
-/// score is the carrots eaten.
+/// score is the carrots eaten. In Zen ([ArcadeSetup.zen]) a crash
+/// costs no life; the cow just goes back to the start.
 ///
 /// Turn by swiping on the field, with the arrow buttons under it, or
 /// with the arrow keys.
@@ -183,7 +184,7 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
       finish(ArcadeResult.ended(carrots, 'The cow bumped into something'));
       return;
     }
-    lives--;
+    if (!setup.zen) lives--;
     if (lives <= 0) {
       finish(const ArcadeResult.lost('Out of lives'));
       return;
@@ -196,6 +197,8 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   void _updateStatus() {
     status.value = endless
         ? 'Carrots $carrots'
+        : setup.zen
+        ? 'Carrots $carrots/${level.carrots}'
         : 'Carrots $carrots/${level.carrots} · Lives $lives';
   }
 
@@ -242,6 +245,8 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
     return [
       if (endless)
         'Carrots $carrots'
+      else if (setup.zen)
+        'Carrots $carrots of ${level.carrots}'
       else
         'Carrots $carrots of ${level.carrots}, '
             '${plural(lives, 'life', 'lives')}',

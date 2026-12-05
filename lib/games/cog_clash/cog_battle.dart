@@ -37,7 +37,7 @@ class CogShot {
 /// Runs in fixed steps, so the outcome does not depend on the frame
 /// rate. No randomness.
 class CogBattle {
-  CogBattle(this.config, List<int> powers)
+  CogBattle(this.config, List<int> powers, {this.zen = false})
     : powers = List.of(powers),
       _fireTimers = [for (var i = 0; i < powers.length; i++) _firstShot(i)] {
     _startWave(0);
@@ -65,6 +65,14 @@ class CogBattle {
   static const double waveGap = 3;
 
   final CogLevel config;
+
+  /// Zen (`ArcadeSetup.zen`): the fighter never falls. At 0 HP it gets
+  /// back up at full health and the wave steps back to the arena edge,
+  /// see [revives].
+  final bool zen;
+
+  /// Times the fighter got back up in Zen.
+  int revives = 0;
 
   /// Damage per hit of each weapon. Change it with [setPowers].
   final List<int> powers;
@@ -248,7 +256,24 @@ class CogBattle {
     }
     if (inContact) {
       fighterHp = max(0, fighterHp - wave.dps * step);
-      if (fighterHp <= 0) won = false;
+      if (fighterHp > 0) return;
+      if (zen) {
+        _revive();
+      } else {
+        won = false;
+      }
+    }
+  }
+
+  /// Zen instead of a lost level: full health, and the enemies still
+  /// standing walk in again from the arena edge.
+  void _revive() {
+    revives++;
+    fighterHp = fighterMaxHp;
+    shots.clear();
+    final first = front;
+    for (var i = first; i < enemyX.length; i++) {
+      enemyX[i] = arenaLength + 4 + (i - first) * enemySpacing;
     }
   }
 

@@ -34,6 +34,9 @@ class PinPuff {
 /// breaking cracked floors. The level is won once all the gold left the
 /// shafts and enough of it is in the cart; stars come from the share of
 /// gold collected, see [pinDropStars].
+///
+/// In Zen ([ArcadeSetup.zen]) a vault that goes wrong is not lost: it
+/// fills up again with every pin back in, see [zenResets].
 class PinDropGame extends ArcadeLevelGame with TapCallbacks {
   PinDropGame(super.setup) : level = buildPinDropLevel(setup.level) {
     vault = level.build();
@@ -58,7 +61,10 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
   static const int maxPuffs = 160;
 
   final PinDropLevel level;
-  late final Vault vault;
+  late Vault vault;
+
+  /// Times Zen filled the vault up again after a play went wrong.
+  int zenResets = 0;
 
   /// Real time since the start, for animations.
   double clock = 0;
@@ -190,6 +196,10 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   void _finish() {
+    if (setup.zen && _ending != VaultEnd.won) {
+      _zenReset();
+      return;
+    }
     switch (_ending) {
       case VaultEnd.won:
         finish(ArcadeResult.won(vault.stars));
@@ -202,6 +212,19 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
       case VaultEnd.none:
         break;
     }
+  }
+
+  /// Zen instead of a lost level: the vault fills up again.
+  void _zenReset() {
+    zenResets++;
+    vault = level.build();
+    _ending = VaultEnd.none;
+    _endLeft = null;
+    _acc = 0;
+    _combo = 0;
+    _statusGold = -1;
+    puffs.clear();
+    setup.sounds.whoosh();
   }
 
   void _glide(double frame) {

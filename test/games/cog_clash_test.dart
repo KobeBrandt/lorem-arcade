@@ -13,6 +13,8 @@ import 'package:flame_test/flame_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, TapDownDetails;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/zen.dart';
+
 /// Records every sound the game asks for.
 class _FakeSounds implements GameSounds {
   final List<String> events = [];
@@ -908,6 +910,26 @@ void main() {
       },
     );
   }
+
+  group('Zen', () {
+    test('a fighter without power gets back up and never loses', () {
+      final config = CogLevel.forLevel(3);
+      final battle = CogBattle(config, [
+        for (final _ in config.weapons) 0,
+      ], zen: true);
+      for (var i = 0; i < 2000; i++) {
+        battle.advance(0.5);
+      }
+      expect(battle.won, isNull);
+      expect(battle.revives, greaterThan(0));
+      expect(battle.fighterHp, greaterThan(0));
+    });
+
+    test('the game passes Zen to the battle', () {
+      final game = CogClashGame(zenSetup(1));
+      expect(game.battle.zen, isTrue);
+    });
+  });
 }
 
 final _sounds = _FakeSounds();

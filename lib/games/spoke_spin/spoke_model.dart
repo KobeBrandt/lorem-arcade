@@ -243,9 +243,12 @@ typedef SpokeRoundBuilder = SpokeLevel Function(int round, int seed);
 /// A shot's result is known when it is fired (see [previewShot]), because
 /// the spin and the moons follow closed forms in time. So the outcome
 /// does not depend on the frame rate, only on when the player fired.
+///
+/// In Zen ([zen]) a bounced spoke costs no life; it stays in the quiver,
+/// so a level never ends in a loss.
 class SpokePlay {
   /// One level.
-  SpokePlay.level(SpokeLevel level)
+  SpokePlay.level(SpokeLevel level, {this.zen = false})
     : endless = false,
       seed = 0,
       _nextRound = null {
@@ -255,11 +258,15 @@ class SpokePlay {
   /// An endless run: core after core from [nextRound], [seed] picks them.
   SpokePlay.endless(this.seed, SpokeRoundBuilder nextRound)
     : endless = true,
+      zen = false,
       _nextRound = nextRound {
     _load(nextRound(1, seed));
   }
 
   final bool endless;
+
+  /// Zen (`ArcadeSetup.zen`): bounces cost no life.
+  final bool zen;
   final int seed;
   final SpokeRoundBuilder? _nextRound;
 
@@ -401,7 +408,7 @@ class SpokePlay {
   }
 
   void _bounce(ShotOutcome shot) {
-    lives--;
+    if (!zen) lives--;
     misses++;
     events.add(SpokeEvent(SpokeEventKind.bounce, impactAngle, shot.kind));
     if (lives > 0) return;

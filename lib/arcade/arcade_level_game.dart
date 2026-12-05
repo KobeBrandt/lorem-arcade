@@ -13,6 +13,7 @@ class ArcadeSetup {
     this.reduceMotion = false,
     this.leftHanded = false,
     this.runSeed,
+    this.zen = false,
   });
 
   /// 1-based level number. Levels get harder as it grows.
@@ -37,6 +38,15 @@ class ArcadeSetup {
   /// Seed of an endless run shared as a code, or null for a new random
   /// run. Only games with [ArcadeLevelGame.runSeed] read it.
   final int? runSeed;
+
+  /// Zen: the level plays without lives, a fail state or stars. Where a
+  /// level would be lost, the game recovers calmly and plays on (for
+  /// example a bounced spoke goes back to the quiver). A Zen game never
+  /// finishes with [ArcadeResult.lost]; clearing the level still reports
+  /// [ArcadeResult.won], which the shell shows without stars and does
+  /// not save. Only real-time games ([ArcadeLevelGame.isRealTime]) read
+  /// it.
+  final bool zen;
 }
 
 /// [children] of a control row in the player's hand order: as given, or
