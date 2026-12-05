@@ -357,6 +357,11 @@ lots that double the points.
 - Screen reader labels in the menus and in Color Flow, scalable text and
   large touch targets. Every hub game reads out its state; the grid and
   turn-based games can be explored and played cell by cell.
+- Reduce motion in Settings (follows the phone by default, or set it on or
+  off): no screen shake, no win celebrations, still backgrounds and softer
+  wobbles. Gameplay and timing stay the same.
+- Left-handed controls in Settings mirror the button rows under a game, so
+  the main action sits under your left thumb.
 - A short "How to play" card the first time a game opens and when a level
   brings in a new rule; the ? button shows it again.
 - Works offline. No ads, no tracking, no accounts.

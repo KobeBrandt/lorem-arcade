@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../arcade/arcade_level_game.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 import 'glyph_glow_game.dart';
 import 'glyph_glow_model.dart';
 
-/// The tool row under the board: one button per ink and a cross. The
-/// tool in hand has a mint ring.
+/// The tool row under the board: one button per ink and a cross, the
+/// cross first for left-handed players. The tool in hand has a mint ring.
 class GlyphGlowControls extends StatelessWidget {
   const GlyphGlowControls({super.key, required this.game});
 
@@ -27,7 +28,7 @@ class GlyphGlowControls extends StatelessWidget {
         valueListenable: game.tool,
         builder: (context, tool, _) => Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+          children: handed([
             for (var ink = 1; ink <= inks; ink++) ...[
               _ToolButton(
                 label: inks == 1 ? 'Light' : 'Ink ${game.inkShape(ink)}',
@@ -51,7 +52,7 @@ class GlyphGlowControls extends StatelessWidget {
                 size: 26,
               ),
             ),
-          ],
+          ], leftHanded: game.setup.leftHanded),
         ),
       ),
     );

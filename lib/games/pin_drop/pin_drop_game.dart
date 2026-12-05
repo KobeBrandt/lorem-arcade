@@ -350,7 +350,7 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
   @override
   void render(Canvas canvas) {
     if (cell > 1) {
-      if (shake > 0) {
+      if (shake > 0 && !setup.reduceMotion) {
         canvas.save();
         final amount = shake * shake * 7;
         canvas.translate(sin(clock * 91) * amount, cos(clock * 77) * amount);

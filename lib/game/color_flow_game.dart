@@ -86,6 +86,7 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     this.onScore,
     this.onWon,
     this.haptics = true,
+    this.reduceMotion = false,
     this.style = const BlockStyle(palette: AppColors.blocks),
     this.sounds = const SilentSounds(),
   }) : _levelSource =
@@ -115,6 +116,10 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   /// Called when a level is won, before the win overlay shows.
   final ValueChanged<LevelResult>? onWon;
   final bool haptics;
+
+  /// Whether the player asked for less motion: a rejected tap only nudges
+  /// its tube. Only the drawing changes, never the play.
+  final bool reduceMotion;
 
   /// Block colors and shapes.
   final BlockStyle style;

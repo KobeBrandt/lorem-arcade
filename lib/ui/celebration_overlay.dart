@@ -12,7 +12,8 @@ const Duration celebrationDuration = Duration(milliseconds: 2200);
 /// Plays [celebration] once over its whole box. Touches pass through.
 ///
 /// Draws nothing for [Celebration.standard]. With reduced motion
-/// (MediaQuery.disableAnimations) it draws nothing too, or one still
+/// (MediaQuery.disableAnimations, which MotionScope sets from the Reduce
+/// motion setting) it draws nothing too, or one still
 /// frame when [stillWhenReduced] is set (for previews).
 class CelebrationOverlay extends StatefulWidget {
   const CelebrationOverlay({

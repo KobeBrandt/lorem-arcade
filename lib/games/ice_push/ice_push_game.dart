@@ -64,8 +64,11 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
-  Widget? buildControls(BuildContext context) =>
-      IcePushControls(onSlide: slide, onUndo: undo);
+  Widget? buildControls(BuildContext context) => IcePushControls(
+    onSlide: slide,
+    onUndo: undo,
+    leftHanded: setup.leftHanded,
+  );
 
   @override
   void onGameResize(Vector2 size) {

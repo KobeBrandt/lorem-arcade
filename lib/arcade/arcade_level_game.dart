@@ -10,6 +10,8 @@ class ArcadeSetup {
     required this.style,
     this.sounds = const SilentSounds(),
     this.haptics = true,
+    this.reduceMotion = false,
+    this.leftHanded = false,
   });
 
   /// 1-based level number. Levels get harder as it grows.
@@ -22,7 +24,21 @@ class ArcadeSetup {
 
   /// Whether the game may use haptic feedback.
   final bool haptics;
+
+  /// Whether the player asked for less motion: no screen shake and
+  /// smaller squashes. Only the drawing changes, never the play.
+  final bool reduceMotion;
+
+  /// Whether control rows put the main action under the left thumb (see
+  /// [handed]).
+  final bool leftHanded;
 }
+
+/// [children] of a control row in the player's hand order: as given, or
+/// mirrored when [leftHanded], so the action on the right moves under
+/// the left thumb. Only the order flips; icons and text stay as they are.
+List<Widget> handed(List<Widget> children, {required bool leftHanded}) =>
+    leftHanded ? children.reversed.toList() : children;
 
 /// How a level ended.
 class ArcadeResult {

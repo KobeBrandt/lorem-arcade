@@ -329,7 +329,7 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   @override
   void render(Canvas canvas) {
     if (scale > 0) {
-      if (shake > 0) {
+      if (shake > 0 && !setup.reduceMotion) {
         canvas.save();
         final amount = shake * shake * 6;
         canvas.translate(sin(clock * 91) * amount, cos(clock * 77) * amount);

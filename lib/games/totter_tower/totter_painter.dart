@@ -18,6 +18,9 @@ class TotterPainter {
   static const Color rockEdge = Color(0xFF5A5478);
   static const Color wood = Color(0xFFB48A62);
 
+  /// Share of the jelly squash drawn with reduced motion.
+  static const double _reducedSquash = 0.25;
+
   final Map<String, TextPainter> _texts = {};
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
@@ -126,7 +129,8 @@ class TotterPainter {
 
   void _renderPiece(Canvas canvas, TotterTowerGame game, Body body) {
     final kind = PieceKind.values[body.tag];
-    final squash = game.wobbles[body]?.squash ?? 0;
+    final calm = game.setup.reduceMotion ? _reducedSquash : 1.0;
+    final squash = (game.wobbles[body]?.squash ?? 0) * calm;
     final c = body.position;
     // Squash about the centre: wider and lower on a landing.
     final parts = [

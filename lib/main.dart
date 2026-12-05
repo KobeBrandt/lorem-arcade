@@ -13,6 +13,7 @@ import 'settings.dart';
 import 'ui/app_theme.dart';
 import 'ui/backgrounds.dart';
 import 'ui/hub_screen.dart';
+import 'ui/motion_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,10 +83,13 @@ class ColorFlowApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true)
           .copyWith(scaffoldBackgroundColor: AppColors.bgDeep),
-      builder: (context, child) => BackgroundScope(
+      builder: (context, child) => MotionScope(
         settings: settings,
-        stars: () => progress.totalStars,
-        child: child!,
+        child: BackgroundScope(
+          settings: settings,
+          stars: () => progress.totalStars,
+          child: child!,
+        ),
       ),
       home: HubScreen(progress: progress, settings: settings, sounds: sounds),
     );

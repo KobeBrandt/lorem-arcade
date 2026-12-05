@@ -122,8 +122,11 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   }
 
   @override
-  Widget? buildControls(BuildContext context) =>
-      TotterControls(onRotate: rotate, onDrop: drop);
+  Widget? buildControls(BuildContext context) => TotterControls(
+    onRotate: rotate,
+    onDrop: drop,
+    leftHanded: setup.leftHanded,
+  );
 
   @override
   void onGameResize(Vector2 size) {
@@ -407,7 +410,7 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   @override
   void render(Canvas canvas) {
     if (scale > 0) {
-      if (shake > 0) {
+      if (shake > 0 && !setup.reduceMotion) {
         canvas.save();
         final amount = shake * shake * 6;
         canvas.translate(sin(clock * 91) * amount, cos(clock * 77) * amount);
