@@ -1,9 +1,17 @@
 import 'dart:math';
 
+import '../../arcade/remix.dart';
 import 'kings_board.dart';
 
 /// Largest Kings grid.
 const int kingsMaxSize = 9;
+
+/// First remix level: from here every [remixEvery]th level checks each
+/// king at once, borrowed from Glyph Glow. The puzzle stays the same.
+const int kingsRemixFrom = 10;
+
+/// True when [level] is a remix level, see [kingsRemixFrom].
+bool isKingsRemix(int level) => isRemixLevel(level, from: kingsRemixFrom);
 
 /// Grid size for [level] (1-based): 5x5 on levels 1-3, 6x6 on 4-8, 7x7
 /// on 9-15, 8x8 on 16-24 and 9x9 from level 25 on.

@@ -257,4 +257,74 @@ void main() {
       },
     );
   });
+
+  group('Kings remix (checked kings, from Glyph Glow)', () {
+    int at(int row, int col) => row * 4 + col;
+
+    test('every 10th level from 10 on is a remix of the same puzzle', () {
+      expect(isKingsRemix(5), isFalse);
+      expect(isKingsRemix(10), isTrue);
+      expect(isKingsRemix(15), isFalse);
+      expect(isKingsRemix(20), isTrue);
+      expect(isKingsRemix(100), isTrue);
+    });
+
+    test('a wrong cell is a slip: crossed out, no king, one mistake', () {
+      final board = KingsBoard(_small, checked: true);
+      expect(board.tap(0, 0), KingsTapOutcome.slip);
+      expect(board.markAt(0, 0), KingsMark.cross);
+      expect(board.slipCells, {at(0, 0)});
+      expect(board.kingCount, 0);
+      expect(board.mistakes, 1);
+      // A slip cell and a right king ignore more taps.
+      expect(board.tap(0, 0), KingsTapOutcome.ignored);
+      expect(board.tap(0, 1), KingsTapOutcome.king);
+      expect(board.tap(0, 1), KingsTapOutcome.ignored);
+      expect(board.kingCount, 1);
+      expect(board.mistakes, 1);
+      expect(board.clashingKings, isEmpty);
+    });
+
+    test('the board never holds a wrong king, so it is always winnable', () {
+      final board = KingsBoard(_small, checked: true);
+      for (var row = 0; row < 4; row++) {
+        for (var col = 0; col < 4; col++) {
+          board.tap(row, col);
+        }
+      }
+      expect(board.solved, isTrue);
+      expect(board.clashingKings, isEmpty);
+      // Every other cell up to the last king (3, 2) was a slip; the
+      // tap on (3, 3) came after the win.
+      expect(board.mistakes, 16 - 4 - 1);
+    });
+
+    test('remix levels 10-50 win with 3 stars by tapping the solution', () {
+      for (var level = 10; level <= 50; level += 10) {
+        final game = KingsGame(_setup(level));
+        final p = game.board.puzzle;
+        expect(game.board.checked, isTrue);
+        expect(p.regions, generateKingsPuzzle(level).regions);
+        expect(game.status.value, 'Kings 0/${p.size} · Slips 0');
+        for (var row = 0; row < p.size; row++) {
+          expect(game.tapCell(row, p.solution[row]), KingsTapOutcome.king);
+        }
+        expect(game.result.value?.stars, 3, reason: 'level $level');
+      }
+      expect(KingsGame(_setup(11)).board.checked, isFalse);
+    });
+
+    test('a slip costs like a mistake and shows in the status', () {
+      final game = KingsGame(_setup(10));
+      final p = game.board.puzzle;
+      final wrong = p.solution[0] == 0 ? 1 : 0;
+      expect(game.tapCell(0, wrong), KingsTapOutcome.slip);
+      expect(game.status.value, 'Kings 0/${p.size} · Slips 1');
+      expect(game.semanticsSummary, contains('1 slip'));
+      for (var row = 0; row < p.size; row++) {
+        game.tapCell(row, p.solution[row]);
+      }
+      expect(game.result.value?.stars, kingsStars(1));
+    });
+  });
 }

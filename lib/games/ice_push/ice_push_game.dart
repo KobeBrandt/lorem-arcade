@@ -19,7 +19,8 @@ import 'ice_push_painter.dart';
 /// something stops it; a crate it ends up against gets kicked and slides
 /// on its own. Rough tiles stop whatever slides onto them, holes swallow
 /// a crate and become ice, and colored crates only count on rings of
-/// their color. See [IceTerrain.move] for the exact rules.
+/// their color. Remix levels ([isIceRemix]) add a lock borrowed from Bolt
+/// Out, see [IceLock]. See [IceTerrain.move] for the exact rules.
 ///
 /// Every move counts, and undo takes a move back without taking it off
 /// the count; the shell's restart starts over at zero. Stars compare the
@@ -233,6 +234,7 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
       '${board.moves} moves, par ${puzzle.par}',
       '${puzzle.goalsDone(state)} of ${puzzle.goals.length} crates on goals',
       'skater at ${cellName(player ~/ cols, player % cols).toLowerCase()}',
+      if (puzzle.terrain.lock != null) state.open ? 'lock open' : 'lock shut',
     ].join(', ');
   }
 
@@ -266,6 +268,7 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
     final filled = hole >= 0 && state.filled & (1 << hole) != 0;
     final crate = state.crateAt(i);
     final goal = puzzle.goals[i];
+    final lock = puzzle.terrain.lock;
     return [
       cellName(i ~/ puzzle.cols, i % puzzle.cols),
       switch (puzzle.terrain.tiles[i]) {
@@ -275,7 +278,9 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
         IceTile.hole => filled ? 'filled hole' : 'hole',
       },
       if (goal != null) 'goal${color(goal)}',
+      if (lock != null && !state.open && lock.ring == i) 'key ring',
       if (crate >= 0) 'crate${color(state.crates[crate].color)}',
+      if (crate >= 0 && puzzle.terrain.isLocked(state, i)) 'locked',
       if (state.player == i) 'skater',
     ].join(', ');
   }

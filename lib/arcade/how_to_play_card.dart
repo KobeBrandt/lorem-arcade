@@ -37,7 +37,11 @@ class HowToPlayCard extends StatelessWidget {
           scopesRoute: true,
           namesRoute: true,
           explicitChildNodes: true,
-          label: rule == null ? 'How to play $title' : 'New rule',
+          label: switch (rule) {
+            null => 'How to play $title',
+            RuleHint(remix: true) => 'Remix level',
+            _ => 'New rule',
+          },
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -49,7 +53,13 @@ class HowToPlayCard extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        GlassPill(text: rule == null ? 'How to play' : 'New'),
+                        GlassPill(
+                          text: switch (rule) {
+                            null => 'How to play',
+                            RuleHint(remix: true) => 'Remix',
+                            _ => 'New',
+                          },
+                        ),
                         const SizedBox(height: 16),
                         Semantics(
                           header: true,

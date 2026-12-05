@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../arcade/remix.dart';
 import 'ice_push_board.dart';
 import 'ice_push_solver.dart';
 
@@ -41,6 +42,22 @@ const int iceColorsFrom = 13;
 /// From here on every third level has three crates.
 const int iceThreeCratesFrom = 20;
 
+/// First remix level: from here every [remixEvery]th level gets a lock
+/// borrowed from Bolt Out, see [IceLock]. It needs two crates to place,
+/// so the first remix comes once the hole and color rules are in.
+const int iceRemixFrom = 20;
+
+/// True when [level] is a remix level, see [iceRemixFrom].
+bool isIceRemix(int level) => isRemixLevel(level, from: iceRemixFrom);
+
+/// Most states the solver may visit for each lock it tries on a remix
+/// level.
+const int _remixSolveStates = 60000;
+
+/// Boards a remix level tries before it settles for a lock that adds
+/// moves.
+const int _remixBoardTries = 20;
+
 /// Size, pieces and the target move count of [level]. The fewest moves
 /// grow from 2 or 3 at level 1 to 16 and more from level 29.
 IceRecipe icePushRecipe(int level) {
@@ -78,15 +95,104 @@ IceRecipe icePushRecipe(int level) {
 /// move count in the wanted range. The deepest one becomes the goals,
 /// so the level is solvable by construction; [solveIcePush] then gives
 /// the true fewest moves as par.
+///
+/// A remix level ([isIceRemix]) is the plain board of the same level
+/// with a lock added, see [remixIcePush], as long as that keeps par at
+/// most the plain par. When no lock does, it takes the next board of the
+/// same recipe that fits one, so a remix is never harder than the plain
+/// level it stands in for. Only if [_remixBoardTries] boards all fail does
+/// the plain board keep its easiest lock (the tests check this never
+/// happens up to level 150).
 IcePushPuzzle generateIcePush(int level) {
+  final boards = _boards(level).iterator..moveNext();
+  final plain = boards.current;
+  if (!isIceRemix(level)) return plain;
+  var board = plain;
+  for (var tries = 0; tries < _remixBoardTries; tries++) {
+    final remix = remixIcePush(board, maxPar: plain.par);
+    if (remix != null) return remix;
+    boards.moveNext();
+    board = boards.current;
+  }
+  return remixIcePush(plain) ?? plain;
+}
+
+/// The board of [level] without its remix lock: what [generateIcePush]
+/// gives for a level that is not a remix.
+IcePushPuzzle generatePlainIcePush(int level) => _boards(level).first;
+
+/// The boards of [level]'s recipe in the order its seed makes them; the
+/// first is the level.
+Iterable<IcePushPuzzle> _boards(int level) sync* {
   final recipe = icePushRecipe(level);
   final random = Random(level * 7919 + 17);
   var minPar = recipe.minPar;
   for (var attempt = 1; ; attempt++) {
     final puzzle = _tryBoard(recipe, minPar, random);
-    if (puzzle != null) return puzzle;
+    if (puzzle != null) yield puzzle;
     if (attempt % 25 == 0 && minPar > 1) minPar--;
   }
+}
+
+/// [plain] with a lock borrowed from Bolt Out: one goal becomes the key
+/// ring and one crate is locked until a crate sits on it. The crates,
+/// rings and tiles stay where they are.
+///
+/// Tries every free ring with every crate. A lock counts only when the
+/// locked crate has to move to win (so the key ring must come first) and
+/// the fewest moves stay at most [maxPar]. Keeps the lock with the fewest
+/// moves (ties: the first); par is that fewest. Null when no lock fits.
+IcePushPuzzle? remixIcePush(IcePushPuzzle plain, {int? maxPar}) {
+  IcePushPuzzle? best;
+  for (final ring in plain.goals.entries) {
+    // A ring a crate starts on would look filled while the lock is shut.
+    if (plain.start.crateAt(ring.key) >= 0) continue;
+    for (final crate in plain.start.crates) {
+      final lock = IceLock(
+        ring: ring.key,
+        ringColor: ring.value,
+        crates: {crate.cell},
+      );
+      final par = _lockedPar(plain, lock);
+      if (par == null || (maxPar != null && par > maxPar)) continue;
+      if (best != null && par >= best.par) continue;
+      best = _withLock(plain, lock, par: par);
+    }
+  }
+  return best;
+}
+
+/// Fewest moves that win [plain] with [lock], or null when it can not be
+/// won or the lock changes nothing (the locked crate never has to move).
+int? _lockedPar(IcePushPuzzle plain, IceLock lock) {
+  final solution = solveIcePush(
+    _withLock(plain, lock),
+    maxStates: _remixSolveStates,
+  );
+  if (solution == null) return null;
+  // A key ring nothing can reach keeps the crate locked for good.
+  final stuck = IceLock(ring: -1, ringColor: 0, crates: lock.crates);
+  final without = solveIcePush(
+    _withLock(plain, stuck),
+    maxStates: _remixSolveStates,
+  );
+  return without == null ? solution.length : null;
+}
+
+IcePushPuzzle _withLock(IcePushPuzzle plain, IceLock lock, {int par = 0}) {
+  final terrain = plain.terrain;
+  return IcePushPuzzle(
+    terrain: IceTerrain(
+      cols: terrain.cols,
+      rows: terrain.rows,
+      tiles: terrain.tiles,
+      lock: lock,
+    ),
+    start: plain.start,
+    goals: plain.goals,
+    par: par,
+    colors: plain.colors,
+  );
 }
 
 IcePushPuzzle? _tryBoard(IceRecipe recipe, int minPar, Random random) {

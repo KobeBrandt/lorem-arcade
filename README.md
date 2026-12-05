@@ -120,7 +120,10 @@ A square grid split into colored regions. Place one king in every row, every
 column and every region, and no two kings may touch, not even diagonally.
 Tap a cell to place a king, tap it again to take it off. Cells a king rules
 out are crossed out on their own. A king that clashes turns red, and both a
-clash and taking a king off cost a star.
+clash and taking a king off cost a star. Every 10th level is a Remix that
+borrows Glyph Glow's checked moves: the same puzzle, but every king is
+checked as it goes down, and a wrong cell is a slip that gets crossed out
+and counts as a mistake.
 
 ### Douse
 Your water runs up the track on its own; drag to steer it. Rows of gates
@@ -147,7 +150,10 @@ gets kicked and slides on its own. Get every crate onto a ring. Later
 levels add rough patches that stop whatever slides onto them, holes that a
 crate fills to make new ice, and colored crates that only count on rings
 of their color. Undo is free to use but every move still counts; match
-the level's par for 3 stars.
+the level's par for 3 stars. From level 20, every 10th level is a Remix
+that borrows Bolt Out's lock: a crate with a padlock stays put until a
+crate sits on the gold key ring, and par is never higher than the plain
+level's.
 
 ### Rail Lay
 Link each pair of same-colored stations with track. Tiles come one at a
@@ -359,6 +365,9 @@ lots that double the points.
   turn-based games can be explored and played cell by cell.
 - A short "How to play" card the first time a game opens and when a level
   brings in a new rule; the ? button shows it again.
+- Remix levels in Kings and Ice Push: every 10th level borrows one twist
+  from another game, marked with a "Remix" tag in the top bar and a card
+  that names the game it comes from. They count like any other level.
 - Works offline. No ads, no tracking, no accounts.
 
 ## Install

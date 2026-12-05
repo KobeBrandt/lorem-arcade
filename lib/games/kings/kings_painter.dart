@@ -23,7 +23,8 @@ bool kingsRegionStriped(List<Color> palette, int region) =>
 
 /// Draws Kings in the Shikaku look: a glass panel with dark cell wells,
 /// each region as one rounded, see-through shape in its color with an
-/// outline, automatic crosses and crowns. Clashing kings pulse red.
+/// outline, automatic crosses and crowns. Clashing kings pulse red, and
+/// cells a slip crossed out on a remix level get a red ring.
 class KingsPainter {
   static const Color _mark = AppColors.textMuted;
   static const Color _crown = AppColors.text;
@@ -124,6 +125,7 @@ class KingsPainter {
             break;
           case KingsMark.cross:
             _drawCross(canvas, r);
+            if (board.slipCells.contains(row * n + col)) _drawSlip(canvas, r);
           case KingsMark.king:
             final color = kingsRegionColor(
               palette,
@@ -269,6 +271,18 @@ class KingsPainter {
       ..strokeWidth = max(1.5, r.width * 0.07);
     canvas.drawLine(c.translate(-d, -d), c.translate(d, d), _stroke);
     canvas.drawLine(c.translate(-d, d), c.translate(d, -d), _stroke);
+  }
+
+  /// A red ring around a cell a slip crossed out (remix levels), as in
+  /// Glyph Glow.
+  void _drawSlip(Canvas canvas, Rect r) {
+    _stroke
+      ..color = AppColors.danger
+      ..strokeWidth = max(1.5, r.width * 0.06);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r.deflate(4), Radius.circular(r.width * 0.16)),
+      _stroke,
+    );
   }
 
   /// A crown with three points and a gem on each point.

@@ -14,7 +14,9 @@ Color iceCrateColor(List<Color> palette, int color) =>
     palette[_crateShades[color % _crateShades.length] % palette.length];
 
 /// Draws Ice Push: a glass panel of pale ice tiles, frosted rough patches,
-/// round rocks, dark holes, goal rings, crates and the skater.
+/// round rocks, dark holes, goal rings, crates and the skater. On a remix
+/// level the key ring has a gold ring and the locked crate a padlock, as
+/// in Bolt Out, until the lock opens.
 class IcePushPainter {
   static const Color _ice = Color(0x3398D8FF);
   static const Color _iceShine = Color(0x40FFFFFF);
@@ -26,6 +28,8 @@ class IcePushPainter {
   static const Color _skater = AppColors.accentLavender;
   static const Color _scarf = AppColors.danger;
   static const Color _eye = AppColors.textOnAccent;
+  static const Color _gold = Color(0xFFFFD86B);
+  static const Color _lock = Color(0xFF2A2633);
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _wellFill = Paint()..color = AppColors.well;
@@ -66,6 +70,10 @@ class IcePushPainter {
         puzzle.colors > 1 ? goal.value : -1,
       );
     }
+    final lock = terrain.lock;
+    if (lock != null && !state.open) {
+      _keyRing(canvas, game.cellCenter(lock.ring), cell);
+    }
 
     final move = game.animating;
     for (final crate in state.crates) {
@@ -73,7 +81,9 @@ class IcePushPainter {
         continue;
       }
       final done = puzzle.goals[crate.cell] == crate.color;
-      _crate(canvas, game, game.cellCenter(crate.cell), crate.color, 1, done);
+      final at = game.cellCenter(crate.cell);
+      _crate(canvas, game, at, crate.color, 1, done);
+      if (terrain.isLocked(state, crate.cell)) _padlock(canvas, at, cell);
     }
     if (move != null && move.kicked) {
       final at = game.crateOffset;
@@ -218,6 +228,50 @@ class IcePushPainter {
       _fill.color = mark;
       drawColorSymbol(canvas, color, c, half * 0.6, _fill);
     }
+  }
+
+  /// A gold ring around the key ring, with a key hole on its rim.
+  void _keyRing(Canvas canvas, Offset c, double cell) {
+    _stroke
+      ..color = _gold
+      ..strokeWidth = max(2.0, cell * 0.05);
+    canvas.drawCircle(c, cell * 0.43, _stroke);
+    final hole = c + Offset(-cell * 0.3, -cell * 0.3);
+    _fill.color = _gold;
+    canvas.drawCircle(hole, cell * 0.11, _fill);
+    _fill.color = _lock;
+    canvas.drawCircle(hole, cell * 0.045, _fill);
+  }
+
+  /// A dark padlock with a gold key hole on a locked crate.
+  void _padlock(Canvas canvas, Offset c, double cell) {
+    final r = cell * 0.3;
+    final body = Rect.fromCenter(
+      center: c + Offset(0, r * 0.25),
+      width: r * 1.2,
+      height: r * 0.9,
+    );
+    _stroke
+      ..color = _lock
+      ..strokeWidth = max(2.0, r * 0.2);
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(c.dx, body.top),
+        width: r * 0.75,
+        height: r * 0.95,
+      ),
+      pi,
+      pi,
+      false,
+      _stroke,
+    );
+    _fill.color = _lock;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, Radius.circular(r * 0.15)),
+      _fill,
+    );
+    _fill.color = _gold;
+    canvas.drawCircle(body.center, r * 0.14, _fill);
   }
 
   void _skaterAt(Canvas canvas, Offset c, double cell, Slide facing) {
