@@ -14,13 +14,15 @@ import '../ui/app_theme.dart';
 import '../ui/confirm_dialog.dart';
 import '../ui/level_complete_screen.dart';
 import '../ui/level_picker.dart';
+import '../ui/play_code_dialog.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
 import 'how_to_play_card.dart';
+import 'share_code.dart';
 
-/// Plays the levels of one hub game: top bar (home, level, status, how
-/// to play or pause, restart), the game below it, pause when the app
+/// Plays the levels of one hub game: top bar (home, title with the level
+/// pill and status under it, how to play or pause, restart), the game below it, pause when the app
 /// leaves the screen, a confirm before throwing away progress, and the
 /// win and lose cards.
 ///
@@ -31,10 +33,17 @@ import 'how_to_play_card.dart';
 /// The first time a game opens, and when a level brings in a new rule, a
 /// "How to play" card shows over the paused game (see [ArcadeHintBook]).
 ///
-/// Tapping the title (or Levels on the Paused card) opens the level
+/// Tapping the level pill (or Levels on the Paused card) opens the level
 /// picker, so any level reached can be played again for more stars.
 /// After [skipAfterFails] losses in a row on one level the lose card
 /// offers to skip it; a skipped level stays open in the picker.
+///
+/// Share level (on the Paused card and on the result card) sends the
+/// level, or the seed of an endless run, as a code (see [ShareCode]). A
+/// code played from the hub opens this screen with [sharedLevel] or
+/// [runSeed]: a shared level is a one-off that never moves the level
+/// reached, and its stars count only when the player already reached
+/// that level.
 ///
 /// For screen readers it reads the game's [ArcadeLevelGame.semanticsSummary]
 /// and [ArcadeLevelGame.semanticsNodes] every [semanticsInterval] and
@@ -47,6 +56,9 @@ class ArcadeLevelScreen extends StatefulWidget {
     required this.settings,
     this.sounds = const SilentSounds(),
     this.endless = false,
+    this.sharedLevel,
+    this.runSeed,
+    this.share = shareWithSheet,
   });
 
   final ArcadeGame game;
@@ -57,6 +69,17 @@ class ArcadeLevelScreen extends StatefulWidget {
   final Progress progress;
   final Settings settings;
   final GameSounds sounds;
+
+  /// Level of a code a friend shared, played as a one-off, or null to
+  /// play the level reached.
+  final int? sharedLevel;
+
+  /// Seed of a shared endless run, or null for a new random run. Only
+  /// with [endless] and a game with [ArcadeGame.hasSeededRuns].
+  final int? runSeed;
+
+  /// Opens the share sheet for a level code. Tests pass a fake.
+  final CodeSharer share;
 
   /// How often the screen reader summary and nodes are read again.
   static const Duration semanticsInterval = Duration(seconds: 2);
@@ -75,9 +98,13 @@ class _OpenHint {
 
 class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     with WidgetsBindingObserver {
-  late int _level = widget.endless
-      ? 1
-      : widget.progress.gameLevel(widget.game.id);
+  late int _level =
+      widget.sharedLevel ??
+      (widget.endless ? 1 : widget.progress.gameLevel(widget.game.id));
+
+  /// True while playing a shared level: a one-off that never moves the
+  /// level reached.
+  bool get _oneOff => widget.sharedLevel != null;
   late ArcadeLevelGame _game;
   ArcadeResult? _result;
 
@@ -139,6 +166,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         style: widget.settings.blockStyle(widget.progress.totalStars),
         sounds: widget.sounds,
         haptics: widget.settings.haptics,
+        runSeed: widget.runSeed,
       ),
     );
     game.result.addListener(_onResult);
@@ -223,14 +251,18 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       final tierBefore = widget.progress.mastery(widget.game.id);
       final book = AchievementBook(widget.progress);
       final before = book.unlockedIds;
-      await widget.progress.recordGameStars(
-        widget.game.id,
-        _level,
-        result.stars,
-      );
+      if (_starsCount) {
+        await widget.progress.recordGameStars(
+          widget.game.id,
+          _level,
+          result.stars,
+        );
+      }
       final after = widget.progress.mastery(widget.game.id);
       _tierUp = after.index > tierBefore.index ? after : null;
-      await widget.progress.reachGameLevel(widget.game.id, _level + 1);
+      if (!_oneOff) {
+        await widget.progress.reachGameLevel(widget.game.id, _level + 1);
+      }
       final gained = AchievementBook.gained(before, book.unlockedIds);
       _achievementLine = gained.isEmpty
           ? ''
@@ -249,6 +281,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       );
     }
   }
+
+  /// Whether a win on [_level] saves its stars: always, except for a
+  /// shared level the player has not reached yet, so a code never skips
+  /// ahead.
+  bool get _starsCount =>
+      !_oneOff || _level <= widget.progress.gameLevel(widget.game.id);
 
   /// What a screen reader says when the level ends.
   String _resultLabel(ArcadeResult result) {
@@ -290,12 +328,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (mounted) _next();
   }
 
-  bool get _canSkip => _fails >= skipAfterFails;
+  bool get _canSkip => !_oneOff && _fails >= skipAfterFails;
 
   /// Opens the level picker and starts the picked level, after a confirm
   /// when that throws away progress.
   Future<void> _pickLevel() async {
-    if (widget.endless || _hint != null || _dialogOpen) return;
+    if (widget.endless || _oneOff || _hint != null || _dialogOpen) return;
     final running = !_paused && _result == null;
     if (running) _game.pauseEngine();
     final id = widget.game.id;
@@ -321,6 +359,31 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       return;
     }
     if (mounted) _goTo(picked);
+  }
+
+  /// The code for what is being played: the level, or the seed of an
+  /// endless run. Null when there is nothing to share (an endless run
+  /// without a seed).
+  ShareCode? get _shareCode {
+    if (!widget.endless) {
+      return _level <= maxShareLevel
+          ? ShareCode.level(widget.game, _level)
+          : null;
+    }
+    final seed = _game.runSeed;
+    return widget.game.hasSeededRuns && seed != null && seed <= maxRunSeed
+        ? ShareCode.run(widget.game, seed)
+        : null;
+  }
+
+  /// 'Share level' or 'Share run'.
+  String get _shareLabel => widget.endless ? 'Share run' : 'Share level';
+
+  /// Opens the share sheet with the code of [_shareCode].
+  Future<void> _share() async {
+    final code = _shareCode;
+    if (code == null) return;
+    await shareLevelCode(context, code, share: widget.share);
   }
 
   @override
@@ -439,9 +502,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     );
   }
 
-  /// 'Bead Belt, level 4' or 'Gate Drop, endless run', for screen readers.
+  /// 'Bead Belt, level 4', 'Bead Belt, shared level 4' or 'Gate Drop,
+  /// endless run', for screen readers.
   String get _spokenTitle => widget.endless
       ? '${widget.game.title}, endless run'
+      : _oneOff
+      ? '${widget.game.title}, shared level $_level'
       : '${widget.game.title}, level $_level';
 
   Widget _topBar() => Padding(
@@ -458,24 +524,21 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _title(),
-              ValueListenableBuilder<String>(
-                valueListenable: _game.status,
-                builder: (context, text, _) => text.isEmpty
-                    ? const SizedBox.shrink()
-                    // A live region: screen readers say the counters when
-                    // they change, at most every semanticsInterval.
-                    : Semantics(
-                        liveRegion: true,
-                        label: _summary.isEmpty ? spokenStatus(text) : _summary,
-                        excludeSemantics: true,
-                        child: Text(
-                          text,
-                          style: AppText.caption,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+              // The level pill below says the title to screen readers.
+              ExcludeSemantics(
+                child: Text(
+                  widget.game.title,
+                  style: AppText.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Row(
+                children: [
+                  Flexible(child: _levelPill()),
+                  const SizedBox(width: 8),
+                  Expanded(child: _status()),
+                ],
               ),
             ],
           ),
@@ -503,25 +566,79 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     ),
   );
 
-  /// The game title and level. Outside the endless run a tap opens the
+  /// The counters of the game, one line.
+  Widget _status() => ValueListenableBuilder<String>(
+    valueListenable: _game.status,
+    builder: (context, text, _) => text.isEmpty
+        ? const SizedBox.shrink()
+        // A live region: screen readers say the counters when they
+        // change, at most every semanticsInterval.
+        : Semantics(
+            liveRegion: true,
+            label: _summary.isEmpty ? spokenStatus(text) : _summary,
+            excludeSemantics: true,
+            child: Text(
+              text,
+              style: AppText.caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+  );
+
+  /// Text of the level pill: 'Level 4', 'Shared level 4' or 'Endless'.
+  String get _pillText => widget.endless
+      ? 'Endless'
+      : _oneOff
+      ? 'Shared level $_level'
+      : 'Level $_level';
+
+  /// Smallest tap target of the level pill.
+  static const double _minTapTarget = 48;
+
+  /// The small level pill under the title, the header for screen
+  /// readers. Outside an endless run or a shared level a tap opens the
   /// level picker, shown by the arrow after the level.
-  Widget _title() {
-    final text = Text(
-      widget.endless
-          ? '${widget.game.title} · Endless'
-          // A no-break space keeps "Level 11" together when a long title
-          // wraps.
-          : '${widget.game.title} · Level\u00a0$_level',
-      style: AppText.title,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+  Widget _levelPill() {
+    final canPick = !widget.endless && !_oneOff;
+    final pill = DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.glassStrong,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(10, 2, canPick ? 4 : 10, 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                _pillText,
+                style: AppText.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.text,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (canPick)
+              const Icon(
+                Icons.expand_more_rounded,
+                size: 18,
+                color: AppColors.textMuted,
+              ),
+          ],
+        ),
+      ),
     );
-    if (widget.endless) {
+    if (!canPick) {
       return Semantics(
         header: true,
         label: _spokenTitle,
         excludeSemantics: true,
-        child: text,
+        child: pill,
       );
     }
     return Semantics(
@@ -529,15 +646,18 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       button: true,
       label: _spokenTitle,
       hint: 'Choose a level',
+      onTap: _pickLevel,
       excludeSemantics: true,
       child: InkWell(
+        key: const ValueKey('levelPicker'),
         onTap: _pickLevel,
-        borderRadius: BorderRadius.circular(AppRadii.block),
-        child: Row(
-          children: [
-            Flexible(child: text),
-            const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
-          ],
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: _minTapTarget,
+            minHeight: _minTapTarget,
+          ),
+          child: Align(widthFactor: 1, heightFactor: 1, child: pill),
         ),
       ),
     );
@@ -586,55 +706,70 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     onDone: _closeHint,
   );
 
-  Widget _resultCard(ArcadeResult result) => widget.endless
-      ? LevelCompleteScreen(
-          pill: 'Endless',
-          title: 'Run over',
-          message:
-              '${result.reason}. Score ${result.score}, '
-              'best ${widget.progress.gameBest(widget.game.id)}.',
-          buttonLabel: 'Play again',
-          onPressed: _restartLevel,
-          secondaryLabel: 'Home',
-          onSecondary: () => Navigator.of(context).pop(),
-        )
-      : result.won
-      ? LevelCompleteScreen(
-          pill: 'Level $_level',
-          title: 'Level complete',
-          message:
-              _withTierUp(switch (result.stars) {
-                3 => 'Perfect run.',
-                2 => 'Nice. Play it again for 3 stars.',
-                _ => 'Done. There is room for more stars.',
-              }) +
-              _achievementLine,
-          stars: result.stars,
-          celebration: widget.settings.celebrationFor(
-            widget.progress.totalStars,
-          ),
-          buttonLabel: 'Next level',
-          onPressed: _next,
-          secondaryLabel: result.stars < 3 ? 'Play again' : 'Home',
-          onSecondary: result.stars < 3
-              ? _restartLevel
-              : () => Navigator.of(context).pop(),
-          tertiaryLabel: result.stars < 3 ? 'Home' : null,
-          onTertiary: () => Navigator.of(context).pop(),
-        )
-      : LevelCompleteScreen(
-          pill: 'Level $_level',
-          title: 'Level failed',
-          message: _canSkip
-              ? '${result.reason}\nStuck? Skip it and come back for it later.'
-              : result.reason,
-          buttonLabel: 'Retry',
-          onPressed: _restartLevel,
-          secondaryLabel: _canSkip ? 'Skip level' : 'Home',
-          onSecondary: _canSkip ? _skip : () => Navigator.of(context).pop(),
-          tertiaryLabel: _canSkip ? 'Home' : null,
-          onTertiary: () => Navigator.of(context).pop(),
-        );
+  Widget _resultCard(ArcadeResult result) {
+    final canShare = _shareCode != null;
+    final shareLabel = canShare ? _shareLabel : null;
+    final onShare = canShare ? _share : null;
+    if (widget.endless) {
+      return LevelCompleteScreen(
+        pill: 'Endless',
+        title: 'Run over',
+        message:
+            '${result.reason}. Score ${result.score}, '
+            'best ${widget.progress.gameBest(widget.game.id)}.',
+        buttonLabel: 'Play again',
+        onPressed: _restartLevel,
+        secondaryLabel: 'Home',
+        onSecondary: _home,
+        shareLabel: shareLabel,
+        onShare: onShare,
+      );
+    }
+    if (!result.won) {
+      return LevelCompleteScreen(
+        pill: _pillText,
+        title: 'Level failed',
+        message: _canSkip
+            ? '${result.reason}\nStuck? Skip it and come back for it later.'
+            : result.reason,
+        buttonLabel: 'Retry',
+        onPressed: _restartLevel,
+        secondaryLabel: _canSkip ? 'Skip level' : 'Home',
+        onSecondary: _canSkip ? _skip : _home,
+        tertiaryLabel: _canSkip ? 'Home' : null,
+        onTertiary: _home,
+        shareLabel: shareLabel,
+        onShare: onShare,
+      );
+    }
+    final message =
+        _withTierUp(switch (result.stars) {
+          3 => 'Perfect run.',
+          2 => 'Nice. Play it again for 3 stars.',
+          _ => 'Done. There is room for more stars.',
+        }) +
+        _achievementLine +
+        (_starsCount ? '' : '\nStars count once you reach this level.');
+    final again = result.stars < 3;
+    return LevelCompleteScreen(
+      pill: _pillText,
+      title: 'Level complete',
+      message: message,
+      stars: result.stars,
+      celebration: widget.settings.celebrationFor(widget.progress.totalStars),
+      // A shared level is a one-off: no next level.
+      buttonLabel: _oneOff ? 'Home' : 'Next level',
+      onPressed: _oneOff ? _home : _next,
+      secondaryLabel: again ? 'Play again' : (_oneOff ? null : 'Home'),
+      onSecondary: again ? _restartLevel : _home,
+      tertiaryLabel: again && !_oneOff ? 'Home' : null,
+      onTertiary: _home,
+      shareLabel: shareLabel,
+      onShare: onShare,
+    );
+  }
+
+  void _home() => Navigator.of(context).pop();
 
   /// Adds a 'Silver mastery!' line when this win reached a new tier.
   String _withTierUp(String message) {
@@ -680,9 +815,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                       label: widget.endless ? 'New run' : 'Restart level',
                       onPressed: _requestRestart,
                     ),
-                    if (!widget.endless) ...[
+                    if (!widget.endless && !_oneOff) ...[
                       const SizedBox(height: 10),
                       GlassButton(label: 'Levels', onPressed: _pickLevel),
+                    ],
+                    if (_shareCode != null) ...[
+                      const SizedBox(height: 10),
+                      GlassButton(label: _shareLabel, onPressed: _share),
                     ],
                     const SizedBox(height: 10),
                     GlassButton(label: 'Home', onPressed: _requestLeave),

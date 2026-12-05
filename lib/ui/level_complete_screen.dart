@@ -23,6 +23,8 @@ class LevelCompleteScreen extends StatefulWidget {
     this.onSecondary,
     this.tertiaryLabel,
     this.onTertiary,
+    this.shareLabel,
+    this.onShare,
     this.celebration,
   });
 
@@ -43,6 +45,11 @@ class LevelCompleteScreen extends StatefulWidget {
   /// the second one replays the level).
   final String? tertiaryLabel;
   final VoidCallback? onTertiary;
+
+  /// Optional small share action inside the card, under the message
+  /// (for example 'Share level').
+  final String? shareLabel;
+  final VoidCallback? onShare;
 
   /// Effect played over the card. Pass it only for wins; null (or
   /// Default) plays nothing.
@@ -165,6 +172,18 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
             style: AppText.body,
             textAlign: TextAlign.center,
           ),
+          if (widget.shareLabel != null && widget.onShare != null) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: widget.onShare,
+              icon: const Icon(Icons.share_rounded),
+              label: Text(widget.shareLabel!),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentMint,
+                minimumSize: const Size(48, 48),
+              ),
+            ),
+          ],
         ],
       ),
     ),

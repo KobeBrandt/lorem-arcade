@@ -60,7 +60,15 @@ void main() {
       expect(find.bySemanticsLabel('Home'), findsOneWidget);
       expect(find.bySemanticsLabel('Pause'), findsOneWidget);
       expect(find.bySemanticsLabel('Restart level'), findsOneWidget);
-      expect(find.bySemanticsLabel('Bead Belt, level 1'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Bead Belt, level 1')),
+        isSemantics(
+          isHeader: true,
+          isButton: true,
+          hasTapAction: true,
+          hint: 'Choose a level',
+        ),
+      );
       expect(
         tester.getSemantics(
           find.bySemanticsLabel(RegExp(r'^\d+ of \d+ beads on the belt')),
@@ -72,7 +80,12 @@ void main() {
         isSemantics(isButton: true, hasTapAction: true),
       );
       // Touch targets stay at least 48 by 48.
-      for (final label in ['Home', 'Pause', 'Restart level']) {
+      for (final label in [
+        'Home',
+        'Pause',
+        'Restart level',
+        'Bead Belt, level 1',
+      ]) {
         final size = tester.getSize(find.bySemanticsLabel(label));
         expect(size.width, greaterThanOrEqualTo(48));
         expect(size.height, greaterThanOrEqualTo(48));

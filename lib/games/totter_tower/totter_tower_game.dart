@@ -49,7 +49,9 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   /// An endless run; [runSeed] picks the blocks and gusts.
   TotterTowerGame.endless(super.setup, {int? runSeed})
     : endless = true,
-      play = TotterPlay.endless(runSeed ?? Random().nextInt(1 << 20)) {
+      play = TotterPlay.endless(
+        runSeed ?? setup.runSeed ?? Random().nextInt(1 << 20),
+      ) {
     _updateStatus();
   }
 
@@ -95,6 +97,9 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
 
   @override
   bool get isRealTime => true;
+
+  @override
+  int? get runSeed => endless ? play.seed : null;
 
   @override
   bool get hasProgress => play.used > 0;

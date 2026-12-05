@@ -52,7 +52,7 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   SpokeSpinGame.endless(super.setup, {int? runSeed})
     : endless = true,
       play = SpokePlay.endless(
-        runSeed ?? Random().nextInt(1 << 20),
+        runSeed ?? setup.runSeed ?? Random().nextInt(1 << 20),
         buildSpokeRound,
       ) {
     _updateStatus();
@@ -114,6 +114,9 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
 
   @override
   bool get isRealTime => true;
+
+  @override
+  int? get runSeed => endless ? play.seed : null;
 
   @override
   bool get hasProgress => play.fired > 0;
