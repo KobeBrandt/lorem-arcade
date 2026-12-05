@@ -229,6 +229,11 @@ class SpokeOutcome {
   final String reason;
 }
 
+/// Spokes in a duel quiver: more than the rim can ever hold (spokes
+/// stick at least [minGap] apart), so a duel core always ends in a
+/// bounce, never in a clear.
+final int duelQuiver = (fullTurn / minGap).ceil() + 1;
+
 /// Stars of a won level: 3, minus one per bounced spoke, minus one when a
 /// spark is left on the rim. At least 1.
 int spokeStars(int misses, int sparksLeft) =>
@@ -250,8 +255,22 @@ class SpokePlay {
   /// One level.
   SpokePlay.level(SpokeLevel level, {this.zen = false})
     : endless = false,
+      duel = false,
       seed = 0,
       _nextRound = null {
+    _load(level);
+  }
+
+  /// One core of a two-player duel: a single life, so the first bounce
+  /// ends it. Give [level] a quiver the rim can never take, see
+  /// [duelQuiver], so someone always bounces.
+  SpokePlay.duel(SpokeLevel level)
+    : endless = false,
+      zen = false,
+      duel = true,
+      seed = 0,
+      _nextRound = null {
+    lives = 1;
     _load(level);
   }
 
@@ -259,6 +278,7 @@ class SpokePlay {
   SpokePlay.endless(this.seed, SpokeRoundBuilder nextRound)
     : endless = true,
       zen = false,
+      duel = false,
       _nextRound = nextRound {
     _load(nextRound(1, seed));
   }
@@ -267,6 +287,9 @@ class SpokePlay {
 
   /// Zen (`ArcadeSetup.zen`): bounces cost no life.
   final bool zen;
+
+  /// A two-player core, see [SpokePlay.duel].
+  final bool duel;
   final int seed;
   final SpokeRoundBuilder? _nextRound;
 
@@ -413,9 +436,14 @@ class SpokePlay {
     events.add(SpokeEvent(SpokeEventKind.bounce, impactAngle, shot.kind));
     if (lives > 0) return;
     events.add(const SpokeEvent(SpokeEventKind.lost));
-    outcome = endless
-        ? SpokeOutcome.ended(score, 'Three spokes bounced off')
-        : const SpokeOutcome.lost('Three spokes bounced off');
+    outcome = switch (this) {
+      SpokePlay(duel: true) => const SpokeOutcome.lost('A spoke bounced off'),
+      SpokePlay(endless: true) => SpokeOutcome.ended(
+        score,
+        'Three spokes bounced off',
+      ),
+      _ => const SpokeOutcome.lost('Three spokes bounced off'),
+    };
   }
 
   void _clearCore() {

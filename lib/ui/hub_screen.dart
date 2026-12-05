@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../arcade/arcade_catalog.dart';
 import '../arcade/arcade_level_screen.dart';
 import '../arcade/share_code.dart';
+import '../arcade/duel_catalog.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
 import '../hub/hub_arrange.dart';
@@ -122,7 +123,7 @@ class _HubScreenState extends State<HubScreen> {
           sounds: widget.sounds,
         ),
       );
-    } else if (arcade.hasModes) {
+    } else if (arcade.hasModes || arcade.hasDuel) {
       await _push(
         (_) => ArcadeModeScreen(
           game: arcade,

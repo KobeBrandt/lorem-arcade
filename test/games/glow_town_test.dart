@@ -5,6 +5,7 @@ import 'package:flame/game.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
+import 'package:lorem_arcade/arcade/pass_and_play.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/games/glow_town/glow_town_game.dart';
 import 'package:lorem_arcade/games/glow_town/town_levels.dart';
@@ -303,5 +304,27 @@ void main() {
         recorder.endRecording();
       },
     );
+  });
+
+  group('Two players', () {
+    test('the turn score is the town score, win or not', () {
+      final game = GlowTownGame(_setup(12));
+      final rng = Random(3);
+      while (game.result.value == null) {
+        final s = game.state;
+        final kinds = s.trayKinds, free = s.freeCells;
+        game.build(
+          kinds[rng.nextInt(kinds.length)],
+          free[rng.nextInt(free.length)],
+        );
+      }
+      final score = game.turnScore as PointsScore;
+      expect(score.points, game.state.score);
+      final best = GlowTownGame(_setup(12));
+      for (final move in best.level.best) {
+        best.build(move.piece, move.cell);
+      }
+      expect(best.turnScore.against(score), greaterThan(0));
+    });
   });
 }

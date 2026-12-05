@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../arcade/arcade_catalog.dart';
 import '../arcade/arcade_level_screen.dart';
+import '../arcade/duel_catalog.dart';
+import '../arcade/duel_screen.dart';
 import '../game/game_feedback.dart';
 import '../progress.dart';
 import '../settings.dart';
@@ -10,9 +12,9 @@ import 'glass_page.dart';
 import 'hub_screen.dart';
 
 /// Mode list of a hub game with more than its levels
-/// ([ArcadeGame.hasModes]): Levels, Endless when the game has an endless
-/// run, and Zen for the real-time games (no lives, no fail, no stars,
-/// nothing saved).
+/// ([ArcadeGame.hasModes] or [ArcadeDuel.hasDuel]): Levels, Endless when
+/// the game has an endless run, Zen for the real-time games (no lives,
+/// no fail, no stars, nothing saved) and 2 players for the duel games.
 class ArcadeModeScreen extends StatefulWidget {
   const ArcadeModeScreen({
     super.key,
@@ -22,7 +24,7 @@ class ArcadeModeScreen extends StatefulWidget {
     this.sounds = const SilentSounds(),
   });
 
-  /// A game with [ArcadeGame.hasModes].
+  /// A game with [ArcadeGame.hasModes] or [ArcadeDuel.hasDuel].
   final ArcadeGame game;
   final Progress progress;
   final Settings settings;
@@ -105,6 +107,20 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           'No goal line: stack as high as you can until 3 blocks fall. '
           'Height counts in tenths of a block.',
     ),
+    ArcadeGame.glowTown => (
+      intro:
+          'Build a night town lot by lot. Each building scores from its '
+          'neighbours the moment it goes down.',
+      levels: 'Build the whole tray and reach the goal score.',
+      endless: '',
+    ),
+    ArcadeGame.glyphGlow => (
+      intro:
+          'Light the cells the row and column numbers call for to reveal '
+          'a glyph.',
+      levels: 'Every move is checked at once. No slips give 3 stars.',
+      endless: '',
+    ),
     ArcadeGame.mooMunch => (
       intro:
           'Swipe or use the arrows to steer. Every carrot makes the '
@@ -125,6 +141,18 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
   String get _zenText =>
       'No lives, no fail and no stars. ${zenRule(_game)} '
       'Nothing is saved.';
+
+  /// Opens a two-player match.
+  Future<void> _openDuel() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DuelScreen(
+        game: _game,
+        progress: widget.progress,
+        settings: widget.settings,
+        sounds: widget.sounds,
+      ),
+    ),
+  );
 
   Future<void> _open({bool endless = false, bool zen = false}) async {
     await Navigator.of(context).push(
@@ -148,6 +176,7 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
     final stars = p.gameStars(_game.id);
     final level = 'Level ${p.gameLevel(_game.id)}';
     final texts = _texts;
+    final duel = _game.duel;
     return GlassPage(
       title: _game.title,
       children: [
@@ -180,6 +209,16 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
             description: _zenText,
             status: 'Just play',
             onTap: () => _open(zen: true),
+          ),
+        ],
+        if (duel != null) ...[
+          const SizedBox(height: 12),
+          HubCard(
+            icon: Icons.people_alt_outlined,
+            title: '2 players',
+            description: duel.about,
+            status: 'Pass and play on one phone',
+            onTap: _openDuel,
           ),
         ],
       ],

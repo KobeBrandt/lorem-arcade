@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/pass_and_play.dart';
 import 'glow_town_painter.dart';
 import 'town_levels.dart';
 import 'town_model.dart';
@@ -28,7 +29,12 @@ class TownPop {
 /// ponds and Towers like full rows. So the order is the puzzle. Build
 /// the whole tray; the score decides the stars, see [townStars]. Undo is
 /// free.
-class GlowTownGame extends ArcadeLevelGame with TapCallbacks {
+///
+/// In a two-player match both players build the same level, and the
+/// higher score wins, see [turnScore].
+class GlowTownGame extends ArcadeLevelGame
+    with TapCallbacks
+    implements TurnGame {
   GlowTownGame(super.setup) : level = generateTownLevel(setup.level) {
     state = level.start();
     kinds = [
@@ -79,6 +85,9 @@ class GlowTownGame extends ArcadeLevelGame with TapCallbacks {
 
   @override
   bool get hasProgress => state.moves.isNotEmpty;
+
+  @override
+  TurnScore get turnScore => PointsScore(state.score);
 
   bool get canUndo => _history.isNotEmpty && result.value == null;
 
