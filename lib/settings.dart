@@ -142,6 +142,24 @@ const BlockStyle colorBlindStyle = BlockStyle(
   showShapes: true,
 );
 
+/// Whether the app tones down motion: screen shake, win celebrations,
+/// moving backgrounds and big squashes.
+enum MotionSetting {
+  /// Follows the phone's "remove animations" setting.
+  system('System'),
+
+  /// Always reduces motion.
+  reduce('On'),
+
+  /// Never reduces motion, whatever the phone says.
+  full('Off');
+
+  const MotionSetting(this.title);
+
+  /// Short name on the settings choice.
+  final String title;
+}
+
 /// Saved player settings. Listeners hear every change.
 class Settings extends ChangeNotifier {
   Settings(this._prefs);
@@ -167,6 +185,34 @@ class Settings extends ChangeNotifier {
   Future<void> setHaptics(bool value) => _setBool(_hapticsKey, value);
   Future<void> setSound(bool value) => _setBool(_soundKey, value);
   Future<void> setColorBlind(bool value) => _setBool(_colorBlindKey, value);
+
+  static const String _motionKey = 'setting_motion';
+  static const String _leftHandedKey = 'setting_left_handed';
+
+  /// The player's motion choice (System when nothing or something unknown
+  /// is saved).
+  MotionSetting get motion => MotionSetting.values.firstWhere(
+    (m) => m.name == _prefs.getString(_motionKey),
+    orElse: () => MotionSetting.system,
+  );
+
+  Future<void> setMotion(MotionSetting value) async {
+    await _prefs.setString(_motionKey, value.name);
+    notifyListeners();
+  }
+
+  /// Whether to reduce motion, given whether the phone asks for it
+  /// ([system], from MediaQuery.disableAnimationsOf).
+  bool reduceMotion({required bool system}) => switch (motion) {
+    MotionSetting.system => system,
+    MotionSetting.reduce => true,
+    MotionSetting.full => false,
+  };
+
+  /// Whether game control rows put the main action on the left.
+  bool get leftHanded => _prefs.getBool(_leftHandedKey) ?? false;
+
+  Future<void> setLeftHanded(bool value) => _setBool(_leftHandedKey, value);
 
   Future<void> _setBool(String key, bool value) async {
     await _prefs.setBool(key, value);

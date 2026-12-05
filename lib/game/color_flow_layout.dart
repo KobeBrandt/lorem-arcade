@@ -236,7 +236,8 @@ extension _ColorFlowLayout on ColorFlowGame {
     final t = _shake[tube];
     if (t <= 0) return 0;
     final progress = t / _shakeDuration;
-    return sin((1 - progress) * pi * 8) * 7 * progress;
+    final swing = reduceMotion ? _reducedShakeSwing : _shakeSwing;
+    return sin((1 - progress) * pi * 8) * swing * progress;
   }
 
   Rect _tubeRect(int tube) =>

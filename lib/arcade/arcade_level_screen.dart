@@ -14,6 +14,7 @@ import '../ui/app_theme.dart';
 import '../ui/confirm_dialog.dart';
 import '../ui/level_complete_screen.dart';
 import '../ui/level_picker.dart';
+import '../ui/motion_scope.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
@@ -139,6 +140,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         style: widget.settings.blockStyle(widget.progress.totalStars),
         sounds: widget.sounds,
         haptics: widget.settings.haptics,
+        reduceMotion: reduceMotionAt(context, widget.settings),
+        leftHanded: widget.settings.leftHanded,
       ),
     );
     game.result.addListener(_onResult);

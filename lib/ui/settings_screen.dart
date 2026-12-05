@@ -19,8 +19,9 @@ typedef UrlOpener = Future<bool> Function(Uri url);
 Future<bool> _openInBrowser(Uri url) =>
     launchUrl(url, mode: LaunchMode.externalApplication);
 
-/// Haptics, sound, the color-blind palette, music, just some games, hidden
-/// games, backup and the privacy link.
+/// Haptics, sound, the color-blind palette, reduce motion, left-handed
+/// controls, music, just some games, hidden games, backup and the privacy
+/// link.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -69,6 +70,14 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'Okabe-Ito colors with shapes. Replaces the theme.',
                   value: settings.colorBlind,
                   onChanged: settings.setColorBlind,
+                ),
+                _MotionChoice(settings: settings),
+                _Toggle(
+                  title: 'Left-handed controls',
+                  subtitle:
+                      'Mirror the buttons under a game, main action left.',
+                  value: settings.leftHanded,
+                  onChanged: settings.setLeftHanded,
                 ),
               ],
             ),
@@ -226,6 +235,65 @@ class _PrivacyLink extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
     );
   }
+}
+
+/// Reduce motion: follow the phone (System), always (On) or never (Off).
+class _MotionChoice extends StatelessWidget {
+  const _MotionChoice({required this.settings});
+
+  final Settings settings;
+
+  /// Height of a choice, at the 48 dp touch minimum.
+  static const double _choiceHeight = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    final system = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduced = settings.reduceMotion(system: system);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Reduce motion', style: AppText.title.copyWith(fontSize: 18)),
+          const SizedBox(height: 2),
+          Text(
+            reduced
+                ? 'On: no screen shake, calm wins, still backgrounds.'
+                : 'Off: screen shake, win celebrations, moving backgrounds.',
+            style: AppText.caption,
+          ),
+          const SizedBox(height: 10),
+          SegmentedButton<MotionSetting>(
+            segments: [
+              for (final choice in MotionSetting.values)
+                ButtonSegment(
+                  value: choice,
+                  label: Text(choice.title),
+                  tooltip: 'Reduce motion: ${_spoken(choice)}',
+                ),
+            ],
+            selected: {settings.motion},
+            showSelectedIcon: false,
+            onSelectionChanged: (choice) => settings.setMotion(choice.first),
+            style: SegmentedButton.styleFrom(
+              minimumSize: const Size.fromHeight(_choiceHeight),
+              foregroundColor: AppColors.text,
+              selectedForegroundColor: AppColors.textOnAccent,
+              selectedBackgroundColor: AppColors.accentMint,
+              side: const BorderSide(color: AppColors.glassBorder),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _spoken(MotionSetting choice) => switch (choice) {
+    MotionSetting.system => 'follow the phone setting',
+    MotionSetting.reduce => 'on',
+    MotionSetting.full => 'off',
+  };
 }
 
 class _Toggle extends StatelessWidget {

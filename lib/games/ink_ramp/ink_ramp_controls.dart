@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
+import '../../arcade/arcade_level_game.dart';
 import '../../ui/app_theme.dart';
 import 'ink_ramp_game.dart';
 
-/// Undo, Clear and Go (or Reset once the balls ran) under the board.
+/// Undo, Clear and Go (or Reset once the balls ran) under the board; Go
+/// comes first for left-handed players.
 class InkRampControls extends StatelessWidget {
   const InkRampControls({super.key, required this.game});
 
@@ -18,7 +20,7 @@ class InkRampControls extends StatelessWidget {
         builder: (context, phase, _) {
           final drawing = phase == InkPhase.drawing;
           return Row(
-            children: [
+            children: handed([
               Expanded(
                 child: GlassButton(label: 'Undo', onPressed: game.undo),
               ),
@@ -34,7 +36,7 @@ class InkRampControls extends StatelessWidget {
                   onPressed: drawing ? game.go : game.reset,
                 ),
               ),
-            ],
+            ], leftHanded: game.setup.leftHanded),
           );
         },
       ),

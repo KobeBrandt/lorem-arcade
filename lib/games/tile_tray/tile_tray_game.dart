@@ -251,7 +251,7 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+          children: handed([
             if (board.level.undo)
               _tool(Icons.undo_rounded, 'Undo', board.canUndo, useUndo),
             if (board.level.undo && board.level.sendBack)
@@ -263,7 +263,7 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
                 board.canSendBack,
                 useSendBack,
               ),
-          ],
+          ], leftHanded: setup.leftHanded),
         ),
       ),
     );

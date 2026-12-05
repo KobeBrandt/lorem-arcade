@@ -121,6 +121,11 @@ const int _particlesPerBlock = 40;
 const double _particleSize = 6;
 const double _spriteSize = 16;
 const double _shakeDuration = 0.35;
+
+/// Widest sideways swing of a shaking tube, in px; smaller with reduced
+/// motion.
+const double _shakeSwing = 7;
+const double _reducedShakeSwing = 2;
 const double _pulseDuration = 0.8;
 const double _arrowSpacing = 64;
 const double _tubePad = 6;

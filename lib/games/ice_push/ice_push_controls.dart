@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../arcade/arcade_level_game.dart';
 import '../../ui/app_theme.dart';
 import 'ice_push_board.dart';
 
@@ -11,10 +12,15 @@ class IcePushControls extends StatelessWidget {
     super.key,
     required this.onSlide,
     required this.onUndo,
+    this.leftHanded = false,
   });
 
   final ValueChanged<Slide> onSlide;
   final VoidCallback onUndo;
+
+  /// Puts Undo on the right of the cross instead of the left. The arrows
+  /// themselves never swap.
+  final bool leftHanded;
 
   Widget _arrow(Slide slide, IconData icon, String tooltip) => RoundIconButton(
     icon: icon,
@@ -28,7 +34,7 @@ class IcePushControls extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: [
+        children: handed([
           RoundIconButton(
             icon: Icons.undo_rounded,
             tooltip: 'Undo',
@@ -56,7 +62,7 @@ class IcePushControls extends StatelessWidget {
           ),
           // Balances the undo button so the cross stays centred.
           const SizedBox(width: 76),
-        ],
+        ], leftHanded: leftHanded),
       ),
     );
   }

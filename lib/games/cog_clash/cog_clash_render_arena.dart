@@ -25,7 +25,7 @@ extension _CogClashRenderArena on CogClashGame {
     canvas.save();
     canvas.clipRRect(panel);
     // A kill shakes the arena for a moment.
-    if (_shake > 0) {
+    if (_shake > 0 && !setup.reduceMotion) {
       final k = _shake / _shakeLife;
       canvas.translate(sin(_time * 70) * 3 * k, cos(_time * 55) * 2 * k);
     }

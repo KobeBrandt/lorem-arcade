@@ -98,9 +98,14 @@ class ForgePainter {
     _pops(canvas, game);
   }
 
+  /// Sideways shake of a card that was just hit, [strength] px at full
+  /// [hit]; none with reduced motion (the numbers still pop up).
+  double _shakeX(DiceForgeGame game, double strength, double hit) =>
+      game.setup.reduceMotion ? 0 : sin(game.clock * 60) * strength * hit;
+
   void _foe(Canvas canvas, DiceForgeGame game) {
     final battle = game.battle;
-    final shake = sin(game.clock * 60) * 6 * game.foeHit;
+    final shake = _shakeX(game, 6, game.foeHit);
     final rect = game.foeRect.shift(Offset(shake, 0));
     _panel(canvas, rect, 22);
     // The foe: a little furnace creature with glowing eyes.
@@ -309,7 +314,7 @@ class ForgePainter {
 
   void _player(Canvas canvas, DiceForgeGame game) {
     final battle = game.battle;
-    final shake = sin(game.clock * 60) * 5 * game.youHit;
+    final shake = _shakeX(game, 5, game.youHit);
     final rect = game.playerRect.shift(Offset(shake, 0));
     _panel(canvas, rect, 16);
     final half = rect.width * 0.48;

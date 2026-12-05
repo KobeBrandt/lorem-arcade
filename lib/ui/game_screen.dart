@@ -14,6 +14,7 @@ import 'confirm_dialog.dart';
 import 'hud.dart';
 import 'level_complete_screen.dart';
 import 'level_picker.dart';
+import 'motion_scope.dart';
 import 'result_banner.dart';
 import 'tutorial_card.dart';
 
@@ -98,6 +99,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final settings = widget.settings;
     final style = settings.blockStyle(progress.totalStars);
     final haptics = settings.haptics;
+    final reduceMotion = reduceMotionAt(context, settings);
     final sounds = widget.sounds;
     return switch (mode) {
       GameMode.daily => ColorFlowGame(
@@ -109,6 +111,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         style: style,
         sounds: sounds,
         haptics: haptics,
+        reduceMotion: reduceMotion,
         onWon: _onDailyWon,
       ),
       GameMode.endless => ColorFlowGame(
@@ -116,6 +119,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         style: style,
         sounds: sounds,
         haptics: haptics,
+        reduceMotion: reduceMotion,
         onScore: (score) {
           // Every call is one new point.
           progress.reportEndlessScore(score);
@@ -127,6 +131,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         style: style,
         sounds: sounds,
         haptics: haptics,
+        reduceMotion: reduceMotion,
         // Saved on every point, so the best score survives a quit.
         onScore: progress.reportRushScore,
       ),
@@ -137,6 +142,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         style: style,
         sounds: sounds,
         haptics: haptics,
+        reduceMotion: reduceMotion,
         onLevelReached: (level) => progress.reachLevel(mode, level),
         onWon: _onLevelWon,
       ),

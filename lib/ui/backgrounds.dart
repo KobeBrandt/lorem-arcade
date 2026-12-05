@@ -30,7 +30,8 @@ class BackgroundScope extends InheritedNotifier<Settings> {
 }
 
 /// Draws [theme] full screen. Animated themes move only when [animate] is
-/// on and the platform does not ask for reduced motion.
+/// on and reduced motion is off (MediaQuery.disableAnimations, which
+/// MotionScope sets from the Reduce motion setting).
 class AppBackground extends StatefulWidget {
   const AppBackground({super.key, required this.theme, this.animate = true});
 
