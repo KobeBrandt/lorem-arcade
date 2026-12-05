@@ -37,6 +37,10 @@ part 'gate_drop_semantics.dart';
 /// [gateDropBonusStars]. Other levels give stars by the balls left in
 /// the cup, see [gateDropStars].
 ///
+/// In Zen ([ArcadeSetup.zen]) a level is never lost: when the horde
+/// reaches the wall or the balls run out, the cup refills and the horde
+/// walks back, keeping the damage it took.
+///
 /// The endless run ([GateDropGame.endless]) plays wave after wave on new
 /// shafts. A beaten horde tops the cup up to full. The run ends like a
 /// lost level; its score is the waves cleared.
@@ -200,6 +204,9 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
 
   /// Seconds a banner shows.
   static const double bannerTime = 1.4;
+
+  /// Banner when Zen refills the cup instead of losing the level.
+  static const String zenBanner = 'Fresh cup';
 
   /// Seconds a spark lives.
   static const double sparkLife = 0.6;
@@ -705,11 +712,22 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   }
 
   void _lose(String reason) {
-    if (endless) {
+    if (setup.zen) {
+      _zenRefill();
+    } else if (endless) {
       finish(ArcadeResult.ended(wavesCleared, reason));
     } else {
       finish(ArcadeResult.lost(reason));
     }
+  }
+
+  /// Zen instead of a lost level: the cup fills up again and the horde
+  /// walks back to its start, keeping the damage it took.
+  void _zenRefill() {
+    cupBalls = max(cupBalls, startBalls);
+    hordeProgress = 0;
+    _showBanner(zenBanner);
+    setup.sounds.whoosh();
   }
 
   void _nextWave() {

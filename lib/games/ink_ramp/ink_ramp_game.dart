@@ -46,6 +46,8 @@ class InkPuff {
 /// cup of their color, and stars to roll through for full marks.
 ///
 /// Reset puts the balls back and keeps the lines; Clear wipes the lines.
+/// A run that misses never loses the level, so the only limit is the
+/// ink; in Zen ([ArcadeSetup.zen]) the ink never runs out.
 class InkRampGame extends ArcadeLevelGame with DragCallbacks {
   InkRampGame(super.setup) : board = buildInkLevel(setup.level) {
     _updateStatus();
@@ -111,7 +113,9 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
   double get inkUsed =>
       inkOf(strokes) + (current == null ? 0 : strokeLength(current!));
 
-  double get inkLeft => max(0, board.budget - inkUsed);
+  /// Ink still to draw with; endless in Zen.
+  double get inkLeft =>
+      setup.zen ? double.infinity : max(0, board.budget - inkUsed);
 
   /// Stars the current ink would give, before missed pickups.
   int get inkStarsNow => inkStars(inkUsed, board.par, board.budget);
@@ -386,6 +390,10 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
     HapticFeedback.lightImpact();
   }
 
+  /// Ink left as a share of the budget, 0 to 100.
+  int get _inkPercent =>
+      board.budget <= 0 ? 0 : (inkLeft / board.budget * 100).round();
+
   void _updateStatus() {
     final run = sim;
     final caught = run?.totalCaught ?? 0;
@@ -393,8 +401,7 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
     final String text;
     switch (phase.value) {
       case InkPhase.drawing:
-        final left = board.budget <= 0 ? 0 : inkLeft / board.budget;
-        text = 'Ink ${(left * 100).round()}% · Cup 0/$need';
+        text = setup.zen ? 'Cup 0/$need' : 'Ink $_inkPercent% · Cup 0/$need';
       case InkPhase.running:
       case InkPhase.won:
         text = 'Cup $caught/$need';
@@ -452,12 +459,13 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
   @override
   String get semanticsSummary {
     final run = sim;
-    final ink = board.budget <= 0 ? 0 : (inkLeft / board.budget * 100).round();
     return [
       switch (phase.value) {
-        InkPhase.drawing =>
-          'Drawing, ink $ink percent left, '
-              '${plural(strokes.length, 'line')} drawn',
+        InkPhase.drawing => [
+          'Drawing',
+          if (!setup.zen) 'ink $_inkPercent percent left',
+          '${plural(strokes.length, 'line')} drawn',
+        ].join(', '),
         InkPhase.running => 'Balls rolling',
         InkPhase.won => 'Done',
         InkPhase.missed => 'Not enough balls landed, reset to try again',

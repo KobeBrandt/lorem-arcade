@@ -10,6 +10,8 @@ import 'package:lorem_arcade/games/pin_drop/pin_drop_levels.dart';
 import 'package:lorem_arcade/games/pin_drop/pin_drop_model.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 ArcadeSetup _setup(int level, [GameSounds sounds = const SilentSounds()]) =>
     ArcadeSetup(
       level: level,
@@ -263,6 +265,18 @@ void main() {
     await tester.tapAt(game.toScreen(pin.left + 1.5, pin.row + 0.5));
     await tester.pump(const Duration(seconds: 1));
     expect(pin.pulled, isTrue);
+  });
+
+  group('Zen', () {
+    test('a vault that goes wrong fills up again and can be won', () {
+      final game = PinDropGame(zenSetup(3));
+      _play(game, game.level.wrong!);
+      expect(game.result.value, isNull);
+      expect(game.zenResets, 1);
+      expect(game.vault.pins.every((p) => !p.pulled), isTrue);
+      _play(game, game.level.solution);
+      expect(game.result.value?.won, isTrue);
+    });
   });
 }
 

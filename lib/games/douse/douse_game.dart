@@ -53,12 +53,16 @@ class RushSpark {
 /// The endless run ([DouseGame.endless]) adds a new wave of gates and
 /// an enemy group each time one is beaten, a bit faster and tougher. The
 /// run ends when the squad runs out; its score is the waves cleared.
+///
+/// In Zen ([ArcadeSetup.zen]) the water never runs out: at 0 it refills
+/// to [startSquad], and a fight goes on against the foes still left.
 class DouseGame extends ArcadeLevelGame with DragCallbacks {
   /// One level of the level list.
   DouseGame(super.setup) : endless = false, runSeed = 0 {
     final track = buildDouseLevel(setup.level);
     rows.addAll(track.rows);
     squad = track.squad;
+    startSquad = squad;
     speed = track.speed;
     best = track.best;
     _updateStatus();
@@ -70,6 +74,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
     : endless = true,
       runSeed = runSeed ?? Random().nextInt(1 << 20) {
     squad = endlessSquad;
+    startSquad = squad;
     rows.addAll(buildDouseWave(1, squad, this.runSeed, firstRowAt));
     speed = douseWaveSpeed(1);
     best = 0;
@@ -117,6 +122,12 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
 
   /// Soldiers in the squad.
   int squad = 0;
+
+  /// Soldiers at the start; Zen refills the water to this.
+  late final int startSquad;
+
+  /// Banner when Zen refills the water instead of losing the level.
+  static const String zenBanner = 'Fresh water';
 
   /// Survivors of the best plan (levels only).
   late int best;
@@ -443,12 +454,28 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   }
 
   void _lose(String reason) {
+    if (setup.zen) {
+      _zenRefill();
+      return;
+    }
     fighting = false;
     if (endless) {
       finish(ArcadeResult.ended(wavesCleared, reason));
     } else {
       finish(ArcadeResult.lost(reason));
     }
+  }
+
+  /// Zen instead of a lost level: the water refills and runs on; a fight
+  /// goes on against the foes still left.
+  void _zenRefill() {
+    squad = startSquad;
+    if (fighting) {
+      _killRate = max(minKillRate, min(foesLeft, squad) / fightSeconds);
+    }
+    banner = zenBanner;
+    bannerLeft = bannerTime;
+    setup.sounds.whoosh();
   }
 
   void _pop(double x, double at, String text, Color color, double size) {

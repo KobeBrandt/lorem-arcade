@@ -295,7 +295,9 @@ class SpokePainter {
       _text('×${play.quiver}', 18, AppColors.text),
       base + const Offset(56, -14),
     );
-    _renderLives(canvas, base + const Offset(-56, -14), play.lives);
+    if (!play.zen) {
+      _renderLives(canvas, base + const Offset(-56, -14), play.lives);
+    }
   }
 
   void _renderLives(Canvas canvas, Offset center, int lives) {

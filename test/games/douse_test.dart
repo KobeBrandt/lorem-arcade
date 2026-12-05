@@ -10,6 +10,8 @@ import 'package:lorem_arcade/games/douse/douse_levels.dart';
 import 'package:lorem_arcade/games/douse/douse_model.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 ArcadeSetup _setup(int level) => ArcadeSetup(
   level: level,
   style: const BlockStyle(palette: AppColors.blocks),
@@ -257,6 +259,16 @@ void main() {
     expect(game.steerX, lessThan(trackWidth / 2));
     await gesture.up();
     await tester.pump();
+  });
+
+  group('Zen', () {
+    test('the worst plan never loses and still reaches the fort', () {
+      for (var level = 1; level <= 12; level++) {
+        final game = DouseGame(zenSetup(level));
+        _play(game, _Plan.worst, seconds: 600);
+        expect(game.result.value?.won, isTrue, reason: 'level $level');
+      }
+    });
   });
 }
 

@@ -14,9 +14,12 @@ const int baseTag = -1;
 ///
 /// [tick] runs the world in fixed steps of [stepTime], so the same moves
 /// always give the same tower.
+///
+/// In Zen ([zen]) a fallen block costs no life and the level's queue
+/// starts over when it runs out, so a level never ends in a loss.
 class TotterPlay {
   /// A level.
-  TotterPlay.level(TotterLevel setup)
+  TotterPlay.level(TotterLevel setup, {this.zen = false})
     : level = setup,
       endless = false,
       seed = setup.seed,
@@ -28,6 +31,7 @@ class TotterPlay {
   /// An endless run on a medium slab; [seed] picks the pieces and gusts.
   TotterPlay.endless(this.seed)
     : endless = true,
+      zen = false,
       level = null,
       world = PhysicsWorld() {
     _buildBase(BaseKind.slab, endlessWidth, 0);
@@ -37,6 +41,7 @@ class TotterPlay {
   TotterPlay._copy(TotterPlay o)
     : level = o.level,
       endless = o.endless,
+      zen = o.zen,
       seed = o.seed,
       world = o.world.copy() {
     final map = {
@@ -83,6 +88,9 @@ class TotterPlay {
 
   final TotterLevel? level;
   final bool endless;
+
+  /// Zen (`ArcadeSetup.zen`): no lives and no end to the blocks.
+  final bool zen;
   final int seed;
   final PhysicsWorld world;
 
@@ -150,6 +158,7 @@ class TotterPlay {
   PieceKind? pieceAt(int index) {
     final l = level;
     if (l == null) return endlessPiece(index, seed);
+    if (zen) return l.pieces[index % l.pieces.length];
     return index < l.pieces.length ? l.pieces[index] : null;
   }
 
@@ -376,7 +385,7 @@ class TotterPlay {
       world.remove(body);
       pieces.remove(body);
       if (falling == body) falling = null;
-      lives--;
+      if (!zen) lives--;
       events.add(TotterEvent.lost);
     }
   }

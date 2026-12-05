@@ -296,6 +296,20 @@ class BeadBeltModel {
     }
   }
 
+  /// In Zen (`ArcadeSetup.zen`), instead of a lost level: the beads on the
+  /// jammed belt go back to the end of the hopper, so the belt is empty
+  /// and turns on. No bead is lost, so the level can still be cleared,
+  /// and the colors the docked buckets wait for come closer each time.
+  void unjam() {
+    for (var i = 0; i < _slots.length; i++) {
+      if (_slots[i] < 0) continue;
+      _reservoir.add(_slots[i]);
+      _slots[i] = -1;
+    }
+    _jamTime = 0;
+    _jammed = false;
+  }
+
   /// True while nothing can move: belt full, all docks hold buckets that
   /// take no color on the belt, and no bead is in flight.
   bool _isStuck() {

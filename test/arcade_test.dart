@@ -1,8 +1,11 @@
 import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
+import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
+import 'package:lorem_arcade/ui/app_theme.dart';
+import 'package:lorem_arcade/ui/arcade_mode_screen.dart';
 import 'package:lorem_arcade/ui/hub_screen.dart';
 import 'package:lorem_arcade/ui/level_picker.dart';
 import 'package:flame/game.dart';
@@ -224,5 +227,87 @@ void main() {
     expect(const ArcadeResult.won(5).stars, 3);
     expect(const ArcadeResult.won(0).stars, 1);
     expect(const ArcadeResult.lost('Belt full').won, isFalse);
+  });
+
+  group('Zen', () {
+    test('every real-time game has Zen and a mode list, no other game', () {
+      for (final game in ArcadeGame.values) {
+        final setup = ArcadeSetup(
+          level: 1,
+          style: const BlockStyle(palette: AppColors.blocks),
+          haptics: false,
+        );
+        final realTime = game.create(setup).isRealTime;
+        expect(game.hasZen, realTime, reason: game.name);
+        expect(zenRule(game).isNotEmpty, realTime, reason: game.name);
+        if (realTime) expect(game.hasModes, isTrue, reason: game.name);
+      }
+    });
+
+    testWidgets('a Zen win saves nothing and offers the next level', (
+      tester,
+    ) async {
+      final prefs = await _prefs({'hint_seen_spokeSpin': true});
+      final progress = Progress(prefs);
+      Map<String, Object?> saved() => {
+        for (final key in prefs.getKeys()) key: prefs.get(key),
+      };
+      final before = saved();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ArcadeLevelScreen(
+            game: ArcadeGame.spokeSpin,
+            progress: progress,
+            settings: Settings(prefs),
+            zen: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(ZenMarker), findsOneWidget);
+      ArcadeLevelGame game() => tester
+          .widget<GameWidget<ArcadeLevelGame>>(
+            find.byType(GameWidget<ArcadeLevelGame>),
+          )
+          .game!;
+      expect(game().setup.zen, isTrue);
+      game().result.value = const ArcadeResult.won(3);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Level cleared'), findsOneWidget);
+      expect(saved(), before);
+      expect(progress.gameLevel('spokeSpin'), 1);
+      expect(progress.gameStars('spokeSpin'), 0);
+      await tester.tap(find.text('Next level'));
+      await tester.pump();
+      expect(find.text('Spoke Spin · Level 2'), findsOneWidget);
+      expect(game().setup.zen, isTrue);
+      expect(saved(), before);
+    });
+
+    testWidgets('the mode list of a game without endless offers Zen', (
+      tester,
+    ) async {
+      final prefs = await _prefs({'hint_seen_bankShot': true});
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.5;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ArcadeModeScreen(
+            game: ArcadeGame.bankShot,
+            progress: Progress(prefs),
+            settings: Settings(prefs),
+          ),
+        ),
+      );
+      expect(find.text('Levels'), findsOneWidget);
+      expect(find.text('Endless'), findsNothing);
+      expect(find.text('Zen'), findsOneWidget);
+      await tester.tap(find.text('Zen'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(ZenMarker), findsOneWidget);
+    });
   });
 }

@@ -359,7 +359,7 @@ class InkRampPainter {
 
   void _meter(Canvas canvas, InkRampGame game) {
     final board = game.board;
-    if (board.budget <= 0) return;
+    if (board.budget <= 0 || game.setup.zen) return;
     final r = game.boardRect;
     final bar = Rect.fromLTWH(r.left + 14, r.bottom - 14, r.width - 28, 6);
     final rr = RRect.fromRectAndRadius(bar, const Radius.circular(3));

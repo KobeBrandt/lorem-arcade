@@ -12,6 +12,7 @@ import 'package:lorem_arcade/games/merge_muster/muster_run.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
 import 'muster_players.dart';
+import '../support/zen.dart';
 
 class _FakeSounds implements GameSounds {
   final List<String> events = [];
@@ -326,6 +327,24 @@ void main() {
         game.update(1 / 30);
         draw();
       }
+    });
+  });
+
+  group('Zen', () {
+    test('a lost battle goes back to planning with the army kept', () {
+      final game = MergeMusterGame(zenSetup(25));
+      game.onGameResize(Vector2(411, 700));
+      game.buy(_b);
+      final coins = game.run.coins;
+      expect(game.fight(), isTrue);
+      for (var i = 0; i < 60 * 120 && game.run.retries == 0; i++) {
+        game.update(1 / 60);
+      }
+      expect(game.result.value, isNull);
+      expect(game.run.retries, 1);
+      expect(game.run.isPlanning, isTrue);
+      expect(game.run.grid.unitCount, 1);
+      expect(game.run.coins, coins);
     });
   });
 }

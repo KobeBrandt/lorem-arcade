@@ -40,11 +40,14 @@ class SpokeDebris {
 ///
 /// The endless run ([SpokeSpinGame.endless]) brings core after core with
 /// the same three lives; the score is the number of cores cleared.
+///
+/// In Zen ([ArcadeSetup.zen]) a bounced spoke goes back to the quiver and
+/// costs no life, see [SpokePlay.zen].
 class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   /// One level of the level list.
   SpokeSpinGame(super.setup)
     : endless = false,
-      play = SpokePlay.level(buildSpokeLevel(setup.level)) {
+      play = SpokePlay.level(buildSpokeLevel(setup.level), zen: setup.zen) {
     _updateStatus();
   }
 
@@ -263,7 +266,7 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
       if (endless) 'Cores ${play.score}',
       'Spokes ${play.placed}/${play.core.quiver}',
       if (sparks > 0) 'Sparks ${play.sparksTaken}/$sparks',
-      'Lives ${play.lives}',
+      if (!play.zen) 'Lives ${play.lives}',
     ].join(' · ');
     if (text == _status) return;
     _status = text;
@@ -292,7 +295,7 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
     '${play.quiver} of ${play.core.quiver} spokes left',
     if (play.core.sparks.isNotEmpty)
       '${play.sparksTaken} of ${play.core.sparks.length} sparks',
-    plural(play.lives, 'life', 'lives'),
+    if (!play.zen) plural(play.lives, 'life', 'lives'),
     shotWords,
   ].join(', ');
 

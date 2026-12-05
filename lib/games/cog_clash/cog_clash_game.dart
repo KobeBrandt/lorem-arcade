@@ -47,6 +47,9 @@ part 'cog_clash_types.dart';
 /// A level has 2 to 4 waves; stars by fighter HP left after the last
 /// one: 3 above 2/3, 2 above 1/3, else 1. The endless run
 /// ([CogClashGame.endless]) never stops; its score is the waves cleared.
+///
+/// In Zen ([ArcadeSetup.zen]) the fighter never falls: it gets back up at
+/// full health and the wave walks in again (see [CogBattle.zen]).
 class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   CogClashGame(ArcadeSetup setup)
     : this._(setup, CogLevel.forLevel(setup.level));
@@ -57,7 +60,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   CogClashGame._(super.setup, this.config) {
     board = config.newBoard();
     shop = CogShop(config);
-    battle = CogBattle(config, board.powers)
+    battle = CogBattle(config, board.powers, zen: setup.zen)
       ..onHit = _onHit
       ..onKill = _onKill;
     _updateStatus();
@@ -390,7 +393,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
 
     final wasWaiting = battle.isWaiting;
     final clearedBefore = battle.wavesCleared;
+    final revivesBefore = battle.revives;
     battle.advance(frame);
+    if (battle.revives > revivesBefore) setup.sounds.whoosh();
     if (wasWaiting && !battle.isWaiting) setup.sounds.whoosh();
     // Defeated enemies pay coins.
     final earned = battle.coinsEarned - _coinsSeen;

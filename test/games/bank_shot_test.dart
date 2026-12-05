@@ -11,6 +11,8 @@ import 'package:lorem_arcade/games/bank_shot/bank_shot_levels.dart';
 import 'package:lorem_arcade/games/bank_shot/bank_shot_model.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 ArcadeSetup _setup(int level, [GameSounds sounds = const SilentSounds()]) =>
     ArcadeSetup(
       level: level,
@@ -315,6 +317,20 @@ void main() {
     await tester.pump();
     expect(game.shotsUsed, 1);
     expect(game.table.moving, isTrue);
+  });
+
+  group('Zen', () {
+    test('shots never run out', () {
+      final game = BankShotGame(zenSetup(1));
+      for (var i = 0; i < game.level.shots + 3; i++) {
+        game.shoot(pi / 2, minPower);
+        game.settle();
+      }
+      expect(game.result.value, isNull);
+      expect(game.shotsUsed, game.level.shots + 3);
+      expect(game.canShoot, isTrue);
+      expect(game.status.value, isNot(contains('Par')));
+    });
   });
 }
 

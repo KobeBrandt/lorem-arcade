@@ -11,6 +11,8 @@ import 'package:lorem_arcade/games/dig_flow/dig_flow_levels.dart';
 import 'package:lorem_arcade/games/dig_flow/dig_flow_model.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import '../support/zen.dart';
+
 DigFlowGame _game(int level, {GameSounds sounds = const SilentSounds()}) =>
     DigFlowGame(
       ArcadeSetup(
@@ -276,6 +278,29 @@ void main() {
       _playKnown(game);
       game.render(canvas);
       recorder.endRecording();
+    });
+  });
+
+  group('Zen', () {
+    test('an open valve with no tunnel puts the field back', () {
+      final game = DigFlowGame(zenSetup(1));
+      game.openValve();
+      for (var i = 0; i < 2000 && game.zenResets == 0; i++) {
+        game.tick();
+      }
+      expect(game.result.value, isNull);
+      expect(game.zenResets, 1);
+      expect(game.opened, isFalse);
+      expect(game.dug, 0);
+    });
+
+    test('lava in the cup puts the field back', () {
+      final game = DigFlowGame(zenSetup(1));
+      final cup = game.level.cups.first;
+      game.grid.set(cup.x, cup.top, Tile.lava);
+      game.tick();
+      expect(game.result.value, isNull);
+      expect(game.grid.lavaInGoal, isFalse);
     });
   });
 }

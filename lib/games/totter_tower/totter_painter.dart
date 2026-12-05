@@ -319,6 +319,7 @@ class TotterPainter {
   }
 
   void _renderLives(Canvas canvas, TotterTowerGame game) {
+    if (game.play.zen) return;
     final view = game.viewRect;
     for (var i = 0; i < TotterPlay.startLives; i++) {
       final alive = i < game.play.lives;

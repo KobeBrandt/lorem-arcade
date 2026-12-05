@@ -20,8 +20,9 @@ import 'star_road_screen.dart';
 import 'stats_screen.dart';
 import 'themes_screen.dart';
 
-/// First screen: one card per game. Color Flow and Moo Munch open their
-/// mode lists; the other games open their next level. Stars from every
+/// First screen: one card per game. Color Flow, the games with an
+/// endless run and the real-time games (which have Zen) open their mode
+/// lists; the other games open their next level. Stars from every
 /// game add up and unlock themes for all of them.
 ///
 /// The player picks a view (list, grid, compact list) and a sort (custom
@@ -88,7 +89,7 @@ class _HubScreenState extends State<HubScreen> {
           sounds: widget.sounds,
         ),
       );
-    } else if (arcade.hasEndless) {
+    } else if (arcade.hasModes) {
       await _push(
         (_) => ArcadeModeScreen(
           game: arcade,

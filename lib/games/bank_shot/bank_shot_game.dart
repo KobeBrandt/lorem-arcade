@@ -48,6 +48,8 @@ class BankSpark {
 /// pops every orb it touches; where it stops is where the next shot
 /// starts. Clear all orbs within the shot budget; the stars come from the
 /// shots used against par, see [bankStars].
+///
+/// In Zen ([ArcadeSetup.zen]) shots never run out.
 class BankShotGame extends ArcadeLevelGame with DragCallbacks {
   BankShotGame(super.setup)
     : level = buildBankLevel(setup.level),
@@ -134,9 +136,11 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
 
   int get shotsLeft => max(0, level.shots - shotsUsed);
 
+  /// True when the shot budget is spent; never in Zen.
+  bool get outOfShots => !setup.zen && shotsUsed >= level.shots;
+
   /// True when the player may aim: the ball rests and the level runs.
-  bool get canShoot =>
-      result.value == null && !table.moving && shotsUsed < level.shots;
+  bool get canShoot => result.value == null && !table.moving && !outOfShots;
 
   Offset toScreen(double x, double y) =>
       Offset(arenaRect.left + x * scale, arenaRect.top + y * scale);
@@ -316,14 +320,14 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
     if (result.value != null) return;
     if (table.fell) {
       // The pit costs one more shot; the ball goes back.
-      shotsUsed = min(level.shots, shotsUsed + 1);
+      shotsUsed = setup.zen ? shotsUsed + 1 : min(level.shots, shotsUsed + 1);
       table
         ..x = shotX
         ..y = shotY
         ..fell = false;
     }
     _updateStatus();
-    if (shotsUsed >= level.shots) {
+    if (outOfShots) {
       finish(const ArcadeResult.lost('Out of shots'));
     }
   }
@@ -384,8 +388,9 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
   }
 
   void _updateStatus() {
-    status.value =
-        'Shots $shotsLeft · Orbs ${table.targetsLeft} · Par ${level.par}';
+    status.value = setup.zen
+        ? 'Shots $shotsUsed · Orbs ${table.targetsLeft}'
+        : 'Shots $shotsLeft · Orbs ${table.targetsLeft} · Par ${level.par}';
   }
 
   // ------------------------------------------------------- screen reader
@@ -449,7 +454,10 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
     ];
     final l = level.layout;
     return [
-      'Shots $shotsLeft, par ${level.par}',
+      if (setup.zen)
+        '${plural(shotsUsed, 'shot')} taken'
+      else
+        'Shots $shotsLeft, par ${level.par}',
       if (table.moving) 'ball rolling' else 'ball ${placeOf(table.x, table.y)}',
       '${plural(orbs.length, 'orb')} left: ${orbs.join('; ')}',
       if (l.bumpers.isNotEmpty) plural(l.bumpers.length, 'bumper'),

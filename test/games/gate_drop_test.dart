@@ -12,6 +12,8 @@ import 'package:flame/game.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/zen.dart';
+
 GateDropLayout _layout(
   List<GateSpec> gates, {
   List<SolidSpec> solids = const [],
@@ -864,5 +866,22 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(game.pouring, isFalse);
+  });
+
+  group('Zen', () {
+    testWithGame<GateDropGame>(
+      'the horde breaking through refills the cup instead of losing',
+      () => GateDropGame(zenSetup(1)),
+      (game) async {
+        game.onGameResize(Vector2(411, 700));
+        game.startPour(game.bestPourX);
+        _run(game, 0.3);
+        game.stopPour();
+        _run(game, 200);
+        expect(game.result.value, isNull);
+        expect(game.hordeProgress, lessThan(1));
+        expect(game.cupBalls, greaterThanOrEqualTo(game.startBalls));
+      },
+    );
   });
 }

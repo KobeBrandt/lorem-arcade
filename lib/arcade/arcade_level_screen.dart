@@ -36,6 +36,10 @@ import 'how_to_play_card.dart';
 /// After [skipAfterFails] losses in a row on one level the lose card
 /// offers to skip it; a skipped level stays open in the picker.
 ///
+/// In Zen ([zen]) the levels play without lives, a fail state or stars
+/// (see [ArcadeSetup.zen]): nothing is saved, a cleared level shows a
+/// calm card without stars, and a "Zen" marker sits next to the title.
+///
 /// For screen readers it reads the game's [ArcadeLevelGame.semanticsSummary]
 /// and [ArcadeLevelGame.semanticsNodes] every [semanticsInterval] and
 /// right after a screen reader tap.
@@ -47,13 +51,18 @@ class ArcadeLevelScreen extends StatefulWidget {
     required this.settings,
     this.sounds = const SilentSounds(),
     this.endless = false,
-  });
+    this.zen = false,
+  }) : assert(!(endless && zen), 'Zen plays the levels, not the run');
 
   final ArcadeGame game;
 
   /// Plays the game's endless run instead of its levels. Only for games
   /// with [ArcadeGame.hasEndless].
   final bool endless;
+
+  /// Plays the levels in Zen: no lives, no fail, no stars and nothing
+  /// saved. Only for games with [ArcadeGame.hasZen].
+  final bool zen;
   final Progress progress;
   final Settings settings;
   final GameSounds sounds;
@@ -139,6 +148,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         style: widget.settings.blockStyle(widget.progress.totalStars),
         sounds: widget.sounds,
         haptics: widget.settings.haptics,
+        zen: widget.zen,
       ),
     );
     game.result.addListener(_onResult);
@@ -210,31 +220,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   Future<void> _onResult() async {
     final result = _game.result.value;
     if (result == null || !mounted) return;
-    if (widget.endless) {
-      final best = widget.progress.gameBest(widget.game.id);
-      await widget.progress.reportGameRun(widget.game.id, result.score);
-      if (result.score > best) {
-        widget.sounds.win();
-      } else {
-        widget.sounds.fail();
-      }
+    if (widget.zen) {
+      // Zen saves nothing: no stars, levels, achievements or mastery.
+      if (result.won) widget.sounds.win();
+    } else if (widget.endless) {
+      await _saveRun(result);
     } else if (result.won) {
-      widget.sounds.win();
-      final tierBefore = widget.progress.mastery(widget.game.id);
-      final book = AchievementBook(widget.progress);
-      final before = book.unlockedIds;
-      await widget.progress.recordGameStars(
-        widget.game.id,
-        _level,
-        result.stars,
-      );
-      final after = widget.progress.mastery(widget.game.id);
-      _tierUp = after.index > tierBefore.index ? after : null;
-      await widget.progress.reachGameLevel(widget.game.id, _level + 1);
-      final gained = AchievementBook.gained(before, book.unlockedIds);
-      _achievementLine = gained.isEmpty
-          ? ''
-          : '\nAchievement unlocked: ${gained.map((a) => a.name).join(', ')}';
+      await _saveWin(result);
     } else {
       _fails++;
       widget.sounds.fail();
@@ -250,11 +242,40 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     }
   }
 
+  /// Saves the score of an ended endless run.
+  Future<void> _saveRun(ArcadeResult result) async {
+    final best = widget.progress.gameBest(widget.game.id);
+    await widget.progress.reportGameRun(widget.game.id, result.score);
+    if (result.score > best) {
+      widget.sounds.win();
+    } else {
+      widget.sounds.fail();
+    }
+  }
+
+  /// Saves the stars and the next level of a won level, and notes a new
+  /// mastery tier and new achievements for the win card.
+  Future<void> _saveWin(ArcadeResult result) async {
+    widget.sounds.win();
+    final tierBefore = widget.progress.mastery(widget.game.id);
+    final book = AchievementBook(widget.progress);
+    final before = book.unlockedIds;
+    await widget.progress.recordGameStars(widget.game.id, _level, result.stars);
+    final after = widget.progress.mastery(widget.game.id);
+    _tierUp = after.index > tierBefore.index ? after : null;
+    await widget.progress.reachGameLevel(widget.game.id, _level + 1);
+    final gained = AchievementBook.gained(before, book.unlockedIds);
+    _achievementLine = gained.isEmpty
+        ? ''
+        : '\nAchievement unlocked: ${gained.map((a) => a.name).join(', ')}';
+  }
+
   /// What a screen reader says when the level ends.
   String _resultLabel(ArcadeResult result) {
     if (widget.endless) {
       return 'Run over. ${result.reason}. Score ${result.score}.';
     }
+    if (widget.zen) return 'Level $_level cleared.';
     if (result.won) {
       return 'Level $_level complete. ${plural(result.stars, 'star')} '
           'of 3.';
@@ -290,7 +311,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (mounted) _next();
   }
 
-  bool get _canSkip => _fails >= skipAfterFails;
+  bool get _canSkip => !widget.zen && _fails >= skipAfterFails;
 
   /// Opens the level picker and starts the picked level, after a confirm
   /// when that throws away progress.
@@ -442,6 +463,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// 'Bead Belt, level 4' or 'Gate Drop, endless run', for screen readers.
   String get _spokenTitle => widget.endless
       ? '${widget.game.title}, endless run'
+      : widget.zen
+      ? '${widget.game.title}, Zen, level $_level'
       : '${widget.game.title}, level $_level';
 
   Widget _topBar() => Padding(
@@ -537,6 +560,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           children: [
             Flexible(child: text),
             const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+            if (widget.zen) const ZenMarker(),
           ],
         ),
       ),
@@ -586,7 +610,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     onDone: _closeHint,
   );
 
-  Widget _resultCard(ArcadeResult result) => widget.endless
+  Widget _resultCard(ArcadeResult result) => widget.zen
+      ? _zenCard()
+      : widget.endless
       ? LevelCompleteScreen(
           pill: 'Endless',
           title: 'Run over',
@@ -635,6 +661,19 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           tertiaryLabel: _canSkip ? 'Home' : null,
           onTertiary: () => Navigator.of(context).pop(),
         );
+
+  /// The card of a level cleared in Zen: no stars, nothing saved.
+  Widget _zenCard() => LevelCompleteScreen(
+    pill: 'Zen · Level $_level',
+    title: 'Level cleared',
+    message: 'No stars in Zen, just the next level.',
+    buttonLabel: 'Next level',
+    onPressed: _next,
+    secondaryLabel: 'Play again',
+    onSecondary: _restartLevel,
+    tertiaryLabel: 'Home',
+    onTertiary: () => Navigator.of(context).pop(),
+  );
 
   /// Adds a 'Silver mastery!' line when this win reached a new tier.
   String _withTierUp(String message) {
@@ -691,6 +730,41 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
               ),
             ),
           ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The small "Zen" pill next to the title while a level plays in Zen.
+/// Screen readers hear "Zen" in the title instead.
+class ZenMarker extends StatelessWidget {
+  const ZenMarker({super.key});
+
+  /// Space between the title and the pill.
+  static const double gap = 6;
+  static const EdgeInsets padding = EdgeInsets.symmetric(
+    horizontal: 8,
+    vertical: 2,
+  );
+  static const double fontSize = 12;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: gap),
+    child: Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: AppColors.glassStrong,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: AppColors.accentMint),
+      ),
+      child: Text(
+        'Zen',
+        style: AppText.caption.copyWith(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+          color: AppColors.accentMint,
         ),
       ),
     ),

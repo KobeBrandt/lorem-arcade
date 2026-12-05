@@ -18,10 +18,12 @@ import 'muster_run.dart';
 /// together to merge them into a stronger tier, place them against the
 /// enemy army you can see, then tap Fight and watch. A level has 1 to 3
 /// battles; survivors fight on and coins come in between. Stars by the
-/// army and coins left at the end, see [musterStars].
+/// army and coins left at the end, see [musterStars]. In Zen
+/// ([ArcadeSetup.zen]) a lost battle goes back to planning, see
+/// [MusterRun.zen].
 class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   MergeMusterGame(super.setup)
-    : run = MusterRun(MusterLevel.forLevel(setup.level)) {
+    : run = MusterRun(MusterLevel.forLevel(setup.level), zen: setup.zen) {
     _updateStatus();
   }
 
@@ -477,6 +479,7 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     _endWait += frame;
     if (_endWait < afterBattle) return;
     final timedOut = battle.time >= MusterBattle.timeLimit;
+    final retriesBefore = run.retries;
     run.settle();
     _updateStatus();
     switch (run.phase) {
@@ -484,6 +487,9 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
         finish(ArcadeResult.won(run.stars));
       case MusterPhase.lost:
         finish(ArcadeResult.lost(timedOut ? 'Time ran out' : 'Your army fell'));
+      case MusterPhase.plan when run.retries > retriesBefore:
+        // Zen: the lost battle goes back to planning.
+        setup.sounds.whoosh();
       case MusterPhase.plan:
         setup.sounds.complete(run.battleIndex + 1);
         if (setup.haptics) HapticFeedback.mediumImpact();
