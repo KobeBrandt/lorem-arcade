@@ -85,7 +85,8 @@ class StatsScreen extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         for (final game in ArcadeGame.values)
-          if (game != ArcadeGame.mooMunch || p.mooMunchUnlocked) ...[
+          if ((game != ArcadeGame.mooMunch || p.mooMunchUnlocked) &&
+              (game != ArcadeGame.starStitch || p.starStitchUnlocked)) ...[
             GlassCard(
               padding: const EdgeInsets.all(20),
               child: Column(

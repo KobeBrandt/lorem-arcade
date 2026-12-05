@@ -29,8 +29,8 @@ List<String> _cardTitles(WidgetTester tester) => [
     card.title,
 ];
 
-/// Games on a fresh hub: every game but the secret Moo Munch.
-final int _hubGames = HubGame.values.length - 1;
+/// Games on a fresh hub: every game but the secret ones.
+final int _hubGames = HubGame.values.where((g) => !g.isSecret).length;
 
 void main() {
   group('Just some games settings', () {

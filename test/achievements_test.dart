@@ -39,17 +39,19 @@ const Map<String, Object> _migrated = {AchievementBook.seenKey: <String>[]};
 
 void main() {
   group('catalog', () {
-    test('a set per game except Moo Munch, plus the whole arcade', () {
+    test('a set per game except the secret ones, plus the whole arcade', () {
       final games = achievementSets.where((s) => s.game != null).toList();
       expect(
         games.map((s) => s.game).toSet(),
-        HubGame.values.where((g) => g != HubGame.mooMunch).toSet(),
+        HubGame.values.where((g) => !g.isSecret).toSet(),
       );
       expect(games, hasLength(27));
       expect(achievementSetById('arcade'), isNotNull);
       expect(achievementSetById('mooMunch'), isNull);
+      expect(achievementSetById('starStitch'), isNull);
       for (final a in allAchievements) {
-        expect(a.game, isNot(HubGame.mooMunch));
+        expect(a.game?.isSecret ?? false, isFalse);
+        expect(a.id.toLowerCase(), isNot(contains('stitch')));
         expect(a.id.toLowerCase(), isNot(contains('moo')));
         expect(a.description.toLowerCase(), isNot(contains('moo')));
       }

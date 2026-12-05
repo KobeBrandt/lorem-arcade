@@ -53,7 +53,9 @@ void main() {
   tearDownAll(() => exit(0));
 
   for (final game in ArcadeGame.values) {
-    if (game == ArcadeGame.mooMunch) continue;
+    if (game == ArcadeGame.mooMunch || game == ArcadeGame.starStitch) {
+      continue;
+    }
     testWidgets(game.title, (tester) async {
       // Every "How to play" card counts as seen, so it does not cover
       // the board.

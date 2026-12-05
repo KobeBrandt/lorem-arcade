@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../arcade/arcade_catalog.dart';
 import '../arcade/share_code.dart';
 import 'app_theme.dart';
 
@@ -36,9 +37,10 @@ Future<void> shareLevelCode(
 /// Asks for a level code and checks it. Pops the [ShareCode] when it can
 /// be played. A code for Moo Munch only works when [mooMunchUnlocked].
 class PlayCodeDialog extends StatefulWidget {
-  const PlayCodeDialog({super.key, required this.mooMunchUnlocked});
+  const PlayCodeDialog({super.key, required this.lockedSecrets});
 
-  final bool mooMunchUnlocked;
+  /// Secret games not found yet, whose codes wait until they are.
+  final Set<ArcadeGame> lockedSecrets;
 
   @override
   State<PlayCodeDialog> createState() => _PlayCodeDialogState();
@@ -59,7 +61,7 @@ class _PlayCodeDialogState extends State<PlayCodeDialog> {
       final code = decodeShareCode(_controller.text);
       final blocker = shareCodeBlocker(
         code,
-        mooMunchUnlocked: widget.mooMunchUnlocked,
+        lockedSecrets: widget.lockedSecrets,
       );
       if (blocker != null) {
         setState(() => _error = blocker);

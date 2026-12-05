@@ -7,6 +7,7 @@ import '../games/ice_push/ice_push_generator.dart' as ice;
 import '../games/kings/kings_generator.dart' as kings;
 import '../games/power_climb/power_climb_levels.dart' as climb;
 import '../games/spoke_spin/spoke_levels.dart' as spoke;
+import '../games/star_stitch/star_stitch_level.dart' as stitch;
 import '../progress.dart';
 import 'arcade_catalog.dart';
 import 'remix.dart';
@@ -69,6 +70,7 @@ class GameHint {
 }
 
 /// Every hint in one place. Moo Munch is a secret: one line only.
+/// Star Stitch, the other secret, has a full hint, as a puzzle needs one.
 const Map<ArcadeGame, GameHint> arcadeHints = {
   ArcadeGame.beadBelt: GameHint(
     'Tap a bucket to put it in a free dock. '
@@ -649,6 +651,31 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
   ),
   ArcadeGame.mooMunch: GameHint(
     'Steer the cow to the carrots and do not bump into its tail.',
+  ),
+  ArcadeGame.starStitch: GameHint(
+    'Tap a star next to the glowing end of your line to stitch it in. '
+    'Link every star in one line. '
+    'Tap a linked star to step back to it; fewer step backs give more stars.',
+    [
+      RuleHint(
+        'end',
+        stitch.stitchEndFromLevel,
+        'End star',
+        'The line must finish on the star in the double ring.',
+      ),
+      RuleHint(
+        'order',
+        stitch.stitchOrderFromLevel,
+        'Numbered stars',
+        'Link the numbered stars in order: 1 first, then 2.',
+      ),
+      RuleHint(
+        'order3',
+        stitch.stitchThreeNumbersFromLevel,
+        'Three numbers',
+        'Now three stars are numbered. Link them 1, 2, 3.',
+      ),
+    ],
   ),
 };
 

@@ -1,11 +1,17 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../arcade/arcade_catalog.dart';
 import '../arcade/arcade_level_screen.dart';
 import '../arcade/share_code.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
 import '../hub/hub_arrange.dart';
 import '../hub/hub_game.dart';
+import '../hub/hub_secrets.dart';
+import '../hub/hub_surprise.dart';
 import '../mastery.dart';
 import '../progress.dart';
 import '../settings.dart';
@@ -29,7 +35,10 @@ import 'themes_screen.dart';
 /// The player picks a view (list, grid, compact list) and a sort (custom
 /// order, recently played), filters by kind, stars favorites (shown
 /// first), moves games and hides them. Hiding every game unlocks Moo
-/// Munch.
+/// Munch; tapping the star pill quickly 7 times unlocks Star Stitch.
+///
+/// "Surprise me" next to the search field opens a random shown game,
+/// see [pickSurprise].
 ///
 /// Above the games: a Continue card for the last played game.
 class HubScreen extends StatefulWidget {
@@ -51,6 +60,9 @@ class HubScreen extends StatefulWidget {
 /// How long an "Undo" snackbar stays before it closes on its own.
 const _undoDuration = Duration(seconds: 4);
 
+/// How long the "Surprise me" button spins before the game opens.
+const _surpriseSpin = Duration(milliseconds: 350);
+
 class _HubScreenState extends State<HubScreen> {
   Progress get _progress => widget.progress;
   Settings get _settings => widget.settings;
@@ -59,6 +71,24 @@ class _HubScreenState extends State<HubScreen> {
   final TextEditingController _search = TextEditingController();
   String get _query => _search.text;
 
+  /// Quick taps in a row on the star pill, which find Star Stitch.
+  int _starTaps = 0;
+
+  /// Runs while the star pill waits for a next quick tap; when it ends,
+  /// the star road opens.
+  Timer? _starTapWait;
+
+  /// True while "Surprise me" spins, so a second press opens nothing.
+  bool _surprising = false;
+
+  /// The game "Surprise me" opened last, so it does not pick it again.
+  HubGame? _lastSurprise;
+
+  /// Turns of the "Surprise me" button; each press adds one.
+  double _surpriseTurns = 0;
+
+  final Random _random = Random();
+
   /// Grid widths (logical pixels) from which the grid shows 3 and 4
   /// columns.
   static const double mediumGrid = 480;
@@ -66,6 +96,7 @@ class _HubScreenState extends State<HubScreen> {
 
   @override
   void dispose() {
+    _starTapWait?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -131,16 +162,15 @@ class _HubScreenState extends State<HubScreen> {
       settings: _settings,
       showMooMunch: _progress.mooMunchUnlocked,
       stars: _progress.totalStars,
+      showStarStitch: _progress.starStitchUnlocked,
     ),
   );
 
-  /// Games in the player's own order: not hidden, and Moo Munch only
-  /// once it is unlocked.
+  /// Games in the player's own order: not hidden, and the secret games
+  /// only once they are unlocked.
   List<HubGame> get _unhidden => [
     for (final game in _settings.gameOrder)
-      if (!_settings.isHidden(game) &&
-          (game != HubGame.mooMunch || _progress.mooMunchUnlocked))
-        game,
+      if (!_settings.isHidden(game) && hubGameUnlocked(game, _progress)) game,
   ];
 
   /// The games the hub shows in the player's own order: [_unhidden],
@@ -214,7 +244,7 @@ class _HubScreenState extends State<HubScreen> {
     await _settings.setHidden(game, true);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    if (_unhidden.isEmpty && !_progress.mooMunchUnlocked) {
+    if (_unhidden.every((g) => g.isSecret) && !_progress.mooMunchUnlocked) {
       // Every game is hidden: the cow wanders in, and stays.
       await _progress.unlockMooMunch();
       if (!mounted) return;
@@ -235,6 +265,72 @@ class _HubScreenState extends State<HubScreen> {
           label: 'Undo',
           onPressed: () => _settings.setHidden(game, false),
         ),
+      ),
+    );
+  }
+
+  /// Opens a random game the hub shows, see [pickSurprise], after a
+  /// short spin of the button (none when animations are off).
+  Future<void> _surprise() async {
+    if (_surprising) return;
+    final game = pickSurprise(
+      _shown,
+      lastPlayed: (g) => _progress.lastPlayed(g.id),
+      now: DateTime.now(),
+      random: _random,
+      previous: _lastSurprise,
+    );
+    if (game == null) return;
+    _lastSurprise = game;
+    _surprising = true;
+    setState(() => _surpriseTurns += 1);
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      await Future<void>.delayed(_surpriseSpin);
+    }
+    _surprising = false;
+    if (mounted) await _open(game);
+  }
+
+  /// The "Surprise me" button: it spins once on every press.
+  Widget _surpriseButton() => AnimatedRotation(
+    turns: _surpriseTurns,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : _surpriseSpin,
+    curve: Curves.easeOutCubic,
+    child: RoundIconButton(
+      icon: Icons.shuffle_rounded,
+      tooltip: 'Surprise me',
+      onPressed: _surprise,
+    ),
+  );
+
+  void _openStarRoad() => _push((_) => StarRoadScreen(progress: _progress));
+
+  /// A tap on the star pill opens the star road. Until Star Stitch is
+  /// found, it waits [secretTapGap] for a next tap first: the
+  /// [secretTaps]th quick tap in a row finds the secret game instead.
+  void _tapStars() {
+    if (_progress.starStitchUnlocked) return _openStarRoad();
+    final quick = _starTapWait?.isActive ?? false;
+    _starTapWait?.cancel();
+    _starTaps = quick ? _starTaps + 1 : 1;
+    if (_starTaps >= secretTaps) {
+      _starTaps = 0;
+      _findStarStitch();
+      return;
+    }
+    _starTapWait = Timer(secretTapGap, _openStarRoad);
+  }
+
+  /// Unlocks Star Stitch for good, with a small reveal.
+  Future<void> _findStarStitch() async {
+    await _progress.unlockStarStitch();
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('The stars lined up. Say hi to Star Stitch!'),
       ),
     );
   }
@@ -411,8 +507,12 @@ class _HubScreenState extends State<HubScreen> {
     final code = await showDialog<ShareCode>(
       context: context,
       barrierColor: AppColors.bgDeep.withValues(alpha: 0.6),
-      builder: (context) =>
-          PlayCodeDialog(mooMunchUnlocked: _progress.mooMunchUnlocked),
+      builder: (context) => PlayCodeDialog(
+        lockedSecrets: {
+          if (!_progress.mooMunchUnlocked) ArcadeGame.mooMunch,
+          if (!_progress.starStitchUnlocked) ArcadeGame.starStitch,
+        },
+      ),
     );
     if (code == null || !mounted) return;
     await _push(
@@ -569,29 +669,39 @@ class _HubScreenState extends State<HubScreen> {
       padding: const EdgeInsets.only(bottom: 16),
       child: GlassCard(
         padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-        child: Row(
+        // The buttons wrap under the text on narrow phones with large text.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'Just your ${count == 1 ? 'game' : '$count games'}',
-                style: AppText.body,
-              ),
+            Text(
+              'Just your ${count == 1 ? 'game' : '$count games'}',
+              style: AppText.body,
             ),
-            TextButton(
-              onPressed: _openSettings,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.accentMint,
-                minimumSize: const Size(64, 48),
-              ),
-              child: const Text('Edit', semanticsLabel: 'Edit your games'),
-            ),
-            TextButton(
-              onPressed: () => _settings.setJustSome(false),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.accentMint,
-                minimumSize: const Size(64, 48),
-              ),
-              child: const Text('Show all', semanticsLabel: 'Show all games'),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (count > 0) _surpriseButton(),
+                TextButton(
+                  onPressed: _openSettings,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.accentMint,
+                    minimumSize: const Size(64, 48),
+                  ),
+                  child: const Text('Edit', semanticsLabel: 'Edit your games'),
+                ),
+                TextButton(
+                  onPressed: () => _settings.setJustSome(false),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.accentMint,
+                    minimumSize: const Size(64, 48),
+                  ),
+                  child: const Text(
+                    'Show all',
+                    semanticsLabel: 'Show all games',
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -621,43 +731,48 @@ class _HubScreenState extends State<HubScreen> {
     ),
   );
 
-  /// Finds a game by its title.
-  Widget _searchField() => Padding(
+  /// Finds a game by its title, with "Surprise me" next to it.
+  Widget _searchRow() => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      controller: _search,
-      onChanged: (_) => setState(() {}),
-      style: AppText.body.copyWith(color: AppColors.text),
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: 'Find a game',
-        hintStyle: AppText.body,
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: AppColors.textMuted,
-        ),
-        suffixIcon: _query.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.close_rounded),
-                color: AppColors.textMuted,
-                tooltip: 'Clear search',
-                onPressed: () => setState(_search.clear),
-              ),
-        filled: true,
-        fillColor: AppColors.glassFill,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          borderSide: const BorderSide(color: AppColors.glassBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          borderSide: const BorderSide(color: AppColors.glassBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          borderSide: const BorderSide(color: AppColors.accentMint),
-        ),
+    child: Row(
+      children: [
+        Expanded(child: _searchField()),
+        if (_shown.isNotEmpty) ...[const SizedBox(width: 8), _surpriseButton()],
+      ],
+    ),
+  );
+
+  /// Finds a game by its title.
+  Widget _searchField() => TextField(
+    controller: _search,
+    onChanged: (_) => setState(() {}),
+    style: AppText.body.copyWith(color: AppColors.text),
+    textInputAction: TextInputAction.search,
+    decoration: InputDecoration(
+      hintText: 'Find a game',
+      hintStyle: AppText.body,
+      prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted),
+      suffixIcon: _query.isEmpty
+          ? null
+          : IconButton(
+              icon: const Icon(Icons.close_rounded),
+              color: AppColors.textMuted,
+              tooltip: 'Clear search',
+              onPressed: () => setState(_search.clear),
+            ),
+      filled: true,
+      fillColor: AppColors.glassFill,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        borderSide: const BorderSide(color: AppColors.glassBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        borderSide: const BorderSide(color: AppColors.glassBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        borderSide: const BorderSide(color: AppColors.accentMint),
       ),
     ),
   );
@@ -843,9 +958,7 @@ class _HubScreenState extends State<HubScreen> {
                               const SizedBox(width: 12),
                               StarCountPill(
                                 stars: _progress.totalStars,
-                                onTap: () => _push(
-                                  (_) => StarRoadScreen(progress: _progress),
-                                ),
+                                onTap: _tapStars,
                               ),
                             ],
                           ),
@@ -861,7 +974,7 @@ class _HubScreenState extends State<HubScreen> {
                         if (_settings.justSomeActive)
                           _justSomeBar()
                         else if (_customShown.isNotEmpty) ...[
-                          _searchField(),
+                          _searchRow(),
                           _filterChips(),
                         ],
                         ..._games(constraints.maxWidth - padding.horizontal),

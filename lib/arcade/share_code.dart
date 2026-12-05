@@ -118,6 +118,7 @@ const Map<ArcadeGame, String> shareWords = {
   ArcadeGame.spokeSpin: 'SPOKE',
   ArcadeGame.glowTown: 'TOWN',
   ArcadeGame.mooMunch: 'MOO',
+  ArcadeGame.starStitch: 'STITCH',
 };
 
 /// Characters of the check: digits and letters without I, L, O and U,
@@ -273,10 +274,13 @@ String _asLetters(String token) => token
 String _asDigits(String token) =>
     token.replaceAll('O', '0').replaceAll('I', '1').replaceAll('L', '1');
 
-/// A friendly message when [code] can not be played yet, else null: the
-/// secret game Moo Munch only takes codes once it is found.
-String? shareCodeBlocker(ShareCode code, {required bool mooMunchUnlocked}) {
-  if (code.game != ArcadeGame.mooMunch || mooMunchUnlocked) return null;
+/// A friendly message when [code] can not be played yet, else null: a
+/// secret game in [lockedSecrets] only takes codes once it is found.
+String? shareCodeBlocker(
+  ShareCode code, {
+  required Set<ArcadeGame> lockedSecrets,
+}) {
+  if (!lockedSecrets.contains(code.game)) return null;
   return 'This code is for a secret game you have not found yet. '
       'It works once you find it.';
 }

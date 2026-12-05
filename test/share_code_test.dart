@@ -234,12 +234,18 @@ void main() {
 
     test('its codes decode but wait until it is unlocked', () {
       expect(decodeShareCode(encodeShareCode(moo)), moo);
-      expect(shareCodeBlocker(moo, mooMunchUnlocked: false), isNotNull);
-      expect(shareCodeBlocker(moo, mooMunchUnlocked: true), isNull);
+      expect(
+        shareCodeBlocker(moo, lockedSecrets: {ArcadeGame.mooMunch}),
+        isNotNull,
+      );
+      expect(shareCodeBlocker(moo, lockedSecrets: const {}), isNull);
     });
 
     test('other games never wait', () {
-      expect(shareCodeBlocker(glyph42, mooMunchUnlocked: false), isNull);
+      expect(
+        shareCodeBlocker(glyph42, lockedSecrets: {ArcadeGame.mooMunch}),
+        isNull,
+      );
     });
   });
 

@@ -34,7 +34,11 @@ enum HubGame {
 
   /// Secret game: it joins the hub the first time every other game is
   /// hidden, and stays from then on.
-  mooMunch;
+  mooMunch,
+
+  /// Secret game: it joins the hub when the player taps the star pill on
+  /// the hub quickly a few times, and stays from then on.
+  starStitch;
 
   /// The level game behind this card, or null for Color Flow.
   ArcadeGame? get arcade => switch (this) {
@@ -66,11 +70,15 @@ enum HubGame {
     HubGame.spokeSpin => ArcadeGame.spokeSpin,
     HubGame.glowTown => ArcadeGame.glowTown,
     HubGame.mooMunch => ArcadeGame.mooMunch,
+    HubGame.starStitch => ArcadeGame.starStitch,
   };
 
   String get title => arcade?.title ?? 'Color Flow';
 
   IconData get icon => arcade?.icon ?? Icons.view_column_rounded;
+
+  /// Whether the game is a secret that only shows once it is unlocked.
+  bool get isSecret => this == mooMunch || this == starStitch;
 
   /// Key for saved hub data and the last-played time.
   String get id => name;
@@ -89,7 +97,8 @@ enum HubGame {
     HubGame.beamBend ||
     HubGame.tileTray ||
     HubGame.boltOut ||
-    HubGame.glyphGlow => HubCategory.puzzle,
+    HubGame.glyphGlow ||
+    HubGame.starStitch => HubCategory.puzzle,
     HubGame.beadBelt ||
     HubGame.gateDrop ||
     HubGame.douse ||

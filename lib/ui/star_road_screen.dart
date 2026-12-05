@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../audio/music_track.dart';
 import '../hub/hub_game.dart';
+import '../hub/hub_secrets.dart';
 import '../mastery.dart';
 import '../progress.dart';
 import '../settings.dart';
@@ -50,7 +51,7 @@ class StarRoadScreen extends StatelessWidget {
 
   List<HubGame> get _games => [
     for (final game in HubGame.values)
-      if (game != HubGame.mooMunch || progress.mooMunchUnlocked) game,
+      if (hubGameUnlocked(game, progress)) game,
   ];
 
   @override

@@ -303,6 +303,15 @@ class Progress {
 
   Future<void> unlockMooMunch() => _prefs.setBool(_mooUnlockedKey, true);
 
+  /// Star Stitch is the second secret hub game. It joins the hub once
+  /// the player taps the star pill on the hub quickly a few times and
+  /// stays from then on.
+  static const String _stitchUnlockedKey = 'star_stitch_unlocked';
+
+  bool get starStitchUnlocked => _prefs.getBool(_stitchUnlockedKey) ?? false;
+
+  Future<void> unlockStarStitch() => _prefs.setBool(_stitchUnlockedKey, true);
+
   // Endless runs of hub games (only Moo Munch has one now).
 
   /// Points of all endless runs of one hub game: `points_{id}`.
