@@ -49,8 +49,8 @@ hold for every game and every change to the app:
   you want it, and a missed day costs nothing.
 - **No waiting.** No energy, lives that refill over time or timers to
   play again. Lose a level and you can retry it right away.
-- **Everything is earned by playing.** Themes, backgrounds, sounds and
-  celebrations unlock with stars, never with money.
+- **Everything is earned by playing.** Themes, backgrounds, sounds, music
+  and celebrations unlock with stars, never with money.
 - **No dead ends.** Tap the level title to play any level you reached
   again for more stars. Lose a level three times in a row and you can skip
   it and come back for it later.
@@ -350,6 +350,11 @@ lots that double the points.
 - Back up your progress from Settings: share a backup file or copy a code,
   and paste it back on a new phone.
 - Sound effects and haptics, both can be turned off.
+- Calm background music, off until you pick a track in Settings: Soft pad is
+  free, Lo-fi pluck (140 stars), Gentle chiptune (320) and Night bells (550)
+  unlock with stars. The short loops are made in code on the phone, so they
+  add nothing to the download. Music has its own volume, pauses when the app
+  goes to the background and steps back a little under win and fail sounds.
 - Stars also unlock win celebrations (confetti, fireworks, star shower,
   bubbles, golden rain) and sound packs (Chiptune, Soft bells, Arcade synth).
 - Pause when the app goes to the background, and a confirm before leaving a

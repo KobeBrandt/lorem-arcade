@@ -6,6 +6,7 @@ import '../settings.dart';
 import 'app_theme.dart';
 import 'backup_section.dart';
 import 'glass_page.dart';
+import 'music_section.dart';
 
 /// Public privacy policy page. Google Play requires a link to it inside the app.
 final Uri privacyPolicyUrl = Uri.parse(
@@ -18,17 +19,21 @@ typedef UrlOpener = Future<bool> Function(Uri url);
 Future<bool> _openInBrowser(Uri url) =>
     launchUrl(url, mode: LaunchMode.externalApplication);
 
-/// Haptics, sound, the color-blind palette, just some games, hidden games,
-/// backup and the privacy link.
+/// Haptics, sound, the color-blind palette, music, just some games, hidden
+/// games, backup and the privacy link.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.settings,
     this.openUrl = _openInBrowser,
     this.showMooMunch = false,
+    this.stars = 0,
   });
 
   final Settings settings;
+
+  /// Total stars, which unlock the music tracks.
+  final int stars;
 
   /// Whether the secret game is unlocked and so can be picked.
   final bool showMooMunch;
@@ -67,6 +72,13 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 24),
+          _sectionHeader('Music'),
+          const SizedBox(height: 12),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: MusicSection(settings: settings, stars: stars),
           ),
           const SizedBox(height: 24),
           _sectionHeader('Just some games'),

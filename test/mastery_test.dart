@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
+import 'package:lorem_arcade/audio/music_track.dart';
 import 'package:lorem_arcade/hub/hub_game.dart';
 import 'package:lorem_arcade/mastery.dart';
 import 'package:lorem_arcade/progress.dart';
@@ -123,13 +124,16 @@ void main() {
     handle.dispose();
   });
 
-  test('star road lists every theme and background unlock, cheapest first', () {
+  test('star road lists every theme, background and music unlock, '
+      'cheapest first', () {
     final milestones = starMilestones();
     final costs = [
       for (final t in BlockTheme.values)
         if (t.cost > 0) t.cost,
       for (final b in BackgroundTheme.values)
         if (b.cost > 0) b.cost,
+      for (final m in MusicTrack.values)
+        if (m.cost > 0) m.cost,
     ]..sort();
     expect(milestones.map((m) => m.stars), costs);
     expect(
@@ -137,6 +141,7 @@ void main() {
       containsAll([
         '${BlockTheme.neon.title} theme',
         '${BackgroundTheme.aurora.title} background',
+        '${MusicTrack.lofiPluck.title} music',
       ]),
     );
     expect(nextMilestone(milestones, 0), milestones.first);

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'achievements/achievement_book.dart';
+import 'audio/music_player.dart';
 import 'audio/sound_player.dart';
 import 'game/game_feedback.dart';
 import 'progress.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
     sounds.enabled = settings.sound;
     unawaited(sounds.setPack(settings.soundPackFor(progress.totalStars)));
   });
+  _startMusic(settings, progress, sounds);
   // Phones play in portrait only; tablets may turn. Lock before the
   // first frame when the screen size is already known.
   final view = WidgetsBinding.instance.platformDispatcher.views.first;
@@ -47,6 +49,18 @@ Future<void> main() async {
       SystemChrome.setPreferredOrientations(_orientationsFor(view));
     });
   }
+}
+
+/// Plays the chosen background music, keeps it in step with the music
+/// settings and lowers it under longer sound effects.
+void _startMusic(Settings settings, Progress progress, SoundPlayer sounds) {
+  final music = MusicPlayer()..attach();
+  void apply() => unawaited(
+    music.apply(settings.musicFor(progress.totalStars), settings.musicVolume),
+  );
+  apply();
+  settings.addListener(apply);
+  sounds.onLongSound = music.duck;
 }
 
 List<DeviceOrientation> _orientationsFor(FlutterView view) {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../audio/music_track.dart';
 import '../hub/hub_game.dart';
 import '../mastery.dart';
 import '../progress.dart';
@@ -17,13 +18,16 @@ class StarMilestone {
 }
 
 /// Every unlock bought with total stars, cheapest first. Read from the
-/// themes and backgrounds, so a new one shows up here by itself.
+/// themes, backgrounds and music tracks, so a new one shows up here by
+/// itself.
 List<StarMilestone> starMilestones() {
   final list = [
     for (final theme in BlockTheme.values)
       if (theme.cost > 0) StarMilestone('${theme.title} theme', theme.cost),
     for (final bg in BackgroundTheme.values)
       if (bg.cost > 0) StarMilestone('${bg.title} background', bg.cost),
+    for (final track in MusicTrack.values)
+      if (track.cost > 0) StarMilestone('${track.title} music', track.cost),
   ];
   list.sort((a, b) => a.stars.compareTo(b.stars));
   return list;

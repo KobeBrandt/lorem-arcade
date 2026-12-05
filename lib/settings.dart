@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'audio/music_track.dart';
 import 'audio/sound_pack.dart';
 import 'celebration.dart';
 import 'game/game_feedback.dart';
@@ -366,6 +367,54 @@ class Settings extends ChangeNotifier {
   SoundPack soundPackFor(int stars) {
     final selected = soundPack;
     return selected.unlockedWith(stars) ? selected : SoundPack.classic;
+  }
+
+  // Background music: off by default, tracks unlocked with stars.
+
+  static const String _musicKey = 'setting_music';
+  static const String _musicVolumeKey = 'setting_music_volume';
+
+  /// Music volume until the player changes it.
+  static const double defaultMusicVolume = 0.5;
+
+  /// The selected music track, or null when music is off (nothing or
+  /// something unknown saved).
+  MusicTrack? get music {
+    final name = _prefs.getString(_musicKey);
+    for (final track in MusicTrack.values) {
+      if (track.name == name) return track;
+    }
+    return null;
+  }
+
+  /// Selects [track], or turns music off when it is null. A track is only
+  /// selected when [stars] unlock it. Returns whether it did.
+  Future<bool> selectMusic(MusicTrack? track, int stars) async {
+    if (track == null) {
+      await _prefs.remove(_musicKey);
+    } else {
+      if (!track.unlockedWith(stars)) return false;
+      await _prefs.setString(_musicKey, track.name);
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// What plays: null when music is off, else the selected track, or the
+  /// free track when the selected one is no longer unlocked.
+  MusicTrack? musicFor(int stars) {
+    final selected = music;
+    if (selected == null) return null;
+    return selected.unlockedWith(stars) ? selected : MusicTrack.values.first;
+  }
+
+  /// Music volume, 0..1.
+  double get musicVolume =>
+      (_prefs.getDouble(_musicVolumeKey) ?? defaultMusicVolume).clamp(0, 1);
+
+  Future<void> setMusicVolume(double value) async {
+    await _prefs.setDouble(_musicVolumeKey, value.clamp(0, 1).toDouble());
+    notifyListeners();
   }
 
   // Hub favorites and the kind filter.

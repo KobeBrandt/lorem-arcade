@@ -128,6 +128,7 @@ class _HubScreenState extends State<HubScreen> {
     (_) => SettingsScreen(
       settings: _settings,
       showMooMunch: _progress.mooMunchUnlocked,
+      stars: _progress.totalStars,
     ),
   );
 

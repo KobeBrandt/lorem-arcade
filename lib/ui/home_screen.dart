@@ -121,7 +121,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         icon: Icons.settings_outlined,
                         tooltip: 'Settings',
                         onPressed: () => _push(
-                          (_) => SettingsScreen(settings: widget.settings),
+                          (_) => SettingsScreen(
+                            settings: widget.settings,
+                            stars: widget.progress.totalStars,
+                          ),
                         ),
                       ),
                     ],

@@ -17,6 +17,10 @@ class SoundPlayer implements GameSounds {
   /// When false, every method does nothing.
   bool enabled = true;
 
+  /// Called when a longer sound (a completion, win or fail) starts, so the
+  /// background music can make room for it.
+  VoidCallback? onLongSound;
+
   AudioPool? _tapPool;
   AudioPool? _whooshPool;
   AudioPool? _blockedPool;
@@ -172,18 +176,21 @@ class SoundPlayer implements GameSounds {
   @override
   void complete(int combo) {
     if (!enabled) return;
+    onLongSound?.call();
     _play(_pack.file(_completeFile(combo.clamp(1, completeLevels))));
   }
 
   @override
   void win() {
     if (!enabled) return;
+    onLongSound?.call();
     _play(_pack.file(_winFile));
   }
 
   @override
   void fail() {
     if (!enabled) return;
+    onLongSound?.call();
     _play(_pack.file(_failFile));
   }
 
