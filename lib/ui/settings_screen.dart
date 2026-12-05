@@ -26,12 +26,16 @@ class SettingsScreen extends StatelessWidget {
     required this.settings,
     this.openUrl = _openInBrowser,
     this.showMooMunch = false,
+    this.showStarStitch = false,
   });
 
   final Settings settings;
 
   /// Whether the secret game is unlocked and so can be picked.
   final bool showMooMunch;
+
+  /// Whether the second secret game is unlocked and so can be picked.
+  final bool showStarStitch;
 
   /// Opens links. Tests pass a fake to avoid starting a browser.
   final UrlOpener openUrl;
@@ -126,7 +130,8 @@ class SettingsScreen extends StatelessWidget {
         ),
         if (on)
           for (final game in settings.gameOrder)
-            if (game != HubGame.mooMunch || showMooMunch)
+            if ((game != HubGame.mooMunch || showMooMunch) &&
+                (game != HubGame.starStitch || showStarStitch))
               CheckboxListTile(
                 value: settings.isPicked(game),
                 onChanged: (value) => settings.setPicked(game, value ?? false),

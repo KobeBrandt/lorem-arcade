@@ -6,10 +6,11 @@ import '../mastery.dart';
 import '../progress.dart';
 import 'achievement.dart';
 
-/// Games with achievements: every hub game but Moo Munch, the secret one.
+/// Games with achievements: every hub game but the secret ones (Moo
+/// Munch and Star Stitch).
 final List<HubGame> achievementGames = [
   for (final game in HubGame.values)
-    if (game != HubGame.mooMunch) game,
+    if (!game.isSecret) game,
 ];
 
 /// Color Flow modes with numbered levels.
@@ -18,14 +19,14 @@ final List<GameMode> _levelModes = [
     if (mode.hasLevels) mode,
 ];
 
-/// Games (not Moo Munch) with at least one won level. Color Flow counts
+/// Games (not the secret ones) with at least one won level. Color Flow counts
 /// any mode and the daily puzzle.
 int gamesWon(Progress p) => achievementGames.where((game) {
   if (game != HubGame.colorFlow) return p.gameLevelsWon(game.id) > 0;
   return GameMode.values.any((mode) => p.gameLevelsWon(mode.name) > 0);
 }).length;
 
-/// Games (not Moo Munch) at [tier] mastery or higher.
+/// Games (not the secret ones) at [tier] mastery or higher.
 int gamesAtMastery(Progress p, MasteryTier tier) => achievementGames
     .where((game) => p.mastery(game.id).index >= tier.index)
     .length;
@@ -325,7 +326,7 @@ final AchievementSet _arcadeSet = () {
 }();
 
 /// Every set: the whole-arcade one first, then one per game in hub
-/// order. Moo Munch has none.
+/// order. The secret games have none.
 final List<AchievementSet> achievementSets = [
   _arcadeSet,
   _colorFlowSet,

@@ -25,14 +25,16 @@ import '../games/pin_drop/pin_drop_game.dart';
 import '../games/power_climb/power_climb_game.dart';
 import '../games/shikaku/shikaku_game.dart';
 import '../games/spoke_spin/spoke_spin_game.dart';
+import '../games/star_stitch/star_stitch_game.dart';
 import '../games/totter_tower/totter_tower_game.dart';
 import '../games/tile_tray/tile_tray_game.dart';
 import 'arcade_level_game.dart';
 
 /// The level games in the hub, next to Color Flow.
 ///
-/// [mooMunch] only shows once it is unlocked, see
-/// [Progress.mooMunchUnlocked].
+/// The secret games [mooMunch] and [starStitch] only show once they are
+/// unlocked, see [Progress.mooMunchUnlocked] and
+/// [Progress.starStitchUnlocked].
 enum ArcadeGame {
   beadBelt(
     'Bead Belt',
@@ -204,6 +206,14 @@ enum ArcadeGame {
     Icons.grass_rounded,
     MooMunchGame.levels,
     MooMunchGame.endless,
+  ),
+
+  /// Secret game, see [HubGame.starStitch].
+  starStitch(
+    'Star Stitch',
+    'Stitch every star of the night sky into one line.',
+    Icons.auto_awesome_outlined,
+    StarStitchGame.new,
   );
 
   const ArcadeGame(

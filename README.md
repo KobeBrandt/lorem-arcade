@@ -342,6 +342,9 @@ lots that double the points.
 - A hub that fits how you play: favorites first, filters for puzzle,
   arcade and strategy games, and **Just some games** in Settings to keep
   only the games you pick on the home screen.
+- **Surprise me** next to the search field opens a random game you can see,
+  more likely one you have not played for a while.
+- There are secrets to find.
 - Tap the level title in a game to pick any level you reached and play it
   again for more stars. After three losses in a row on a level you can skip
   it; it stays open to finish later.

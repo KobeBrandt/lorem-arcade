@@ -1,19 +1,28 @@
 import 'package:material_ui/material_ui.dart';
+
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/hub/hub_arrange.dart';
 import 'package:lorem_arcade/hub/hub_game.dart';
+import 'package:lorem_arcade/hub/hub_secrets.dart';
+import 'package:lorem_arcade/hub/hub_surprise.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
+import 'package:lorem_arcade/ui/glass_page.dart';
 import 'package:lorem_arcade/ui/hub_screen.dart';
+import 'package:lorem_arcade/ui/star_road_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/finders.dart';
 
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
   return SharedPreferences.getInstance();
 }
 
-/// Games on a fresh hub: every game but the secret Moo Munch.
-final int _hubGames = HubGame.values.length - 1;
+/// Games on a fresh hub: every game but the secret ones.
+final int _hubGames = HubGame.values.where((g) => !g.isSecret).length;
 
 void main() {
   group('favorites and filter', () {
@@ -72,6 +81,71 @@ void main() {
       await reloaded.setHubFilter(null);
       expect(reloaded.favorites, isEmpty);
       expect(reloaded.hubFilter, isNull);
+    });
+  });
+
+  group('Surprise me', () {
+    final now = DateTime(2026, 6, 15);
+
+    test('games not played for a while weigh more', () {
+      expect(surpriseWeight(now, now), 1);
+      expect(surpriseWeight(now.subtract(const Duration(days: 3)), now), 4);
+      expect(
+        surpriseWeight(now.subtract(const Duration(days: 300)), now),
+        surpriseMaxWeight,
+      );
+      expect(surpriseWeight(null, now), surpriseMaxWeight);
+    });
+
+    test('never the same game twice in a row, unless it is the only one', () {
+      const games = [HubGame.kings, HubGame.douse];
+      final random = Random(1);
+      for (var i = 0; i < 50; i++) {
+        final pick = pickSurprise(
+          games,
+          lastPlayed: (_) => null,
+          now: now,
+          random: random,
+          previous: HubGame.kings,
+        );
+        expect(pick, HubGame.douse);
+      }
+      expect(
+        pickSurprise(
+          const [HubGame.kings],
+          lastPlayed: (_) => null,
+          now: now,
+          random: random,
+          previous: HubGame.kings,
+        ),
+        HubGame.kings,
+      );
+      expect(
+        pickSurprise(
+          const [],
+          lastPlayed: (_) => null,
+          now: now,
+          random: random,
+        ),
+        isNull,
+      );
+    });
+
+    test('a game played today comes up far less than a forgotten one', () {
+      const games = [HubGame.kings, HubGame.douse];
+      final random = Random(7);
+      var kings = 0;
+      for (var i = 0; i < 1000; i++) {
+        final pick = pickSurprise(
+          games,
+          lastPlayed: (g) => g == HubGame.kings ? now : null,
+          now: now,
+          random: random,
+        );
+        if (pick == HubGame.kings) kings++;
+      }
+      // Expected 1 in 16.
+      expect(kings, inInclusiveRange(20, 120));
     });
   });
 
@@ -156,6 +230,63 @@ void main() {
       expect(find.byType(HubCard), findsWidgets);
     });
 
+    testWidgets('Surprise me opens a game the hub shows', (tester) async {
+      final prefs = await _prefs();
+      final progress = Progress(prefs);
+      await pumpHub(tester, progress, Settings(prefs));
+      await tester.enterText(find.byType(TextField), 'tower');
+      await tester.pumpAndSettle();
+      await tester.tap(byTooltip('Surprise me'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(progress.lastPlayed('totterTower'), isNotNull);
+      for (final game in HubGame.values) {
+        if (game == HubGame.totterTower) continue;
+        expect(progress.lastPlayed(game.id), isNull, reason: game.title);
+      }
+    });
+
+    testWidgets('seven quick taps on the star pill find Star Stitch', (
+      tester,
+    ) async {
+      final prefs = await _prefs();
+      final progress = Progress(prefs);
+      await pumpHub(tester, progress, Settings(prefs));
+      expect(find.text('Star Stitch'), findsNothing);
+      for (var i = 0; i < secretTaps; i++) {
+        await tester.tap(find.byType(StarCountPill));
+        await tester.pump(secretTapGap ~/ 2);
+      }
+      expect(progress.starStitchUnlocked, isTrue);
+      await tester.pump(secretTapGap * 2);
+      await tester.pumpAndSettle();
+      expect(find.byType(StarRoadScreen), findsNothing);
+      expect(find.textContaining('Star Stitch!'), findsOneWidget);
+      expect(find.byType(HubCard), findsNWidgets(_hubGames + 1));
+
+      // From now on one tap opens the star road at once.
+      await tester.tap(find.byType(StarCountPill));
+      await tester.pumpAndSettle();
+      expect(find.byType(StarRoadScreen), findsOneWidget);
+    });
+
+    testWidgets('slow taps on the star pill open the star road', (
+      tester,
+    ) async {
+      final prefs = await _prefs();
+      final progress = Progress(prefs);
+      await pumpHub(tester, progress, Settings(prefs));
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byType(StarCountPill));
+        await tester.pump(secretTapGap ~/ 2);
+      }
+      expect(find.byType(StarRoadScreen), findsNothing);
+      await tester.pump(secretTapGap);
+      await tester.pumpAndSettle();
+      expect(find.byType(StarRoadScreen), findsOneWidget);
+      expect(progress.starStitchUnlocked, isFalse);
+    });
+
     testWidgets('small screen with large text does not overflow', (
       tester,
     ) async {
@@ -179,6 +310,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
+      // The "Just some games" bar, with Surprise me, fits too.
+      await settings.setPicked(HubGame.kings, true);
+      await settings.setJustSome(true);
+      await tester.pumpAndSettle();
+      expect(byTooltip('Surprise me'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

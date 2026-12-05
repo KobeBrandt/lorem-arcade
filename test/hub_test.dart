@@ -116,6 +116,7 @@ void main() {
         HubGame.spokeSpin,
         HubGame.glowTown,
         HubGame.mooMunch,
+        HubGame.starStitch,
       ]);
       // Nothing moves past the edge.
       await s.moveShown(shown, HubGame.colorFlow, up: true);

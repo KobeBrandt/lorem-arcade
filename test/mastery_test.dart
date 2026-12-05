@@ -5,6 +5,7 @@ import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
 import 'package:lorem_arcade/hub/hub_game.dart';
+import 'package:lorem_arcade/hub/hub_secrets.dart';
 import 'package:lorem_arcade/mastery.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
@@ -147,6 +148,8 @@ void main() {
     final prefs = await _prefs({..._stars('kings', 10, 2)});
     await pumpHub(tester, prefs);
     await tester.tap(find.byType(StarCountPill));
+    // The pill waits a moment for more taps, see [secretTaps].
+    await tester.pump(secretTapGap);
     await tester.pumpAndSettle();
     expect(find.byType(StarRoadScreen), findsOneWidget);
     expect(find.text('Star road'), findsOneWidget);
