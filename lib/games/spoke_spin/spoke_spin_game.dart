@@ -8,7 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/pass_and_play.dart';
 import 'spoke_controls.dart';
+import 'spoke_duel.dart';
 import 'spoke_levels.dart';
 import 'spoke_model.dart';
 import 'spoke_painter.dart';
@@ -40,10 +42,16 @@ class SpokeDebris {
 ///
 /// The endless run ([SpokeSpinGame.endless]) brings core after core with
 /// the same three lives; the score is the number of cores cleared.
-class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
+///
+/// A duel core ([SpokeSpinGame.duel]) is for two players on one phone:
+/// they take turns, one shot each, and the first bounce ends the core.
+class SpokeSpinGame extends ArcadeLevelGame
+    with TapCallbacks
+    implements RoundGame {
   /// One level of the level list.
   SpokeSpinGame(super.setup)
     : endless = false,
+      duelStarter = null,
       play = SpokePlay.level(buildSpokeLevel(setup.level)) {
     _updateStatus();
   }
@@ -51,10 +59,21 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   /// An endless run; [runSeed] picks the cores.
   SpokeSpinGame.endless(super.setup, {int? runSeed})
     : endless = true,
+      duelStarter = null,
       play = SpokePlay.endless(
         runSeed ?? Random().nextInt(1 << 20),
         buildSpokeRound,
       ) {
+    _updateStatus();
+  }
+
+  /// One core of a two-player duel that [starter] opens: shots go back
+  /// and forth, and the first bounce ends the core with a loss for the
+  /// player who fired it (see [shooter]).
+  SpokeSpinGame.duel(super.setup, {required Seat starter, required int seed})
+    : endless = false,
+      duelStarter = starter,
+      play = SpokePlay.duel(buildDuelCore(setup.level, seed)) {
     _updateStatus();
   }
 
@@ -84,7 +103,21 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   static const double debrisGravity = 9;
 
   final bool endless;
+
+  /// The player who opens a duel core, or null outside a duel.
+  final Seat? duelStarter;
   final SpokePlay play;
+
+  /// Whose shot it is in a duel (after a bounce: who bounced), or null
+  /// outside a duel.
+  Seat? get shooter {
+    final starter = duelStarter;
+    return starter == null ? null : duelShooter(starter, play.placed);
+  }
+
+  /// In a duel, once the core is over: the player whose spoke bounced.
+  @override
+  Seat? get roundLoser => result.value == null ? null : shooter;
 
   /// Real time, for animations.
   double clock = 0;
@@ -121,8 +154,13 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   @override
   Color backgroundColor() => const Color(0x00000000);
 
-  /// A line for the first levels, until the first shot.
+  /// A line for the first levels, until the first shot. In a duel: whose
+  /// shot it is.
   String get hint {
+    final turn = shooter;
+    if (turn != null) {
+      return result.value == null ? '${turn.label}, your shot' : '';
+    }
     if (play.fired > 0) return '';
     if (endless) return 'Clear as many cores as you can';
     return setup.level <= hintLevels ? 'Tap anywhere to fire a spoke' : '';
@@ -258,6 +296,11 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   void _updateStatus() {
+    final turn = shooter;
+    if (turn != null) {
+      _setStatus('${turn.label} to shoot · Spokes ${play.placed}');
+      return;
+    }
     final sparks = play.core.sparks.length;
     final text = [
       if (endless) 'Cores ${play.score}',
@@ -265,6 +308,10 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
       if (sparks > 0) 'Sparks ${play.sparksTaken}/$sparks',
       'Lives ${play.lives}',
     ].join(' · ');
+    _setStatus(text);
+  }
+
+  void _setStatus(String text) {
     if (text == _status) return;
     _status = text;
     status.value = text;
@@ -287,7 +334,16 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
-  String get semanticsSummary => [
+  String get semanticsSummary {
+    final turn = shooter;
+    if (turn != null) {
+      return '${turn.label} to shoot, '
+          '${plural(play.placed, 'spoke')} placed, $shotWords';
+    }
+    return _soloSummary;
+  }
+
+  String get _soloSummary => [
     if (endless) '${plural(play.score, 'core')} cleared',
     '${play.quiver} of ${play.core.quiver} spokes left',
     if (play.core.sparks.isNotEmpty)
@@ -320,7 +376,9 @@ class SpokeSpinGame extends ArcadeLevelGame with TapCallbacks {
       ),
       ArcadeSemanticsNode(
         rect: launcher,
-        label: 'Fire a spoke, ${play.quiver} left',
+        label: duelStarter == null
+            ? 'Fire a spoke, ${play.quiver} left'
+            : 'Fire a spoke',
         onTap: fire,
       ),
     ];

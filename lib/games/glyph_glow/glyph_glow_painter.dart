@@ -246,7 +246,7 @@ class GlyphGlowPainter {
 
   /// Row clues, right-aligned next to the grid.
   void _drawRowClues(Canvas canvas, GlyphGlowGame game) {
-    final slot = game.clueSlot;
+    final slot = game.rowClueSlot;
     for (var row = 0; row < game.puzzle.rows; row++) {
       final clues = game.puzzle.rowClues[row];
       final area = game.rowClueRect(row);

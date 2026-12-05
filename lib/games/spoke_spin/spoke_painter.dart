@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart'
     show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
 
 import '../../ui/app_theme.dart';
+import '../../ui/seat_style.dart';
 import 'spoke_model.dart';
 import 'spoke_spin_game.dart';
 
@@ -27,6 +28,9 @@ class SpokePainter {
 
   /// World width of an armor band.
   static const double armorWidth = 0.14;
+
+  /// Font size of the "Player 1, your shot" line of a duel.
+  static const double duelHintSize = 20;
 
   /// Gap between the lives dots, in logical pixels.
   static const double lifeGap = 14;
@@ -286,16 +290,25 @@ class SpokePainter {
         game,
         game.toScreen(0, launchY),
         game.toScreen(0, launchY + spokeLength),
-        AppColors.accentMint,
+        _loadedColor(game),
         play.canFire ? 1 : 0.4,
       );
     }
+    // A duel has no quiver to count and a single life.
+    if (game.duelStarter != null) return;
     _centerText(
       canvas,
       _text('×${play.quiver}', 18, AppColors.text),
       base + const Offset(56, -14),
     );
     _renderLives(canvas, base + const Offset(-56, -14), play.lives);
+  }
+
+  /// The loaded spoke: mint, or in a duel the color of the player whose
+  /// shot it is.
+  Color _loadedColor(SpokeSpinGame game) {
+    final turn = game.shooter;
+    return turn == null ? AppColors.accentMint : seatColor(turn);
   }
 
   void _renderLives(Canvas canvas, Offset center, int lives) {
@@ -333,9 +346,12 @@ class SpokePainter {
     final top = game.viewRect.top + 22;
     final hint = game.hint;
     if (hint.isNotEmpty) {
+      final turn = game.shooter;
       _centerText(
         canvas,
-        _text(hint, 15, AppColors.textMuted),
+        turn == null
+            ? _text(hint, 15, AppColors.textMuted)
+            : _text(hint, duelHintSize, seatColor(turn)),
         Offset(game.viewRect.center.dx, top),
       );
     }

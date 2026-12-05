@@ -300,7 +300,10 @@ mistake and you can always finish. A finished row or column crosses out its
 other cells. Each level reveals a mirrored glyph that shimmers once found.
 Three stars for no slips. From level 11 the glyphs use two inks, from level
 21 three: pick the ink that matches the number, and runs of different inks
-may touch without a gap.
+may touch without a gap. The board sits near the top of the screen and its
+cells grow to fill the width, up to a size that still fits on tablets.
+**2 players**: both light the same picture, one after the other; fewer
+slips win, and with as many slips the quicker solve wins.
 
 ### Spoke Spin
 A glowing core spins in the middle of the screen. Tap anywhere (or the
@@ -312,7 +315,10 @@ on the rim to collect, cores that sway back or surge to a stop, red armor
 that throws spokes off and moons that circle the core and block your
 shots. No bounces and no sparks left give three stars. Or play
 **Endless**: core after core with the same three lives, and your score is
-the number of cores you clear.
+the number of cores you clear. **2 players**: take turns on the same core,
+one shot each; the spoke in the launcher shows whose shot it is. Whoever
+bounces a spoke first loses the core, and the first to win two cores wins
+the match.
 
 ### Glow Town
 Build a little night town on a small grid of lots. The tray holds every
@@ -325,7 +331,8 @@ building in hand would score there. Build the whole tray and reach the
 goal; a higher score gives more stars, and Undo is free. Later levels add
 rocks, ponds, Markets that like many kinds of neighbours, Mills that want
 ponds and hate Homes, Towers that count their row and column and glowing
-lots that double the points.
+lots that double the points. **2 players**: both build the same town from
+the same tray, one after the other; the higher score wins.
 
 ## Features
 
@@ -359,6 +366,12 @@ lots that double the points.
   turn-based games can be explored and played cell by cell.
 - A short "How to play" card the first time a game opens and when a level
   brings in a new rule; the ? button shows it again.
+- Pass and play for two on one phone in Glow Town, Glyph Glow and Spoke
+  Spin (**2 players** on the game's mode list). A hand-over card asks to
+  pass the phone and starts the turn on a tap; the result card names the
+  winner and offers a rematch (in Glow Town and Glyph Glow on a new level,
+  with the other player first). Two-player matches save no stars, levels,
+  best runs or achievements.
 - Works offline. No ads, no tracking, no accounts.
 
 ## Install
@@ -432,7 +445,7 @@ It keeps pictures that already exist; delete one to draw it again.
 |---|---|
 | `lib/game/` | Color Flow: board rules, level generator and solver, the Flame game |
 | `lib/games/<name>/` | One folder per hub game: model, levels, painter, game |
-| `lib/arcade/` | Shared level screen and game catalog for the hub games |
+| `lib/arcade/` | Shared level screen and game catalog for the hub games, and the two-player (pass and play) rules and screen |
 | `lib/hub/` | The cards on the hub |
 | `lib/achievements/` | Achievements: the list, their goals, unlocked and seen |
 | `lib/ui/` | Hub, Color Flow screens, stats, themes, settings, shared widgets |

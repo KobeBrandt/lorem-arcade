@@ -1,8 +1,10 @@
 import 'dart:ui' show Canvas, PictureRecorder;
 
+import 'package:flame/game.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
+import 'package:lorem_arcade/arcade/pass_and_play.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/games/glyph_glow/glyph_glow_game.dart';
 import 'package:lorem_arcade/games/glyph_glow/glyph_glow_generator.dart';
@@ -323,6 +325,41 @@ void main() {
         expect(game.semanticsNodes.last.label, isNot(contains('slip, slip')));
         final canvas = Canvas(PictureRecorder());
         game.render(canvas); // draws without throwing
+      },
+    );
+  });
+
+  group('Two players', () {
+    test('the turn score counts slips and time until the solve', () {
+      final game = GlyphGlowGame(_setup(4));
+      final p = game.puzzle;
+      final blank = _cellsOf(p, (v) => v == glyphBlank).first;
+      game.markCell(blank.$1, blank.$2);
+      game.update(0.5);
+      // A long hitch (the app coming back) counts as one second at most.
+      game.update(30);
+      for (final (r, c) in _cellsOf(p, (v) => v != glyphBlank)) {
+        game.markCell(r, c);
+      }
+      game.update(5); // after the solve the clock stops
+      final run = game.turnScore as SolveRun;
+      expect(run.slips, 1);
+      expect(run.tenths, 15);
+    });
+
+    testWithGame<GlyphGlowGame>(
+      'the board sits high on a tall phone, with room below it',
+      () => GlyphGlowGame(_setup(4)),
+      (game) async {
+        game.onGameResize(Vector2(360, 640));
+        final above = game.colClueRect(0).top;
+        final below = 640 - game.gridRect.bottom;
+        expect(above, greaterThanOrEqualTo(GlyphGlowGame.pad));
+        expect(above, lessThan(below));
+        // One-ink row clues are narrower than a cell each, so the grid
+        // gets the width.
+        expect(game.rowClueSlot, lessThan(game.clueSlot));
+        expect(game.rowClueRect(0).left, greaterThanOrEqualTo(0));
       },
     );
   });

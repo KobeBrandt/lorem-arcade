@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, ValueNotifier, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/pass_and_play.dart';
 import 'glyph_glow_controls.dart';
 import 'glyph_glow_generator.dart';
 import 'glyph_glow_model.dart';
@@ -27,17 +28,33 @@ int glyphPaletteIndex(int ink) => glyphInkPalette[(ink - 1) % glyphMaxInks];
 /// checked at once; a wrong one is a slip, and the cell shows its true
 /// value. Finished lines cross out their other cells on their own. There
 /// is no way to lose; stars come from the slips, see [glyphStars].
-class GlyphGlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
+///
+/// In a two-player match both players light the same picture: fewer
+/// slips win and [playTime] breaks a tie, see [turnScore].
+class GlyphGlowGame extends ArcadeLevelGame
+    with DragCallbacks, TapCallbacks
+    implements TurnGame {
   GlyphGlowGame(super.setup)
     : board = GlyphBoard(buildGlyphPuzzle(setup.level)) {
     _updateStatus();
   }
 
   /// Largest cell side in logical pixels, so tablets do not get huge cells.
-  static const double maxCell = 56;
+  static const double maxCell = 64;
+
+  /// Share of the spare height that goes above the board; the rest goes
+  /// below. Under a half, so on tall phones the board sits high instead
+  /// of leaving a big empty gap above it.
+  static const double boardLift = 0.2;
 
   /// A clue number's slot, as a share of a cell side.
   static const double clueScale = 0.62;
+
+  /// Width of a row clue's slot in one-ink levels, as a share of a cell
+  /// side. Row clues are single digits (rows are at most 9 cells wide)
+  /// side by side, so they fit closer than the stacked column clues, and
+  /// the cells get that width.
+  static const double rowClueScale = 0.5;
 
   /// Space between the clues and the grid, as a share of a cell side.
   static const double clueGap = 0.25;
@@ -47,6 +64,10 @@ class GlyphGlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
 
   /// How fast the glow of a fresh mark fades (per second).
   static const double _glowFade = 3;
+
+  /// Longest frame counted in [playTime], in seconds, so a hitch after
+  /// the app comes back does not add time.
+  static const double _longestFrame = 1;
 
   final GlyphBoard board;
   final GlyphGlowPainter _painter = GlyphGlowPainter();
@@ -60,6 +81,10 @@ class GlyphGlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
 
   /// Real time since the start, for the win shimmer.
   double clock = 0;
+
+  /// Seconds spent on the puzzle until it was solved. It stops while the
+  /// game is paused; two-player matches compare it.
+  double playTime = 0;
 
   /// The last marked cell index and its glow, fading from 1 to 0.
   int? lastMarked;
@@ -78,6 +103,10 @@ class GlyphGlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   bool get hasProgress => _touched;
 
   @override
+  TurnScore get turnScore =>
+      SolveRun.timed(slips: board.slips, seconds: playTime);
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -86,17 +115,24 @@ class GlyphGlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   /// Side of one clue slot.
   double get clueSlot => cell * clueScale;
 
+  /// Width of one row clue slot: narrower than [clueSlot] when the clues
+  /// are plain digits, as wide when they sit on ink pills.
+  double get rowClueSlot => cell * _rowClueScale;
+
+  double get _rowClueScale => puzzle.inks == 1 ? rowClueScale : clueScale;
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    final across = puzzle.cols + puzzle.widestRowClue * clueScale + clueGap;
+    final across = puzzle.cols + puzzle.widestRowClue * _rowClueScale + clueGap;
     final down = puzzle.rows + puzzle.tallestColClue * clueScale + clueGap;
     cell = max(
       1.0,
       min(maxCell, min((size.x - pad * 2) / across, (size.y - pad * 2) / down)),
     );
     final left = (size.x - across * cell) / 2;
-    final top = (size.y - down * cell) / 2;
+    final spare = max(0.0, size.y - pad * 2 - down * cell);
+    final top = pad + spare * boardLift;
     gridRect = Rect.fromLTWH(
       left + (across - puzzle.cols) * cell,
       top + (down - puzzle.rows) * cell,
@@ -115,7 +151,7 @@ class GlyphGlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
 
   /// Screen rectangle of the clues left of [row].
   Rect rowClueRect(int row) {
-    final width = puzzle.widestRowClue * clueSlot;
+    final width = puzzle.widestRowClue * rowClueSlot;
     final r = cellRect(row, 0);
     return Rect.fromLTWH(r.left - clueGap * cell - width, r.top, width, cell);
   }
@@ -341,6 +377,7 @@ class GlyphGlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     super.update(dt);
     final step = min(dt, 0.1);
     clock += step;
+    if (result.value == null) playTime += min(dt, _longestFrame);
     if (markGlow > 0) markGlow = max(0, markGlow - step * _glowFade);
   }
 

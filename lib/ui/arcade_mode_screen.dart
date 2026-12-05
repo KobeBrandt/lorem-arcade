@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../arcade/arcade_catalog.dart';
 import '../arcade/arcade_level_screen.dart';
+import '../arcade/duel_catalog.dart';
+import '../arcade/duel_screen.dart';
 import '../game/game_feedback.dart';
 import '../progress.dart';
 import '../settings.dart';
@@ -9,7 +11,8 @@ import 'app_theme.dart';
 import 'glass_page.dart';
 import 'hub_screen.dart';
 
-/// Mode list of a hub game with an endless run: Levels and Endless.
+/// Mode list of a hub game with more than its levels: Levels, then
+/// Endless and 2 players for the games that have them.
 class ArcadeModeScreen extends StatefulWidget {
   const ArcadeModeScreen({
     super.key,
@@ -19,7 +22,7 @@ class ArcadeModeScreen extends StatefulWidget {
     this.sounds = const SilentSounds(),
   });
 
-  /// A game with [ArcadeGame.hasEndless].
+  /// A game with [ArcadeGame.hasEndless] or [ArcadeDuel.hasDuel].
   final ArcadeGame game;
   final Progress progress;
   final Settings settings;
@@ -29,8 +32,9 @@ class ArcadeModeScreen extends StatefulWidget {
   State<ArcadeModeScreen> createState() => _ArcadeModeScreenState();
 }
 
-/// Texts of the mode list of one game.
-typedef _ModeTexts = ({String intro, String levels, String endless});
+/// Texts of the mode list of one game; [endless] is null without an
+/// endless run.
+typedef _ModeTexts = ({String intro, String levels, String? endless});
 
 class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
   ArcadeGame get _game => widget.game;
@@ -65,6 +69,29 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           'Wave after wave of gates and fires, each a bit tougher. '
           '${Progress.endlessPointsPerStar} waves give 1 star.',
     ),
+    ArcadeGame.spokeSpin => (
+      intro:
+          'Tap to fire spokes into the spinning core. A spoke that lands '
+          'too close to another one bounces off.',
+      levels: 'Place every spoke in the quiver. You have 3 lives.',
+      endless:
+          'Core after core with the same 3 lives. '
+          '${Progress.endlessPointsPerStar} cores give 1 star.',
+    ),
+    ArcadeGame.glowTown => (
+      intro:
+          'Build a night town lot by lot. Each building scores from its '
+          'neighbours the moment it goes down.',
+      levels: 'Build the whole tray and reach the goal score.',
+      endless: null,
+    ),
+    ArcadeGame.glyphGlow => (
+      intro:
+          'Light the cells the row and column numbers call for to reveal '
+          'a glyph.',
+      levels: 'Every move is checked at once. No slips give 3 stars.',
+      endless: null,
+    ),
     _ => (
       intro:
           'Swipe or use the arrows to steer. Every carrot makes the '
@@ -75,6 +102,17 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           '${Progress.endlessPointsPerStar} carrots give 1 star.',
     ),
   };
+
+  Future<void> _openDuel() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DuelScreen(
+        game: _game,
+        progress: widget.progress,
+        settings: widget.settings,
+        sounds: widget.sounds,
+      ),
+    ),
+  );
 
   Future<void> _open({required bool endless}) async {
     await Navigator.of(context).push(
@@ -97,6 +135,8 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
     final stars = p.gameStars(_game.id);
     final level = 'Level ${p.gameLevel(_game.id)}';
     final texts = _texts;
+    final endless = texts.endless;
+    final duel = _game.duel;
     return GlassPage(
       title: _game.title,
       children: [
@@ -111,14 +151,26 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
           status: stars == 0 ? level : '$level · $stars ★',
           onTap: () => _open(endless: false),
         ),
-        const SizedBox(height: 12),
-        HubCard(
-          icon: Icons.all_inclusive_rounded,
-          title: 'Endless',
-          description: texts.endless,
-          status: 'Best ${p.gameBest(_game.id)}',
-          onTap: () => _open(endless: true),
-        ),
+        if (_game.hasEndless && endless != null) ...[
+          const SizedBox(height: 12),
+          HubCard(
+            icon: Icons.all_inclusive_rounded,
+            title: 'Endless',
+            description: endless,
+            status: 'Best ${p.gameBest(_game.id)}',
+            onTap: () => _open(endless: true),
+          ),
+        ],
+        if (duel != null) ...[
+          const SizedBox(height: 12),
+          HubCard(
+            icon: Icons.people_alt_outlined,
+            title: '2 players',
+            description: duel.about,
+            status: 'Pass and play on one phone',
+            onTap: _openDuel,
+          ),
+        ],
       ],
     );
   }

@@ -4,7 +4,9 @@ import 'dart:ui' show Canvas, PictureRecorder;
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
+import 'package:lorem_arcade/arcade/pass_and_play.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
+import 'package:lorem_arcade/games/spoke_spin/spoke_duel.dart';
 import 'package:lorem_arcade/games/spoke_spin/spoke_levels.dart';
 import 'package:lorem_arcade/games/spoke_spin/spoke_model.dart';
 import 'package:lorem_arcade/games/spoke_spin/spoke_spin_game.dart';
@@ -405,6 +407,85 @@ void main() {
         game.render(canvas);
         recorder.endRecording();
       }
+    });
+  });
+
+  group('Duel', () {
+    test('the shot changes hands with every spoke that sticks', () {
+      expect(duelShooter(Seat.one, 0), Seat.one);
+      expect(duelShooter(Seat.one, 1), Seat.two);
+      expect(duelShooter(Seat.one, 2), Seat.one);
+      expect(duelShooter(Seat.two, 0), Seat.two);
+      expect(duelShooter(Seat.two, 3), Seat.one);
+    });
+
+    test('duel cores have no sparks and more spokes than the rim holds', () {
+      for (var round = 1; round <= 3; round++) {
+        final core = buildDuelCore(round, 99);
+        expect(core.sparks, isEmpty);
+        expect(core.quiver, duelQuiver);
+        expect(duelQuiver * minGap, greaterThan(fullTurn));
+      }
+      expect(buildDuelCore(1, 5).spin.speed, buildDuelCore(1, 5).spin.speed);
+    });
+
+    test('the first bounce ends a duel core', () {
+      final play = SpokePlay.duel(_still(quiver: duelQuiver));
+      _shoot(play);
+      expect(play.placed, 1);
+      expect(play.outcome, isNull);
+      // A still core: the next spoke lands on the first one.
+      _shoot(play);
+      expect(play.outcome, isNotNull);
+      expect(play.outcome!.won, isFalse);
+      expect(play.outcome!.reason, 'A spoke bounced off');
+    });
+
+    test('a duel core always ends in a bounce, never in a clear', () {
+      for (var seed = 0; seed < 5; seed++) {
+        final play = SpokePlay.duel(buildDuelCore(1 + seed % 3, seed));
+        // Careful players: only shots that stick, until none has stuck
+        // for a while (the rim is full), then any shot.
+        var waited = 0.0;
+        for (var t = 0.0; t < 900 && play.outcome == null; t += _frame) {
+          if (play.canFire &&
+              (play.previewShot().kind.hits || waited > _patience)) {
+            play.fire();
+            waited = 0;
+          } else {
+            waited += _frame;
+          }
+          play.tick(_frame);
+        }
+        expect(play.outcome, isNotNull, reason: 'seed $seed');
+        expect(play.outcome!.won, isFalse, reason: 'seed $seed');
+        expect(play.quiver, greaterThan(0), reason: 'seed $seed');
+      }
+    });
+
+    test('the game names whose shot it is and who lost the core', () {
+      final game = SpokeSpinGame.duel(_setup(1), starter: Seat.two, seed: 3);
+      game.onGameResize(Vector2(400, 700));
+      expect(game.shooter, Seat.two);
+      expect(game.hint, 'Player 2, your shot');
+      expect(game.status.value, startsWith('Player 2 to shoot'));
+      expect(game.roundLoser, isNull);
+      // Wait for a shot that sticks, then the shot is Player 1's.
+      for (var i = 0; i < 2000 && game.play.placed == 0; i++) {
+        if (game.play.canFire && game.play.previewShot().kind.hits) {
+          game.fire();
+        }
+        game.tick(_frame);
+      }
+      expect(game.shooter, Seat.one);
+      // Fire blindly until a spoke bounces: its shooter lost.
+      for (var i = 0; i < 20000 && game.result.value == null; i++) {
+        game.fire();
+        game.tick(_frame);
+      }
+      expect(game.result.value?.won, isFalse);
+      expect(game.roundLoser, game.shooter);
+      expect(game.hint, isEmpty);
     });
   });
 }
