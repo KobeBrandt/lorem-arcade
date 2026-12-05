@@ -10,6 +10,9 @@
 /// One move is one direction. The skater slides; when it ends up against a
 /// crate (and did not stop on rough first) it kicks that crate, which then
 /// slides on its own. The skater stays where it stood.
+///
+/// Remix levels add a lock (see [IceLock]), borrowed from Bolt Out:
+/// locked crates do not budge until a crate sits on the key ring.
 library;
 
 /// One tile of the frozen grid.
@@ -50,21 +53,48 @@ class IceCrate {
   String toString() => 'IceCrate($cell, $color)';
 }
 
+/// The lock of a remix level: the crates that start on [crates] do not
+/// budge until a crate of color [ringColor] sits on the key ring [ring].
+/// Once open, the lock stays open.
+class IceLock {
+  const IceLock({
+    required this.ring,
+    required this.ringColor,
+    required this.crates,
+  });
+
+  /// Cell of the key ring (one of the goals).
+  final int ring;
+
+  /// Color id of the crate the key ring wants.
+  final int ringColor;
+
+  /// Start cells of the locked crates. A locked crate never moves, so
+  /// while the lock is shut a crate on one of these cells is locked.
+  final Set<int> crates;
+}
+
 /// Where everything is after some moves. [crates] are sorted by cell.
 /// Bit i of [filled] is set when hole i (see [IceTerrain.holes]) is filled.
+/// [open] is true once the lock of a remix level opened.
 class IceState {
-  IceState(this.player, List<IceCrate> crates, this.filled)
+  IceState(this.player, List<IceCrate> crates, this.filled, {this.open = false})
     : crates = List.unmodifiable(
         [...crates]..sort((a, b) => a.cell.compareTo(b.cell)),
       );
 
+  /// Added to the filled bits in [layoutKey] once the lock is open. Above
+  /// the bits of the holes (a level has at most 2).
+  static const int _openFlag = 8;
+
   final int player;
   final List<IceCrate> crates;
   final int filled;
+  final bool open;
 
-  /// Crates and filled holes as one number, without the skater.
+  /// Crates, filled holes and the lock as one number, without the skater.
   int get layoutKey {
-    var key = filled;
+    var key = filled + (open ? _openFlag : 0);
     for (final crate in crates) {
       key = key * 512 + crate.code;
     }
@@ -72,7 +102,8 @@ class IceState {
   }
 
   /// The whole state as one number. Uses multiplication only, so it stays
-  /// exact on the web up to 2^53 (grids up to 127 cells, 4 crates).
+  /// exact on the web up to 2^53 (grids up to 127 cells, 4 crates, the
+  /// lock flag).
   int get key => layoutKey * 128 + player;
 
   int crateAt(int cell) {
@@ -114,18 +145,25 @@ class IceMove {
   bool get kicked => crateFrom >= 0;
 }
 
-/// The fixed part of a level: size and tiles.
+/// The fixed part of a level: size, tiles and the lock of a remix level.
 class IceTerrain {
-  IceTerrain({required this.cols, required this.rows, required this.tiles})
-    : assert(tiles.length == cols * rows),
-      holes = [
-        for (var i = 0; i < tiles.length; i++)
-          if (tiles[i] == IceTile.hole) i,
-      ];
+  IceTerrain({
+    required this.cols,
+    required this.rows,
+    required this.tiles,
+    this.lock,
+  }) : assert(tiles.length == cols * rows),
+       holes = [
+         for (var i = 0; i < tiles.length; i++)
+           if (tiles[i] == IceTile.hole) i,
+       ];
 
   final int cols;
   final int rows;
   final List<IceTile> tiles;
+
+  /// The lock of a remix level, or null.
+  final IceLock? lock;
 
   /// Cells of the holes, in cell order. Index i is bit i of
   /// [IceState.filled].
@@ -146,6 +184,20 @@ class IceTerrain {
     return (filled >> holes.indexOf(cell)) & 1 == 0;
   }
 
+  /// True when the crate on [cell] is locked in [state].
+  bool isLocked(IceState state, int cell) {
+    final lock = this.lock;
+    return lock != null && !state.open && lock.crates.contains(cell);
+  }
+
+  /// True when [crates] open the lock: a crate of the right color on the
+  /// key ring.
+  bool _opens(List<IceCrate> crates) {
+    final lock = this.lock;
+    if (lock == null) return false;
+    return crates.any((c) => c.cell == lock.ring && c.color == lock.ringColor);
+  }
+
   /// Plays [slide] from [state]. Null when nothing would move.
   IceMove? move(IceState state, Slide slide) {
     var p = state.player;
@@ -163,7 +215,7 @@ class IceTerrain {
     }
     if (target < 0) {
       if (p == state.player) return null;
-      final after = IceState(p, state.crates, state.filled);
+      final after = IceState(p, state.crates, state.filled, open: state.open);
       return IceMove(
         slide: slide,
         before: state,
@@ -176,7 +228,8 @@ class IceTerrain {
     final color = state.crates[index].color;
     var q = target;
     var fell = false;
-    while (true) {
+    // A locked crate stays put, like a crate against a wall.
+    while (!isLocked(state, target)) {
       final n = step(q, slide);
       if (n < 0 || tiles[n] == IceTile.rock || state.crateAt(n) >= 0) break;
       q = n;
@@ -198,7 +251,7 @@ class IceTerrain {
     return IceMove(
       slide: slide,
       before: state,
-      after: IceState(p, crates, filled),
+      after: IceState(p, crates, filled, open: state.open || _opens(crates)),
       playerFrom: state.player,
       playerTo: p,
       crateFrom: q == target ? -1 : target,

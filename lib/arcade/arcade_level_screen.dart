@@ -462,23 +462,14 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _title(),
-              ValueListenableBuilder<String>(
-                valueListenable: _game.status,
-                builder: (context, text, _) => text.isEmpty
-                    ? const SizedBox.shrink()
-                    // A live region: screen readers say the counters when
-                    // they change, at most every semanticsInterval.
-                    : Semantics(
-                        liveRegion: true,
-                        label: _summary.isEmpty ? spokenStatus(text) : _summary,
-                        excludeSemantics: true,
-                        child: Text(
-                          text,
-                          style: AppText.caption,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+              Row(
+                children: [
+                  if (_isRemix) ...[
+                    const _RemixPill(),
+                    const SizedBox(width: 6),
+                  ],
+                  Expanded(child: _status()),
+                ],
               ),
             ],
           ),
@@ -504,6 +495,30 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         ),
       ],
     ),
+  );
+
+  /// True when [_level] is a remix level of the game.
+  bool get _isRemix =>
+      !widget.endless && widget.game.hint.remixOn(_level) != null;
+
+  /// The status line of the game.
+  Widget _status() => ValueListenableBuilder<String>(
+    valueListenable: _game.status,
+    builder: (context, text, _) => text.isEmpty
+        ? const SizedBox.shrink()
+        // A live region: screen readers say the counters when they
+        // change, at most every semanticsInterval.
+        : Semantics(
+            liveRegion: true,
+            label: _summary.isEmpty ? spokenStatus(text) : _summary,
+            excludeSemantics: true,
+            child: Text(
+              text,
+              style: AppText.caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
   );
 
   /// The game title and level. Outside the endless run a tap opens the
@@ -694,6 +709,31 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
               ),
             ),
           ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A small "Remix" tag in the top bar of a remix level.
+class _RemixPill extends StatelessWidget {
+  const _RemixPill();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Remix level',
+    excludeSemantics: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      decoration: BoxDecoration(
+        color: AppColors.accentLavender,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Text(
+        'Remix',
+        style: AppText.caption.copyWith(
+          fontWeight: FontWeight.w700,
+          color: AppColors.textOnAccent,
         ),
       ),
     ),

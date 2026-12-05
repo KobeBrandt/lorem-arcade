@@ -4,14 +4,23 @@ import '../games/gate_drop/gate_drop_levels.dart' as gate;
 import '../games/glow_town/town_levels.dart' as town;
 import '../games/glyph_glow/glyph_glow_generator.dart' as glyph;
 import '../games/ice_push/ice_push_generator.dart' as ice;
+import '../games/kings/kings_generator.dart' as kings;
 import '../games/power_climb/power_climb_levels.dart' as climb;
 import '../games/spoke_spin/spoke_levels.dart' as spoke;
 import '../progress.dart';
 import 'arcade_catalog.dart';
+import 'remix.dart';
 
 /// A rule that a later level brings in, with one or two short sentences.
 class RuleHint {
-  const RuleHint(this.id, this.fromLevel, this.title, this.text);
+  const RuleHint(this.id, this.fromLevel, this.title, this.text)
+    : remix = false;
+
+  /// The twist of a game's remix levels, see [isRemixLevel]: in play only
+  /// on those levels, from [fromLevel] on. [text] names the game it is
+  /// borrowed from.
+  const RuleHint.remix(this.id, this.fromLevel, this.title, this.text)
+    : remix = true;
 
   /// Saved with the game id: `hint_seen_{game}_{id}`.
   final String id;
@@ -22,6 +31,13 @@ class RuleHint {
   /// A few words, for example 'Locked tiles'.
   final String title;
   final String text;
+
+  /// True for the twist of a remix level.
+  final bool remix;
+
+  /// True when the rule is in play on [level].
+  bool inPlayOn(int level) =>
+      remix ? isRemixLevel(level, from: fromLevel) : fromLevel <= level;
 }
 
 /// The "How to play" text of one hub game: 2 to 4 short sentences, and
@@ -36,11 +52,20 @@ class GameHint {
   final String text;
   final List<RuleHint> rules;
 
-  /// Rules in play on [level], oldest first.
+  /// Rules in play on [level], oldest first. A remix twist counts only
+  /// on its remix levels.
   List<RuleHint> rulesUpTo(int level) => [
     for (final r in rules)
-      if (r.fromLevel <= level) r,
+      if (r.inPlayOn(level)) r,
   ];
+
+  /// The remix twist of [level], or null when it is a normal level.
+  RuleHint? remixOn(int level) {
+    for (final r in rules) {
+      if (r.remix && r.inPlayOn(level)) return r;
+    }
+    return null;
+  }
 }
 
 /// Every hint in one place. Moo Munch is a secret: one line only.
@@ -149,6 +174,16 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
     'Place one king in every row, every column and every color. '
     'Kings may never touch, not even diagonally. '
     'Tap a cell to place a king, tap again to take it off.',
+    [
+      RuleHint.remix(
+        'remix',
+        kings.kingsRemixFrom,
+        'Checked kings',
+        'Borrowed from Glyph Glow: every king is checked at once. '
+            'A wrong cell is a slip: it gets crossed out and counts as a '
+            'mistake.',
+      ),
+    ],
   ),
   ArcadeGame.douse: GameHint(
     'Your water runs up the track. Drag to steer it through the gates. '
@@ -224,6 +259,13 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
         ice.iceColorsFrom,
         'Colored crates',
         'Colored crates only count on rings of their color.',
+      ),
+      RuleHint.remix(
+        'remix',
+        ice.iceRemixFrom,
+        'Key ring',
+        'Borrowed from Bolt Out: the crate with a padlock stays put '
+            'until a crate sits on the gold key ring.',
       ),
     ],
   ),

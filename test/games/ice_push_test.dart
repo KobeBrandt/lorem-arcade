@@ -49,6 +49,22 @@ IcePushPuzzle _parse(List<String> lines, {int par = 0}) {
   );
 }
 
+/// [p] with a lock on the crates starting on [crates], opened by a crate
+/// of the key ring's color on [ring].
+IcePushPuzzle _withLock(IcePushPuzzle p, int ring, Set<int> crates) =>
+    IcePushPuzzle(
+      terrain: IceTerrain(
+        cols: p.cols,
+        rows: p.rows,
+        tiles: p.terrain.tiles,
+        lock: IceLock(ring: ring, ringColor: p.goals[ring]!, crates: crates),
+      ),
+      start: p.start,
+      goals: p.goals,
+      par: p.par,
+      colors: p.colors,
+    );
+
 void main() {
   group('Ice Push rules', () {
     test('the skater slides to the edge or a rock', () {
@@ -266,6 +282,113 @@ void main() {
         expect(game.result.value?.won, isTrue);
         final moves = p.par + 1;
         expect(game.result.value?.stars, icePushStars(moves, p.par));
+      },
+    );
+  });
+
+  group('Ice Push remix (key ring, from Bolt Out)', () {
+    // Skater top left, crate C next to it, key ring g at the end of the
+    // row. The locked crate D sits under C, its ring h under g.
+    final plain = _parse(['PC..g', '.D..h']);
+    final p = _withLock(plain, 4, {6});
+
+    test('a locked crate does not budge until the key ring is filled', () {
+      final t = p.terrain;
+      final down = t.move(p.start, Slide.down)!.after;
+      expect(down.player, 5);
+      expect(t.isLocked(down, 6), isTrue);
+      expect(t.move(down, Slide.right), isNull);
+
+      final key = t.move(p.start, Slide.right)!.after;
+      expect(key.crates.map((c) => c.cell), contains(4));
+      expect(key.open, isTrue);
+      expect(key.layoutKey, isNot(IceState(0, key.crates, 0).layoutKey));
+      final at5 = t.move(key, Slide.down)!.after;
+      expect(t.isLocked(at5, 6), isFalse);
+      final kick = t.move(at5, Slide.right)!;
+      expect(kick.crateTo, 9);
+      expect(p.isWon(kick.after), isTrue);
+      // Without the lock the order would not matter.
+      expect(solveIcePush(plain)!.length, 3);
+      expect(solveIcePush(p), [Slide.right, Slide.down, Slide.right]);
+    });
+
+    test('the lock stays open after the key crate left the ring', () {
+      final t = p.terrain;
+      // Opened earlier; the key crate has since moved off the ring.
+      final open = IceState(
+        5,
+        const [IceCrate(3, 0), IceCrate(6, 1)],
+        0,
+        open: true,
+      );
+      expect(t.isLocked(open, 6), isFalse);
+      final kick = t.move(open, Slide.right)!;
+      expect(kick.crateTo, 9);
+      expect(kick.after.open, isTrue);
+      expect(t.isLocked(IceState(5, open.crates, 0), 6), isTrue);
+    });
+
+    test('remix levels from 20 on have a lock and are no harder', () {
+      expect(isIceRemix(10), isFalse);
+      expect(isIceRemix(20), isTrue);
+      expect(isIceRemix(25), isFalse);
+      for (var level = iceRemixFrom; level <= 150; level += 10) {
+        final p = generateIcePush(level);
+        final plain = generatePlainIcePush(level);
+        final lock = p.terrain.lock;
+        final why = 'level $level';
+        expect(lock, isNotNull, reason: why);
+        expect(p.goals[lock!.ring], lock.ringColor, reason: why);
+        expect(p.start.crateAt(lock.ring), -1, reason: why);
+        expect(lock.crates.every((c) => p.start.crateAt(c) >= 0), isTrue);
+        expect(p.par, lessThanOrEqualTo(plain.par), reason: why);
+        final path = solveIcePush(p, maxStates: 1000000);
+        expect(path?.length, p.par, reason: why);
+        // The lock matters: with a ring that never opens it, no win.
+        final stuck = IcePushPuzzle(
+          terrain: IceTerrain(
+            cols: p.cols,
+            rows: p.rows,
+            tiles: p.terrain.tiles,
+            lock: IceLock(ring: -1, ringColor: 0, crates: lock.crates),
+          ),
+          start: p.start,
+          goals: p.goals,
+          par: p.par,
+          colors: p.colors,
+        );
+        expect(solveIcePush(stuck, maxStates: 1000000), isNull, reason: why);
+      }
+    });
+
+    test('other levels keep their board and have no lock', () {
+      for (var level = 1; level <= 45; level++) {
+        if (isIceRemix(level)) continue;
+        final p = generateIcePush(level);
+        final plain = generatePlainIcePush(level);
+        expect(p.terrain.lock, isNull, reason: 'level $level');
+        expect(p.terrain.tiles, plain.terrain.tiles);
+        expect(p.start.key, plain.start.key);
+        expect(p.par, plain.par);
+      }
+    });
+
+    testWithGame<IcePushGame>(
+      'playing the solution of level 20 wins with 3 stars',
+      () => IcePushGame(_setup(20)),
+      (game) async {
+        game.update(0.016);
+        expect(game.semanticsSummary, endsWith('lock shut'));
+        final p = game.board.puzzle;
+        final ring = p.terrain.lock!.ring;
+        final cell = game.semanticsNodes[ring].label;
+        expect(cell, contains('key ring'));
+        for (final slide in solveIcePush(p)!) {
+          expect(game.playNow(slide), isNotNull);
+        }
+        expect(game.semanticsSummary, endsWith('lock open'));
+        expect(game.result.value?.stars, 3);
       },
     );
   });

@@ -32,6 +32,10 @@ enum KingsTapOutcome {
   /// A king was taken off the cell: also a mistake.
   cleared,
 
+  /// On a remix level: the cell holds no king of the solution. No king
+  /// goes down, the cell is crossed out and it counts as a mistake.
+  slip,
+
   /// Nothing happened (the puzzle is solved or the cell is outside).
   ignored,
 }
@@ -59,11 +63,22 @@ int kingsStars(int mistakes) {
 
 /// The player's kings on a [KingsPuzzle] and the rule checks. Free of
 /// Flame so it can be tested on its own.
+///
+/// With [checked] (the remix levels, borrowed from Glyph Glow) every
+/// king is checked against the one solution the moment it goes down: a
+/// wrong one is a slip, see [KingsTapOutcome.slip], so the board never
+/// holds a mistake.
 class KingsBoard {
-  KingsBoard(this.puzzle)
+  KingsBoard(this.puzzle, {this.checked = false})
     : _kings = List.filled(puzzle.size * puzzle.size, false);
 
   final KingsPuzzle puzzle;
+
+  /// True when every king is checked at once (a remix level).
+  final bool checked;
+
+  /// Cells a slip crossed out, on a [checked] board.
+  final Set<int> slipCells = {};
 
   /// True per cell, row by row, where a king stands.
   final List<bool> _kings;
@@ -74,10 +89,11 @@ class KingsBoard {
   int get size => puzzle.size;
 
   /// King when one stands on the cell, cross when a standing king rules
-  /// the cell out, else empty.
+  /// the cell out or a slip crossed it, else empty.
   KingsMark markAt(int row, int col) {
     final index = row * size + col;
     if (_kings[index]) return KingsMark.king;
+    if (slipCells.contains(index)) return KingsMark.cross;
     return kings.any((k) => kingsClash(puzzle, index, k))
         ? KingsMark.cross
         : KingsMark.empty;
@@ -116,13 +132,14 @@ class KingsBoard {
 
   /// Toggles a king on a cell. A king on a crossed cell still goes down,
   /// clashes and counts one mistake; taking any king off counts one
-  /// mistake too.
+  /// mistake too. A [checked] board uses [_tapChecked] instead.
   KingsTapOutcome tap(int row, int col) {
     if (solved) return KingsTapOutcome.ignored;
     if (row < 0 || col < 0 || row >= size || col >= size) {
       return KingsTapOutcome.ignored;
     }
     final index = row * size + col;
+    if (checked) return _tapChecked(row, col, index);
     if (_kings[index]) {
       _kings[index] = false;
       mistakes++;
@@ -133,5 +150,21 @@ class KingsBoard {
     if (!clash) return KingsTapOutcome.king;
     mistakes++;
     return KingsTapOutcome.clash;
+  }
+
+  /// A tap on a [checked] board: a king of the solution goes down, any
+  /// other cell is a slip. Kings never come off (they are always right),
+  /// and a cell already crossed by a slip ignores the tap.
+  KingsTapOutcome _tapChecked(int row, int col, int index) {
+    if (_kings[index] || slipCells.contains(index)) {
+      return KingsTapOutcome.ignored;
+    }
+    if (puzzle.solution[row] == col) {
+      _kings[index] = true;
+      return KingsTapOutcome.king;
+    }
+    slipCells.add(index);
+    mistakes++;
+    return KingsTapOutcome.slip;
   }
 }

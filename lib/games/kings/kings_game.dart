@@ -21,9 +21,16 @@ import 'kings_painter.dart';
 ///
 /// Levels are endless; [generateKingsPuzzle] builds each from its level
 /// number, so the same level is always the same puzzle.
+///
+/// Remix levels ([isKingsRemix]) borrow Glyph Glow's checked moves: the
+/// same puzzle, but a king off the solution is a slip that crosses the
+/// cell out and costs like a mistake, see [KingsBoard.checked].
 class KingsGame extends ArcadeLevelGame with TapCallbacks {
   KingsGame(super.setup)
-    : board = KingsBoard(generateKingsPuzzle(setup.level)) {
+    : board = KingsBoard(
+        generateKingsPuzzle(setup.level),
+        checked: isKingsRemix(setup.level),
+      ) {
     _updateStatus();
   }
 
@@ -81,7 +88,7 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
       case KingsTapOutcome.king:
         setup.sounds.complete(1 + min(board.kingCount ~/ 3, 3));
         if (setup.haptics) HapticFeedback.lightImpact();
-      case KingsTapOutcome.clash:
+      case KingsTapOutcome.clash || KingsTapOutcome.slip:
         setup.sounds.blocked();
         if (setup.haptics) HapticFeedback.mediumImpact();
     }
@@ -94,9 +101,13 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
     return outcome;
   }
 
+  /// What a mistake is called: a slip on a remix level.
+  String get _mistakeWord => board.checked ? 'slip' : 'mistake';
+
   void _updateStatus() {
+    final word = board.checked ? 'Slips' : 'Mistakes';
     status.value =
-        'Kings ${board.kingCount}/${board.size} · Mistakes ${board.mistakes}';
+        'Kings ${board.kingCount}/${board.size} · $word ${board.mistakes}';
   }
 
   @override
@@ -104,7 +115,7 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
     final clashing = board.clashingKings.length;
     return [
       '${board.kingCount} of ${board.size} kings',
-      plural(board.mistakes, 'mistake'),
+      plural(board.mistakes, _mistakeWord),
       if (clashing > 0) '$clashing kings clash',
     ].join(', ');
   }
@@ -132,7 +143,10 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
                   clashing.contains(row * board.size + col)
                       ? 'king, clashes'
                       : 'king',
-                KingsMark.cross => 'ruled out',
+                KingsMark.cross =>
+                  board.slipCells.contains(row * board.size + col)
+                      ? 'slip, no king'
+                      : 'ruled out',
                 KingsMark.empty => 'empty',
               },
             ].join(', '),

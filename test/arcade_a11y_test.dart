@@ -367,4 +367,53 @@ void main() {
       expect(find.text('Resume'), findsOneWidget);
     });
   });
+
+  group('remix levels', () {
+    test('the remix twist is in play only on remix levels', () {
+      final kings = ArcadeGame.kings.hint;
+      expect(kings.remixOn(9), isNull);
+      expect(kings.remixOn(10)?.title, 'Checked kings');
+      expect(kings.remixOn(11), isNull);
+      expect(kings.remixOn(40), isNotNull);
+      expect(kings.rulesUpTo(11), isEmpty);
+      expect(ArcadeGame.icePush.hint.remixOn(10), isNull);
+      expect(ArcadeGame.icePush.hint.remixOn(20)?.title, 'Key ring');
+      expect(ArcadeGame.icePush.hint.rulesUpTo(21).any((r) => r.remix), false);
+      for (final game in [ArcadeGame.kings, ArcadeGame.icePush]) {
+        expect(game.hint.remixOn(100)!.text, startsWith('Borrowed from '));
+      }
+    });
+
+    test('the remix card shows on the first remix level played', () async {
+      final progress = Progress(await _prefs({'hint_seen_kings': true}));
+      final hints = ArcadeHintBook(progress, ArcadeGame.kings);
+      expect(hints.due(15), isNull);
+      await hints.markSeen(15);
+      expect(hints.due(20)!.rule!.id, 'remix');
+      await hints.markSeen(20);
+      expect(hints.due(30), isNull);
+    });
+
+    testWidgets('a remix level shows a Remix pill and its card', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final prefs = await _prefs({'hint_seen_kings': true, 'level_kings': 10});
+      final game = await _pump(tester, prefs, game: ArcadeGame.kings);
+      expect((game as KingsGame).board.checked, isTrue);
+      expect(find.text('Checked kings'), findsOneWidget);
+      expect(find.text('Remix'), findsNWidgets(2)); // card and top bar
+      expect(find.bySemanticsLabel('Remix level'), findsWidgets);
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      expect(find.text('Remix'), findsOneWidget);
+      expect(find.textContaining('Slips 0'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      final plain = await _prefs({'hint_seen_kings': true, 'level_kings': 11});
+      await _pump(tester, plain, game: ArcadeGame.kings);
+      expect(find.text('Remix'), findsNothing);
+      handle.dispose();
+    });
+  });
 }
