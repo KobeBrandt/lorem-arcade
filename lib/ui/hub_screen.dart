@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../arcade/arcade_level_screen.dart';
+import '../arcade/share_code.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
 import '../hub/hub_arrange.dart';
@@ -14,6 +15,7 @@ import 'game_screen.dart';
 import 'glass_page.dart';
 import 'home_screen.dart';
 import 'mastery_badge.dart';
+import 'play_code_dialog.dart';
 import 'arcade_mode_screen.dart';
 import 'settings_screen.dart';
 import 'star_road_screen.dart';
@@ -341,7 +343,7 @@ class _HubScreenState extends State<HubScreen> {
   }
 
   Future<void> _showViewMenu() async {
-    final reorder = await showModalBottomSheet<bool>(
+    final action = await showModalBottomSheet<_ViewAction>(
       context: context,
       backgroundColor: AppColors.bgMid,
       showDragHandle: true,
@@ -377,7 +379,13 @@ class _HubScreenState extends State<HubScreen> {
                   icon: Icons.swap_vert_rounded,
                   title: 'Reorder games',
                   subtitle: 'Drag games into your own order.',
-                  onTap: () => Navigator.of(context).pop(true),
+                  onTap: () => Navigator.of(context).pop(_ViewAction.reorder),
+                ),
+                _SheetTile(
+                  icon: Icons.tag_rounded,
+                  title: 'Play a code',
+                  subtitle: 'Play a level or run a friend shared.',
+                  onTap: () => Navigator.of(context).pop(_ViewAction.playCode),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -386,7 +394,38 @@ class _HubScreenState extends State<HubScreen> {
         ),
       ),
     );
-    if (reorder == true && mounted) await _showReorderSheet();
+    if (!mounted) return;
+    switch (action) {
+      case _ViewAction.reorder:
+        await _showReorderSheet();
+      case _ViewAction.playCode:
+        await _playCode();
+      case null:
+        break;
+    }
+  }
+
+  /// Asks for a level code and plays exactly that level or run. A shared
+  /// level is a one-off; codes for hidden games work too.
+  Future<void> _playCode() async {
+    final code = await showDialog<ShareCode>(
+      context: context,
+      barrierColor: AppColors.bgDeep.withValues(alpha: 0.6),
+      builder: (context) =>
+          PlayCodeDialog(mooMunchUnlocked: _progress.mooMunchUnlocked),
+    );
+    if (code == null || !mounted) return;
+    await _push(
+      (_) => ArcadeLevelScreen(
+        game: code.game,
+        progress: _progress,
+        settings: _settings,
+        sounds: widget.sounds,
+        endless: code.isRun,
+        sharedLevel: code.level,
+        runSeed: code.runSeed,
+      ),
+    );
   }
 
   Future<void> _showReorderSheet() async {
@@ -840,6 +879,8 @@ class _HubScreenState extends State<HubScreen> {
 }
 
 enum _GameAction { favorite, up, down, hide, unpick }
+
+enum _ViewAction { reorder, playCode }
 
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader(this.text);

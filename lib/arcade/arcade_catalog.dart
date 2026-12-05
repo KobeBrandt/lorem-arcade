@@ -227,6 +227,13 @@ enum ArcadeGame {
 
   bool get hasEndless => createEndless != null;
 
+  /// Whether its endless run takes a seed ([ArcadeSetup.runSeed]), so a
+  /// run can be shared as a code and played again exactly.
+  bool get hasSeededRuns => switch (this) {
+    douse || gateDrop || spokeSpin || totterTower => true,
+    _ => false,
+  };
+
   /// Key for saved progress: `level_{id}` and `stars_{id}_{level}`.
   String get id => name;
 }

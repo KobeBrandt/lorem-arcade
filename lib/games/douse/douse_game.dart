@@ -68,7 +68,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   /// one.
   DouseGame.endless(super.setup, {int? runSeed})
     : endless = true,
-      runSeed = runSeed ?? Random().nextInt(1 << 20) {
+      runSeed = runSeed ?? setup.runSeed ?? Random().nextInt(1 << 20) {
     squad = endlessSquad;
     rows.addAll(buildDouseWave(1, squad, this.runSeed, firstRowAt));
     speed = douseWaveSpeed(1);
@@ -104,6 +104,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   static const double maxWidth = 480;
 
   final bool endless;
+  @override
   final int runSeed;
 
   /// Every row of the track; an endless run adds a wave at a time.

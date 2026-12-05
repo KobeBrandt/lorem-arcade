@@ -15,6 +15,12 @@ Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   return SharedPreferences.getInstance();
 }
 
+/// The level picker pill under the title, showing 'Level [level]'.
+Finder _levelPill(int level) => find.descendant(
+  of: find.byKey(const ValueKey('levelPicker')),
+  matching: find.text('Level $level'),
+);
+
 void main() {
   group('Progress for hub games', () {
     test('levels and best stars per game; stars count in the total', () async {
@@ -69,7 +75,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Bead Belt · Level\u00a01'), findsOneWidget);
+    expect(_levelPill(1), findsOneWidget);
     final game = tester
         .widget<GameWidget<ArcadeLevelGame>>(
           find.byType(GameWidget<ArcadeLevelGame>),
@@ -83,7 +89,7 @@ void main() {
     expect(find.text('Next level'), findsOneWidget);
     await tester.tap(find.text('Next level'));
     await tester.pump();
-    expect(find.text('Bead Belt · Level\u00a02'), findsOneWidget);
+    expect(_levelPill(2), findsOneWidget);
   });
 
   testWidgets('a win under 3 stars offers to play the level again', (
@@ -112,7 +118,7 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     await tester.tap(find.text('Play again'));
     await tester.pump();
-    expect(find.text('Bead Belt · Level\u00a01'), findsOneWidget);
+    expect(_levelPill(1), findsOneWidget);
     expect(find.text('Play again'), findsNothing);
 
     game().result.value = const ArcadeResult.won(3);
@@ -151,7 +157,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Bead Belt · Level\u00a05'));
+    await tester.tap(_levelPill(5));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(LevelPicker), findsOneWidget);
@@ -160,7 +166,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Bead Belt · Level\u00a02'), findsOneWidget);
+    expect(_levelPill(2), findsOneWidget);
 
     tester
         .widget<GameWidget<ArcadeLevelGame>>(
@@ -215,7 +221,7 @@ void main() {
     await tester.tap(find.text('Skip level'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Bead Belt · Level\u00a02'), findsOneWidget);
+    expect(_levelPill(2), findsOneWidget);
     expect(progress.gameLevel('beadBelt'), 2);
     expect(progress.gameLevelStars('beadBelt', 1), 0);
   });

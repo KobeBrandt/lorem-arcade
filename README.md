@@ -51,8 +51,8 @@ hold for every game and every change to the app:
   play again. Lose a level and you can retry it right away.
 - **Everything is earned by playing.** Themes, backgrounds, sounds, music
   and celebrations unlock with stars, never with money.
-- **No dead ends.** Tap the level title to play any level you reached
-  again for more stars. Lose a level three times in a row and you can skip
+- **No dead ends.** Tap the level under the game title to play any level
+  you reached again for more stars. Lose a level three times in a row and you can skip
   it and come back for it later.
 - **Your progress is yours.** Back it up and restore it from Settings,
   without an account.
@@ -348,13 +348,20 @@ lots that double the points.
 - A hub that fits how you play: favorites first, filters for puzzle,
   arcade and strategy games, and **Just some games** in Settings to keep
   only the games you pick on the home screen.
-- Tap the level title in a game to pick any level you reached and play it
-  again for more stars. After three losses in a row on a level you can skip
+- Tap the level pill under the game title to pick any level you reached
+  and play it again for more stars. After three losses in a row on a level you can skip
   it; it stays open to finish later.
 - Progress is saved per game and per mode; an unfinished Color Flow level is
   restored after the app is closed.
 - Back up your progress from Settings: share a backup file or copy a code,
   and paste it back on a new phone.
+- Share a level with a friend as a short code like `LA-GLYPH-42-18`, from
+  the win card or the Paused card. Endless runs of Gate Drop, Douse,
+  Totter Tower and Spoke Spin share their run, so a friend gets the same
+  run. Play a code from the hub (View menu, Play a code): a shared level is
+  a one-off that does not move your level, and its stars count only when
+  you already reached that level. Codes ignore case, read O as 0 and I or L
+  as 1, and the last two characters catch typos. No network needed.
 - Sound effects and haptics, both can be turned off.
 - Calm background music, off until you pick a track in Settings: Soft pad is
   free, Lo-fi pluck (140 stars), Gentle chiptune (320) and Night bells (550)

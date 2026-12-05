@@ -52,7 +52,7 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   /// one.
   GateDropGame.endless(super.setup, {int? runSeed})
     : endless = true,
-      runSeed = runSeed ?? Random().nextInt(1 << 20) {
+      runSeed = runSeed ?? setup.runSeed ?? Random().nextInt(1 << 20) {
     _load(buildGateDropWave(1, this.runSeed));
     cupBalls = startBalls;
     _updateStatus();
@@ -98,6 +98,7 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   static const double maxWidth = 480;
 
   final bool endless;
+  @override
   final int runSeed;
 
   late GateDropLayout layout;

@@ -12,6 +12,7 @@ class ArcadeSetup {
     this.haptics = true,
     this.reduceMotion = false,
     this.leftHanded = false,
+    this.runSeed,
   });
 
   /// 1-based level number. Levels get harder as it grows.
@@ -32,6 +33,10 @@ class ArcadeSetup {
   /// Whether control rows put the main action under the left thumb (see
   /// [handed]).
   final bool leftHanded;
+
+  /// Seed of an endless run shared as a code, or null for a new random
+  /// run. Only games with [ArcadeLevelGame.runSeed] read it.
+  final int? runSeed;
 }
 
 /// [children] of a control row in the player's hand order: as given, or
@@ -154,6 +159,11 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// shows a pause button in place of the "How to play" button. False
   /// (the default) for turn based puzzles that wait for the player.
   bool get isRealTime => false;
+
+  /// Seed of the endless run being played, so the shell can share it as a
+  /// code, or null (the default) when there is none to share. The shell
+  /// reads it only in an endless run.
+  int? get runSeed => null;
 
   /// Ends the level. Later calls are ignored.
   @protected
