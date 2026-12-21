@@ -46,6 +46,20 @@ abstract final class AppColors {
   ];
 }
 
+/// Colors of the materials that several games draw, so rock, water and
+/// lava look the same everywhere.
+abstract final class AppMaterials {
+  static const Color rock = Color(0xFF5B5870);
+  static const Color rockTop = Color(0xFF7A7690);
+  static const Color earth = Color(0xFF3A3350);
+  static const Color earthTop = Color(0xFF4A4163);
+  static const Color water = Color(0xFF3FA9F5);
+  static const Color waterDeep = Color(0xFF2479C9);
+  static const Color waterTop = Color(0xFF9EE6FF);
+  static const Color lava = Color(0xFFFF7A2A);
+  static const Color lavaCore = Color(0xFFFFD06B);
+}
+
 abstract final class AppRadii {
   static const double card = 28;
   static const double tube = 16;
