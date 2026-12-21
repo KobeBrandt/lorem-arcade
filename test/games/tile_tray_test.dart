@@ -360,7 +360,9 @@ void main() {
       }
       expect(sounds.events, contains('tap'));
       expect(sounds.events.where((e) => e.startsWith('complete')), isNotEmpty);
-      expect(sounds.events.last, 'win');
+      // The shell plays the win sound, see ArcadeLevelScreen.
+      expect(sounds.events, isNot(contains('win')));
+      expect(game.result.value!.won, isTrue);
     });
   });
 }

@@ -257,7 +257,8 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
           shake = max(shake, 0.35);
           _buzz(true);
         case TotterEvent.lost:
-          setup.sounds.fail();
+          // The shell plays the fail sound when the last life is gone.
+          if (play.zen || play.lives > 0) setup.sounds.fail();
           shake = max(shake, 0.6);
           _buzz(true);
         case TotterEvent.goal:

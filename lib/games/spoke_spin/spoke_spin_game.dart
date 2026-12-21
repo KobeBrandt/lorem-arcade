@@ -260,7 +260,9 @@ class SpokeSpinGame extends ArcadeLevelGame
         case SpokeEventKind.nextCore:
           debris.clear();
         case SpokeEventKind.lost:
-          setup.sounds.fail();
+          // The shell plays the fail sound of a level, but not of a core
+          // in a duel.
+          if (duelStarter != null) setup.sounds.fail();
       }
     }
     play.events.clear();

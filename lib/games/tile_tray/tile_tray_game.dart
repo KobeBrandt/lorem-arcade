@@ -148,12 +148,11 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
   void _afterChange() {
     toolsTick.value++;
     _updateStatus();
+    // The shell plays the win and fail sounds.
     if (board.won) {
-      setup.sounds.win();
       if (setup.haptics) HapticFeedback.heavyImpact();
       finish(ArcadeResult.won(tileTrayStars(board.toolsUsed)));
     } else if (board.stuck && !board.hasTools) {
-      setup.sounds.fail();
       if (setup.haptics) HapticFeedback.heavyImpact();
       finish(
         ArcadeResult.lost(
