@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
 import '../../ui/app_theme.dart';
+import '../../ui/color_symbol.dart';
 import 'bead_belt_level.dart';
 import 'bead_belt_model.dart';
 import 'bead_belt_painter.dart';

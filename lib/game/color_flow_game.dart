@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../ui/app_theme.dart';
+import '../ui/color_symbol.dart';
 import 'board.dart';
 import 'game_feedback.dart';
 import 'game_mode.dart';
@@ -410,24 +411,30 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   @visibleForTesting
   double tubeDropX(int tube) => _pointOnLoop(_dropDistance[tube], 0).dx;
 
-  /// Color names for accessibility labels, per color id.
-  static const List<String> colorNames = [
-    'pink',
-    'yellow',
-    'blue',
-    'green',
-    'orange',
-    'purple',
-  ];
+  /// Spoken name of [color]: its shape, which is right in every theme.
+  static String _colorName(int color) =>
+      color == Board.rainbow ? 'rainbow' : colorSymbolName(color);
 
-  static String _colorName(int color) => color == Board.rainbow
-      ? 'rainbow'
-      : (color >= 0 && color < colorNames.length
-            ? colorNames[color]
-            : 'color ${color + 1}');
+  /// The runs of equal colors in [tube] from the top down, for example
+  /// 'circle x2, then star x1'. Hidden blocks stay out.
+  String _spokenRuns(Board b, int tube) {
+    final blocks = b.tubes[tube];
+    final runs = <(int, int)>[];
+    for (var i = blocks.length - 1; i >= 0; i--) {
+      if (b.hidden[tube].contains(i)) continue;
+      final (color, count) = runs.isEmpty ? (blocks[i], 0) : runs.last;
+      if (color == blocks[i] && runs.isNotEmpty) {
+        runs.last = (color, count + 1);
+      } else {
+        runs.add((blocks[i], 1));
+      }
+    }
+    return [for (final (color, count) in runs) '${_colorName(color)} x$count']
+        .join(', then ');
+  }
 
   /// Screen reader label for [tube], for example
-  /// 'Tube 3, 4 of 6 blocks, top: pink x2'.
+  /// 'Tube 3, 4 of 6 blocks, top: circle x2, then star x2'.
   String tubeLabel(int tube) {
     final b = _board;
     final name = 'Tube ${tube + 1}';
@@ -438,9 +445,9 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     if (b.isComplete(tube)) {
       parts.add('sorted');
     } else if (b.isLocked(tube, t.length - 1)) {
-      parts.add('locked top');
+      parts.add('locked top: ${_spokenRuns(b, tube)}');
     } else {
-      parts.add('top: ${_colorName(t.last)} x${b.topRunLength(tube)}');
+      parts.add('top: ${_spokenRuns(b, tube)}');
     }
     final hidden = b.hidden[tube].length;
     if (hidden > 0) {

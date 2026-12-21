@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../ui/color_symbol.dart';
 import 'ink_ramp_controls.dart';
 import 'ink_ramp_levels.dart';
 import 'ink_ramp_model.dart';
@@ -102,6 +103,12 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
 
   @override
   bool get hasProgress => strokes.isNotEmpty;
+
+  /// Pours that did not fill every cup.
+  int _failedPours = 0;
+
+  @override
+  int get failedTries => _failedPours;
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -336,10 +343,10 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
     if (run.won) {
       phase.value = InkPhase.won;
       _winLeft = winDelay;
-      setup.sounds.win();
       _buzz(force: true);
     } else if (run.done) {
       phase.value = InkPhase.missed;
+      _failedPours++;
       setup.sounds.fail();
     }
     _updateStatus();

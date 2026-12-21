@@ -68,3 +68,14 @@ void drawColorSymbol(
 Color symbolColorOn(Color base) => base.computeLuminance() > 0.35
     ? const Color(0x59000000)
     : const Color(0x73FFFFFF);
+
+/// Spoken name of color id [color] by the shape drawn on it (see
+/// [drawColorSymbol]), so it stays right in every theme: 'circle'.
+String colorSymbolName(int color) => const [
+  'circle',
+  'triangle',
+  'square',
+  'diamond',
+  'star',
+  'plus',
+][color % 6];

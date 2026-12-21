@@ -99,6 +99,21 @@ class ArcadeSemanticsNode {
 
   /// What a screen reader long press does, or null.
   final VoidCallback? onLongPress;
+
+  /// This node for a canvas that is drawn [scale] times as large.
+  ArcadeSemanticsNode scaled(double scale) => scale == 1
+      ? this
+      : ArcadeSemanticsNode(
+          rect: Rect.fromLTRB(
+            rect.left * scale,
+            rect.top * scale,
+            rect.right * scale,
+            rect.bottom * scale,
+          ),
+          label: label,
+          onTap: onTap,
+          onLongPress: onLongPress,
+        );
 }
 
 /// Turns a compact status line into words a screen reader says well:
@@ -111,17 +126,6 @@ String spokenStatus(String status) => status
 
 /// 'Row 2, column 3' for 0-based [row] and [col].
 String cellName(int row, int col) => 'Row ${row + 1}, column ${col + 1}';
-
-/// Spoken name of color id [color] by the shape drawn on it (see
-/// drawColorSymbol), so it stays right in every theme: 'circle'.
-String colorSymbolName(int color) => const [
-  'circle',
-  'triangle',
-  'square',
-  'diamond',
-  'star',
-  'plus',
-][color % 6];
 
 /// '1 bridge' or '2 bridges'.
 String plural(int count, String one, [String? many]) =>
@@ -175,12 +179,22 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// reads it only in an endless run.
   int? get runSeed => null;
 
+  /// Failed tries inside this level, in a game where a miss does not end
+  /// the level. They count toward the offer to skip it.
+  int get failedTries => 0;
+
   /// Ends the level. Later calls are ignored.
   @protected
   void finish(ArcadeResult outcome) {
     if (result.value != null) return;
     result.value = outcome;
   }
+
+  /// Scale that fits a layout of at least [needed] pixels high on a screen
+  /// of [height]: 1 when it fits as it is.
+  @protected
+  static double fitScale(double height, double needed) =>
+      height <= 0 || height >= needed ? 1 : height / needed;
 
   /// Releases the notifiers. The shell calls it when the game is replaced.
   @mustCallSuper

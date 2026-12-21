@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
 
 import '../../ui/app_theme.dart';
+import '../../ui/color_symbol.dart';
 import 'arrow_out_board.dart';
 import 'arrow_out_game.dart';
 
@@ -200,6 +201,7 @@ class ArrowOutPainter {
       final text = _text('$ice', (cell * 0.26).roundToDouble(), _ink);
       text.paint(canvas, badge - Offset(text.width / 2, text.height / 2));
     }
+    final pairMark = tail.shift(shift).bottomRight - Offset(cell, cell) * 0.24;
     switch (b.kind) {
       case ArrowKind.lock:
         final locked = board.isLocked(id);
@@ -211,13 +213,29 @@ class ArrowOutPainter {
         }
         _drawBadge(canvas, badge, cell, arrowOutPairColor(palette, b.value), a);
         _drawPadlock(canvas, badge, cell * 0.18, open: !locked, opacity: a);
+        _drawPairMark(canvas, game, pairMark, b.value, a);
       case ArrowKind.key:
         _drawBadge(canvas, badge, cell, arrowOutPairColor(palette, b.value), a);
         _drawKey(canvas, badge, cell * 0.18, a);
+        _drawPairMark(canvas, game, pairMark, b.value, a);
       case ArrowKind.plain:
       case ArrowKind.frozen:
         break;
     }
+  }
+
+  /// The same shape on a lock and its key, for players who cannot tell
+  /// the badge colors apart.
+  void _drawPairMark(
+    Canvas canvas,
+    ArrowOutGame game,
+    Offset at,
+    int pair,
+    double a,
+  ) {
+    if (!game.setup.style.showShapes) return;
+    final ink = AppColors.text.withValues(alpha: a);
+    drawColorSymbol(canvas, pair, at, game.cell * 0.2, _fill..color = ink);
   }
 
   /// A shaft from the tail to the head and a chevron at the head.

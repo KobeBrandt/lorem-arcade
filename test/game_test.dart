@@ -757,6 +757,20 @@ void main() {
       },
     );
 
+    // The spawn groups are random, so play a few runs.
+    for (var run = 1; run <= 10; run++) {
+      testWithGame<ColorFlowGame>(
+        'a group too big for the belt cannot stall the run ($run)',
+        () => rush(fullBoard()),
+        (game) async {
+          _prepare(game, slide: false);
+          game.clears = 8;
+          runUntil(game, () => game.status == GameStatus.failed);
+          expect(game.hud.value.loopCount, 6);
+        },
+      );
+    }
+
     testWithGame<ColorFlowGame>(
       'a spawn drops into the first tube with room, whatever its color',
       () => rush(
@@ -1412,9 +1426,10 @@ void main() {
           [for (var i = 0; i < 5; i++) game.tubeLabel(i)],
           [
             'Tube 1, 4 of 4 blocks, sorted',
-            'Tube 2, 2 of 4 blocks, locked top',
-            'Tube 3, 2 of 4 blocks, top: rainbow x1',
-            'Tube 4, 4 of 4 blocks, top: blue x2, 2 hidden blocks',
+            'Tube 2, 2 of 4 blocks, locked top: square x1, '
+                'then triangle x1',
+            'Tube 3, 2 of 4 blocks, top: rainbow x1, then square x1',
+            'Tube 4, 4 of 4 blocks, top: square x2, 2 hidden blocks',
             'Tube 5, empty',
           ],
         );
@@ -1426,7 +1441,7 @@ void main() {
         expect(game.layoutVersion.value, greaterThan(afterTap));
         expect(
           game.tubeLabel(3),
-          'Tube 4, 2 of 4 blocks, top: yellow x1, 1 hidden block',
+          'Tube 4, 2 of 4 blocks, top: triangle x1, 1 hidden block',
         );
       },
     );

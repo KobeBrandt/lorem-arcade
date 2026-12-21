@@ -196,7 +196,11 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
       dropPiece(from, to);
     } else if (slot != null && to != null) {
       selected = slot;
-      tapCell(to);
+      if (board.pieceAt(to) == null) {
+        tapCell(to);
+      } else {
+        setup.sounds.blocked();
+      }
     }
   }
 

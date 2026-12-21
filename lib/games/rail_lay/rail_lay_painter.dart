@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart'
     show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
 
 import '../../ui/app_theme.dart';
+import '../../ui/color_symbol.dart';
 import 'rail_lay_board.dart';
 import 'rail_lay_game.dart';
 
@@ -68,6 +69,7 @@ class RailLayPainter {
           canvas,
           r,
           palette[terrain % palette.length],
+          game.setup.style.showShapes ? terrain : null,
           layout.isLinked(terrain),
           layout.stationColor(i) == railMixed,
         );
@@ -277,6 +279,7 @@ class RailLayPainter {
     Canvas canvas,
     Rect r,
     Color color,
+    int? symbol,
     bool linked,
     bool clash,
   ) {
@@ -299,18 +302,25 @@ class RailLayPainter {
       ),
       _fill..color = AppColors.textOnAccent.withValues(alpha: 0.55),
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTRB(
-          r.center.dx - s * 0.09,
-          r.top + s * 0.48,
-          r.center.dx + s * 0.09,
-          r.bottom - s * 0.2,
+    _fill.color = AppColors.textOnAccent.withValues(alpha: 0.7);
+    if (symbol != null) {
+      // The color's shape in place of the door.
+      final at = Offset(r.center.dx, r.top + s * 0.62);
+      drawColorSymbol(canvas, symbol, at, s * 0.3, _fill);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(
+            r.center.dx - s * 0.09,
+            r.top + s * 0.48,
+            r.center.dx + s * 0.09,
+            r.bottom - s * 0.2,
+          ),
+          Radius.circular(s * 0.04),
         ),
-        Radius.circular(s * 0.04),
-      ),
-      _fill..color = AppColors.textOnAccent.withValues(alpha: 0.7),
-    );
+        _fill,
+      );
+    }
     if (linked || clash) {
       canvas.drawRRect(
         body.inflate(s * 0.05),

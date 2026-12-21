@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart'
     show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
 
 import '../../ui/app_theme.dart';
+import '../../ui/color_symbol.dart';
 import 'beam_bend_board.dart';
 import 'beam_bend_game.dart';
 
@@ -12,13 +13,28 @@ import 'beam_bend_game.dart';
 /// 1 to 3.
 Color beamColor(List<Color> palette, int color) => color == beamWhite
     ? const Color(0xFFFFF4D6)
-    : palette[const [0, 2, 3][(color - 1) % 3] % palette.length];
+    : palette[beamPaletteIndex(color) % palette.length];
+
+/// Palette index of beam tint [color] (1 to 3), which is also the id of
+/// its shape.
+int beamPaletteIndex(int color) => const [0, 2, 3][(color - 1) % 3];
 
 /// Draws Beam Bend: a glass panel with dark cell wells, walls as raised
 /// glass blocks, emitters, targets, the glowing beams and the pieces,
 /// then the tray under the grid and the piece being dragged.
 class BeamBendPainter {
   final Map<String, TextPainter> _texts = {};
+
+  /// Whether tints also show their shape, from the style of the game.
+  bool _showShapes = false;
+
+  /// The shape of tint [color] at [at], for players who cannot tell the
+  /// colors apart. White light has none.
+  void _symbol(Canvas canvas, int color, Offset at, double size, Color ink) {
+    if (!_showShapes || color <= beamWhite) return;
+    _fill.color = ink;
+    drawColorSymbol(canvas, beamPaletteIndex(color), at, size, _fill);
+  }
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _wellFill = Paint()..color = AppColors.well;
@@ -62,6 +78,7 @@ class BeamBendPainter {
     final board = game.board;
     final puzzle = game.puzzle;
     final palette = game.setup.style.palette;
+    _showShapes = game.setup.style.showShapes;
 
     final panel = RRect.fromRectAndRadius(
       grid.inflate(8),
@@ -211,6 +228,11 @@ class BeamBendPainter {
       ..color = color
       ..strokeWidth = max(1.5, r.width * 0.06);
     canvas.drawCircle(c, radius, _stroke);
+    if (_showShapes && need > targetAny) {
+      final ink = ok || lit ? AppColors.textOnAccent : AppColors.text;
+      _symbol(canvas, need, c, radius, ink);
+      return;
+    }
     _fill.color = ok ? AppColors.text : AppColors.well;
     canvas.drawCircle(c, radius * 0.35, _fill);
   }
@@ -232,6 +254,7 @@ class BeamBendPainter {
     final d = Offset(beamDCol[e.dir].toDouble(), beamDRow[e.dir].toDouble());
     final side = Offset(-d.dy, d.dx);
     final s = r.width;
+    _symbol(canvas, e.color, c - d * s * 0.2, s * 0.18, color);
     final tip = c + d * s * 0.3;
     final wedge = Path()
       ..moveTo(tip.dx, tip.dy)
@@ -315,6 +338,7 @@ class BeamBendPainter {
           ..color = color
           ..strokeWidth = max(1.5, r.width * 0.05);
         canvas.drawRRect(rr, _stroke);
+        _symbol(canvas, piece.color, c, r.width * 0.26, AppColors.text);
     }
   }
 

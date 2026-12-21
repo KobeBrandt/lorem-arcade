@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, ValueNotifier, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../ui/color_symbol.dart';
 import '../../arcade/pass_and_play.dart';
 import 'glyph_glow_controls.dart';
 import 'glyph_glow_generator.dart';
@@ -209,13 +210,17 @@ class GlyphGlowGame extends ArcadeLevelGame
   }
 
   /// Starts a stroke at [point] and marks the cell there. Returns false
-  /// when the point is off the grid or the level is over.
+  /// when the point is off the grid, the level is over or the first cell
+  /// was a slip.
   bool beginStroke(Offset point) {
     final start = cellAt(point);
     if (start == null || result.value != null) return false;
     strokeFrom = start;
     strokeTo = start;
-    markCell(start.$1, start.$2);
+    if (markCell(start.$1, start.$2) == GlyphOutcome.slip) {
+      endStroke();
+      return false;
+    }
     return true;
   }
 

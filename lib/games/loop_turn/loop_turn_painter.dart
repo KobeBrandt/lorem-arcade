@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import '../../ui/app_theme.dart';
+import '../../ui/color_symbol.dart';
 import 'loop_turn_board.dart';
 import 'loop_turn_game.dart';
 
@@ -60,6 +61,10 @@ class LoopTurnPainter {
             ..color = color.withValues(alpha: 0.7)
             ..strokeWidth = max(1.5, cell * 0.035),
         );
+        if (game.setup.style.showShapes) {
+          final at = r.topLeft + Offset(cell * 0.16, cell * 0.16);
+          drawColorSymbol(canvas, pair, at, cell * 0.16, _fill..color = color);
+        }
       }
       if (puzzle.locked.contains(i)) _drawBolts(canvas, r);
     }

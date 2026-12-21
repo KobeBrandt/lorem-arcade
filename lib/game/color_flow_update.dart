@@ -114,16 +114,18 @@ extension _ColorFlowUpdate on ColorFlowGame {
     _spawnTimer += dt;
     if (_spawnTimer < spawnInterval) return;
     // The group is picked once and held back until the loop has room
-    // for all of it.
+    // for all of it. When nothing moves any more, the part that fits
+    // goes first: waiting for more room could take forever.
     final group = _nextSpawn ??= rollRushSpawn(
       _clears,
       config.colorCount,
       _random,
     );
-    if (_loopCount + group.length > config.loopCapacity) return;
+    final room = config.loopCapacity - _loopCount;
+    if (group.length > room && (room <= 0 || !_isIdle())) return;
     _spawnTimer = 0;
-    _nextSpawn = null;
-    spawnGroup(group);
+    _nextSpawn = group.length > room ? group.sublist(room) : null;
+    spawnGroup(group.take(room).toList());
   }
 
   /// Rush: the blocks of a burst tube vanish. The board may grow, and

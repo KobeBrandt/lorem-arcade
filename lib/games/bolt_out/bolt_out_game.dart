@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../ui/color_symbol.dart';
 import 'bolt_out_generator.dart';
 import 'bolt_out_model.dart';
 import 'bolt_out_painter.dart';

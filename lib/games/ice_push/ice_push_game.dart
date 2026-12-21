@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, KeyEventResult, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../ui/color_symbol.dart';
 import 'ice_push_board.dart';
 import 'ice_push_controls.dart';
 import 'ice_push_generator.dart';
@@ -116,6 +117,8 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   void undo() {
     if (result.value != null) return;
     _endAnimation();
+    // The slide that just ended may have won the level.
+    if (result.value != null) return;
     if (board.undo()) {
       setup.sounds.tap();
       _updateStatus();

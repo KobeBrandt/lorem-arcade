@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart'
     show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
 
 import '../../ui/app_theme.dart';
+import '../../ui/color_symbol.dart';
 import 'ink_ramp_game.dart';
 import 'ink_ramp_model.dart';
 
@@ -288,6 +289,23 @@ class InkRampPainter {
     canvas.scale(k);
     label.paint(canvas, Offset(-label.width / 2, -label.height / 2));
     canvas.restore();
+    _symbol(canvas, game, cup.color, r.bottomCenter - const Offset(0, 2), 2.6);
+  }
+
+  /// The shape of ball color [id] at [at], for players who cannot tell
+  /// the colors apart. Only when cups care about the color.
+  void _symbol(
+    Canvas canvas,
+    InkRampGame game,
+    int id,
+    Offset at,
+    double size, {
+    Color ink = AppColors.text,
+  }) {
+    if (id == anyColor || game.board.cups.length < 2) return;
+    if (!game.setup.style.showShapes) return;
+    _fill.color = ink;
+    drawColorSymbol(canvas, id, at, size, _fill);
   }
 
   void _spout(Canvas canvas, InkRampGame game, Spout sp) {
@@ -319,6 +337,10 @@ class InkRampPainter {
         sp.colors[sp.count - 1 - k],
       ).withValues(alpha: 0.8);
       canvas.drawCircle(Offset(at.dx - 3.5 + k * 1.4, at.dy - 3.2), 0.6, _fill);
+    }
+    if (left > 0) {
+      final next = sp.colors[sp.count - left];
+      _symbol(canvas, game, next, at + const Offset(0, -0.6), 2.4);
     }
   }
 
@@ -355,6 +377,8 @@ class InkRampPainter {
     canvas.drawCircle(b.pos, ballRadius, _fill);
     _fill.color = const Color(0x99FFFFFF);
     canvas.drawCircle(b.pos + const Offset(-0.7, -0.7), 0.7, _fill);
+    const ink = AppColors.textOnAccent;
+    _symbol(canvas, game, b.color, b.pos, ballRadius * 1.2, ink: ink);
   }
 
   void _meter(Canvas canvas, InkRampGame game) {

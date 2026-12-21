@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../ui/color_symbol.dart';
 import 'rail_lay_board.dart';
 import 'rail_lay_generator.dart';
 import 'rail_lay_painter.dart';
