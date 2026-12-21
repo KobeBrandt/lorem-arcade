@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:flame/game.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -14,6 +16,7 @@ import 'confirm_dialog.dart';
 import 'hud.dart';
 import 'level_complete_screen.dart';
 import 'level_picker.dart';
+import 'modal_card.dart';
 import 'motion_scope.dart';
 import 'result_banner.dart';
 import 'tutorial_card.dart';
@@ -156,12 +159,47 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (status == _lastStatus) return;
     _lastStatus = status;
     if (status == GameStatus.won || status == GameStatus.failed) {
-      widget.progress.clearGameState(widget.mode);
+      _clearState();
     }
+    if (status == GameStatus.won) _fails = 0;
     if (status == GameStatus.failed || status == GameStatus.stuck) {
       _countFail();
     }
+    final card = _cardLabel(status);
+    if (card != null) _announce(card);
     if (mounted) setState(() {});
+  }
+
+  /// What a screen reader says for the card of [status], or null when
+  /// [status] shows none.
+  String? _cardLabel(GameStatus status) => switch (status) {
+    GameStatus.won => switch (widget.mode) {
+      GameMode.daily => 'Daily solved',
+      GameMode.endless => 'Board cleared',
+      _ => 'Level ${_game.level} complete',
+    },
+    GameStatus.failed => _game.failReason,
+    GameStatus.stuck => 'Stuck',
+    _ => null,
+  };
+
+  void _announce(String text) {
+    if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      text,
+      Directionality.of(context),
+    );
+  }
+
+  /// Whether the saved game belongs to the level on screen. Only the
+  /// level reached is saved: playing an earlier one again leaves it be.
+  bool get _ownsSave =>
+      !widget.mode.hasLevels ||
+      _game.level >= widget.progress.level(widget.mode);
+
+  void _clearState() {
+    if (_ownsSave) widget.progress.clearGameState(widget.mode);
   }
 
   void _countFail() {
@@ -183,6 +221,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// it can be played later from the level picker.
   void _skip() {
     _fails = 0;
+    _clearState();
     _game.nextLevel();
   }
 
@@ -224,6 +263,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     _fails = 0;
+    // Keep the level reached as it is now, to go on with it later.
+    if (picked != _game.level) _saveState();
     await _game.startLevel(picked);
   }
 
@@ -258,7 +299,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// level removes the saved game; nothing changes while a level builds.
   void _saveState() {
     final mode = widget.mode;
-    if (!Progress.keepsState(mode)) return;
+    if (!Progress.keepsState(mode) || !_ownsSave) return;
     final status = _game.status;
     if (status == GameStatus.loading) return;
     if (status == GameStatus.won || status == GameStatus.failed) {
@@ -276,9 +317,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void _onLevelWon(LevelResult result) {
     _lastResult = result;
     final progress = widget.progress;
+    _clearState();
     // Save the next level now, so leaving on the win card moves on.
     progress.saveLevelWon(widget.mode, _game.level);
-    progress.clearGameState(widget.mode);
     progress.recordStars(widget.mode, _game.level, result.stars);
     progress.recordTime(widget.mode, result.seconds);
   }
@@ -318,7 +359,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     final leave = await _confirm(
       title: 'Leave this run?',
-      message: leaveMessage(widget.mode),
+      message: leaveMessage(widget.mode, kept: _ownsSave),
       confirmLabel: 'Leave',
       cancelLabel: 'Stay',
     );
@@ -375,10 +416,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _shareDaily() async {
-    final taps = _lastResult?.taps ?? 0;
-    await SharePlus.instance.share(
-      ShareParams(text: dailyShareText(_today, taps)),
-    );
+    final messenger = ScaffoldMessenger.of(context);
+    final text = dailyShareText(_today, _lastResult?.taps ?? 0);
+    try {
+      await SharePlus.instance.share(ShareParams(text: text));
+    } on Exception {
+      await Clipboard.setData(ClipboardData(text: text));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not share. Result copied.')),
+      );
+    }
   }
 
   Widget _won(BuildContext context, ColorFlowGame game) {
@@ -444,6 +491,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ),
     );
   }
+
+  /// [card] over the game, as the only thing a screen reader finds.
+  Widget Function(BuildContext, ColorFlowGame) _asModal(
+    GameStatus status,
+    Widget Function(BuildContext, ColorFlowGame) card,
+  ) =>
+      (context, game) => ModalCard(
+        label: _cardLabel(status) ?? '',
+        child: card(context, game),
+      );
 
   Widget _stuck(BuildContext context, ColorFlowGame game) {
     final endless = game.mode == GameMode.endless;
@@ -576,16 +633,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   onPickLevel: widget.mode.hasLevels ? _pickLevel : null,
                 ),
                 'loading': _loading,
-                'stuck': _stuck,
-                'failed': _failed,
-                'won': _won,
+                'stuck': _asModal(GameStatus.stuck, _stuck),
+                'failed': _asModal(GameStatus.failed, _failed),
+                'won': _asModal(GameStatus.won, _won),
               },
             ),
             if (showTubes) Positioned.fill(child: _tubeSemantics()),
-            if (_showPaused) Positioned.fill(child: _pausedCard()),
+            if (_showPaused)
+              Positioned.fill(
+                child: ModalCard(label: 'Paused', child: _pausedCard()),
+              ),
             if (_showTutorial)
               Positioned.fill(
-                child: TutorialCard(mode: widget.mode, onDone: _closeTutorial),
+                child: ModalCard(
+                  label: 'How to play ${widget.mode.title}',
+                  child: TutorialCard(
+                    mode: widget.mode,
+                    onDone: _closeTutorial,
+                  ),
+                ),
               ),
           ],
         ),

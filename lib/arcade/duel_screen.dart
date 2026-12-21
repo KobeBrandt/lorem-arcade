@@ -11,6 +11,7 @@ import '../settings.dart';
 import '../ui/app_theme.dart';
 import '../ui/confirm_dialog.dart';
 import '../ui/level_complete_screen.dart';
+import '../ui/motion_scope.dart';
 import '../ui/seat_style.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
@@ -124,6 +125,8 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       style: widget.settings.blockStyle(widget.progress.totalStars),
       sounds: widget.sounds,
       haptics: widget.settings.haptics,
+      reduceMotion: reduceMotionAt(context, widget.settings),
+      leftHanded: widget.settings.leftHanded,
     );
     final game = switch (_plan) {
       TurnDuelPlan(:final create) => create(setup),
@@ -147,6 +150,9 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
     if (_phase != DuelPhase.handOver) return;
     final old = _game;
     setState(() {
+      // The old nodes act on the old game.
+      _summary = '';
+      _nodes = const [];
       _game = _build();
       _phase = DuelPhase.playing;
       _paused = false;

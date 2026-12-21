@@ -717,9 +717,22 @@ class ArcadeHintBook {
 
   /// Marks the general hint and every rule up to [level] as seen, so a
   /// player who is already far does not get a stack of old rules.
-  Future<void> markSeen(int level, {bool endless = false}) async {
+  ///
+  /// With [onlyRule] just the general hint and the rule of that card
+  /// count as seen: a shared level can lie far ahead, and the rules
+  /// before it are still new when the player gets there.
+  Future<void> markSeen(
+    int level, {
+    bool endless = false,
+    HintPlan? onlyRule,
+  }) async {
     await progress.markHintSeen(_gameKey);
     if (endless) return;
+    if (onlyRule != null) {
+      final rule = onlyRule.rule;
+      if (rule != null) await progress.markHintSeen(_ruleKey(rule));
+      return;
+    }
     for (final rule in game.hint.rulesUpTo(level)) {
       await progress.markHintSeen(_ruleKey(rule));
     }

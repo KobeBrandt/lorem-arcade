@@ -42,7 +42,7 @@ class TutorialCard extends StatelessWidget {
       color: AppColors.bgDeep.withValues(alpha: 0.6),
       child: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: GlassCard(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),

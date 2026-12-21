@@ -31,7 +31,7 @@ class ResultBanner extends StatelessWidget {
     return SafeArea(
       child: Align(
         alignment: Alignment.bottomCenter,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: GlassCard(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),

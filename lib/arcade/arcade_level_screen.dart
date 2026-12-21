@@ -14,6 +14,7 @@ import '../ui/app_theme.dart';
 import '../ui/confirm_dialog.dart';
 import '../ui/level_complete_screen.dart';
 import '../ui/level_picker.dart';
+import '../ui/modal_card.dart';
 import '../ui/motion_scope.dart';
 import '../ui/play_code_dialog.dart';
 import 'arcade_catalog.dart';
@@ -91,6 +92,9 @@ class ArcadeLevelScreen extends StatefulWidget {
   /// Opens the share sheet for a level code. Tests pass a fake.
   final CodeSharer share;
 
+  /// How long a finished game keeps drawing behind the result card.
+  static const Duration endEffectsTime = Duration(seconds: 3);
+
   /// How often the screen reader summary and nodes are read again.
   static const Duration semanticsInterval = Duration(seconds: 2);
 
@@ -144,6 +148,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   String _nodesKey = '';
   Timer? _semanticsTimer;
 
+  /// Stops the finished game once its last effects have played.
+  Timer? _stopTimer;
+
   @override
   void initState() {
     super.initState();
@@ -160,6 +167,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   @override
   void dispose() {
     _semanticsTimer?.cancel();
+    _stopTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _game.result.removeListener(_onResult);
     _game.disposeNotifiers();
@@ -189,12 +197,17 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Replaces the game with a fresh one for [_level].
   void _restartLevel() {
     final old = _game;
+    _stopTimer?.cancel();
     old.result.removeListener(_onResult);
     setState(() {
       _result = null;
       _tierUp = null;
       _paused = false;
       _hint = null;
+      // The old nodes act on the old game.
+      _summary = '';
+      _nodes = const [];
+      _nodesKey = '';
       _game = _build();
       _showDueHint();
     });
@@ -212,7 +225,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (plan == null) return;
     _hint = _OpenHint(rule: plan.rule);
     _game.pauseEngine();
-    _hints.markSeen(_level, endless: widget.endless);
+    _hints.markSeen(
+      _level,
+      endless: widget.endless,
+      onlyRule: _oneOff ? plan : null,
+    );
   }
 
   /// Opens the general "How to play" card from the "?" button.
@@ -251,6 +268,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   Future<void> _onResult() async {
     final result = _game.result.value;
     if (result == null || !mounted) return;
+    if (result.won) _fails = 0;
     if (widget.zen) {
       // Zen saves nothing: no stars, levels, achievements or mastery.
       if (result.won) widget.sounds.win();
@@ -264,6 +282,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     }
     if (!mounted) return;
     setState(() => _result = result);
+    // The card blurs the game behind it, so every drawn frame costs a lot.
+    _stopTimer?.cancel();
+    _stopTimer = Timer(ArcadeLevelScreen.endEffectsTime, _game.pauseEngine);
     if (SemanticsBinding.instance.semanticsEnabled) {
       SemanticsService.sendAnnouncement(
         View.of(context),
@@ -328,18 +349,6 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     return 'Level $_level failed. ${result.reason}.';
   }
 
-  /// Hides the game and the top bar from screen readers while a card
-  /// covers them, and names the card.
-  Widget _modal(Widget card, String label) => BlockSemantics(
-    child: Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label: label,
-      child: card,
-    ),
-  );
-
   void _next() => _goTo(_level + 1);
 
   /// Starts [level] fresh.
@@ -356,7 +365,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (mounted) _next();
   }
 
-  bool get _canSkip => !_oneOff && !widget.zen && _fails >= skipAfterFails;
+  bool get _canSkip =>
+      !_oneOff &&
+      !widget.zen &&
+      !widget.endless &&
+      _fails + _game.failedTries >= skipAfterFails;
 
   /// Opens the level picker and starts the picked level, after a confirm
   /// when that throws away progress.
@@ -520,9 +533,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                 ],
               ),
             ),
-            if (_paused && _result == null) _modal(_pausedCard(), 'Paused'),
+            if (_paused && _result == null)
+              ModalCard(label: 'Paused', child: _pausedCard()),
             if (_result != null)
-              _modal(_resultCard(_result!), _resultLabel(_result!)),
+              ModalCard(
+                label: _resultLabel(_result!),
+                child: _resultCard(_result!),
+              ),
             if (_hint != null && _result == null) _hintCard(_hint!),
           ],
         ),
@@ -554,26 +571,43 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // The level pill below says the title to screen readers.
-              ExcludeSemantics(
-                child: Text(
-                  widget.game.title,
-                  style: AppText.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
               Row(
                 children: [
-                  Flexible(child: _levelPill()),
+                  // The level pill below says the title to screen readers.
+                  Flexible(
+                    child: ExcludeSemantics(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          widget.game.title,
+                          style: AppText.title,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  ),
                   if (widget.zen) const ZenMarker(),
-                  const SizedBox(width: 6),
                   if (_isRemix) ...[
+                    const SizedBox(width: ZenMarker.gap),
                     const _RemixPill(),
-                    const SizedBox(width: 6),
                   ],
-                  Expanded(child: _status()),
                 ],
+              ),
+              // The pill takes the room it needs; the counters get the
+              // rest.
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: max(0, constraints.maxWidth - _statusGap),
+                      ),
+                      child: _levelPill(),
+                    ),
+                    const SizedBox(width: _statusGap),
+                    Expanded(child: _status()),
+                  ],
+                ),
               ),
             ],
           ),
@@ -631,6 +665,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       : _oneOff
       ? 'Shared level $_level'
       : 'Level $_level';
+
+  /// Space between the level pill and the counters.
+  static const double _statusGap = 6;
 
   /// Smallest tap target of the level pill.
   static const double _minTapTarget = 48;
@@ -871,6 +908,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                     if (!widget.endless && !_oneOff) ...[
                       const SizedBox(height: 10),
                       GlassButton(label: 'Levels', onPressed: _pickLevel),
+                    ],
+                    if (_canSkip) ...[
+                      const SizedBox(height: 10),
+                      GlassButton(label: 'Skip level', onPressed: _skip),
                     ],
                     if (_shareCode != null) ...[
                       const SizedBox(height: 10),

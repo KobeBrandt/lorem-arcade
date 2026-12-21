@@ -11,11 +11,14 @@ bool leaveNeedsConfirm({
   required bool hasProgress,
 }) => status != GameStatus.won && status != GameStatus.failed && hasProgress;
 
-/// Body of the leave dialog: level modes keep their saved state.
-String leaveMessage(GameMode mode) =>
+/// Body of the leave dialog: level modes keep their saved state, unless
+/// an earlier level is played again ([kept] is false).
+String leaveMessage(GameMode mode, {bool kept = true}) =>
     mode == GameMode.rush || mode == GameMode.endless
     ? 'This run will end.'
-    : 'Your progress on this level is kept.';
+    : kept
+    ? 'Your progress on this level is kept.'
+    : 'Your progress in this level will be lost.';
 
 /// Title of the restart dialog for the HUD's round button.
 String restartTitle(GameMode mode) => switch (mode) {
