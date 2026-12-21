@@ -578,7 +578,7 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
       if (feverMeter >= feverPoints) {
         feverMeter = 0;
         feverLeft = feverSeconds;
-        _showBanner('FEVER x2');
+        _showBanner('FEVER ×2');
         _celebrate(0.8);
       }
     }
@@ -604,13 +604,13 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
         _pop(
           x,
           y,
-          gate.isJackpot ? 'x10!' : 'x$m',
+          gate.isJackpot ? '×10!' : '×$m',
           11 + m * 1.6,
           gate.isJackpot ? 4 : 0,
           g,
         );
       case GateKind.halve:
-        _pop(x, y, '/2', 13, 1, g);
+        _pop(x, y, '÷2', 13, 1, g);
       case GateKind.refill:
         _pop(x, y, '+$pending', 13, 2, g);
     }

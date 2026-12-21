@@ -561,7 +561,7 @@ void main() {
         expect(game.feverMeter, 0);
         _run(game, 3);
         expect(game.damageDealt, greaterThan(game.shaft.damageWeight));
-        expect(game.banner, 'FEVER x2');
+        expect(game.banner, 'FEVER ×2');
       },
     );
 
@@ -603,7 +603,7 @@ void main() {
         game.startPour(game.bestPourX);
         _run(game, 2.5);
         expect(game.popAge.any((a) => a >= 0), isTrue);
-        expect(game.popText.any((t) => t.startsWith('x')), isTrue);
+        expect(game.popText.any((t) => t.startsWith('×')), isTrue);
         expect(game.comboLevel, greaterThan(0));
         final combos = _sounds.events.where((e) => e.startsWith('complete'));
         expect(combos, isNotEmpty);

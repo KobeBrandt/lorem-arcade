@@ -2,9 +2,9 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'gate_drop_game.dart';
 import 'gate_drop_layout.dart';
@@ -16,7 +16,7 @@ import 'gate_drop_shaft.dart';
 /// so a frame only allocates a few small objects.
 class GateDropPainter {
   final Float32List _points = Float32List(GateDropShaft.maxBalls * 2);
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   Path _conduit = Path();
   Offset _cannon = Offset.zero;
@@ -62,30 +62,11 @@ class GateDropPainter {
       ..lineTo(_cannon.dx, _cannon.dy);
   }
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 80) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
-
-  void _centerText(Canvas canvas, TextPainter text, Offset center) {
-    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, GateDropGame game) {
+    _texts.scaler = game.setup.textScaler;
     _renderStrip(canvas, game);
     canvas.drawPath(_conduit, _conduitPaint);
     _renderFever(canvas, game);
@@ -106,9 +87,9 @@ class GateDropPainter {
   };
 
   String _gateLabel(GateSpec gate) => switch (gate.kind) {
-    GateKind.halve => '/2',
+    GateKind.halve => '÷2',
     GateKind.refill => '+cup',
-    GateKind.multiply => 'x${gate.multiplier}',
+    GateKind.multiply => '×${gate.multiplier}',
   };
 
   Color _gateColor(GateDropGame game, int multiplier) {
@@ -387,7 +368,7 @@ class GateDropPainter {
         size,
         base.withValues(alpha: (alpha * 10).round() / 10),
       );
-      _centerText(canvas, text, Offset(game.popX[i], game.popY[i] - t * 22));
+      paintCentered(canvas, text, Offset(game.popX[i], game.popY[i] - t * 22));
     }
   }
 
@@ -404,7 +385,7 @@ class GateDropPainter {
       _gold.withValues(alpha: (alpha * 10).round() / 10),
     );
     final rect = game.shaftRect;
-    _centerText(
+    paintCentered(
       canvas,
       text,
       Offset(rect.center.dx, rect.top + rect.height * 0.12),
@@ -489,16 +470,24 @@ class GateDropPainter {
 
     // Gates.
     final band = max(8.0, 2.6 * s);
+    final textSize = max(11.0, band * 0.85);
     for (var g = 0; g < shaft.gates.length; g++) {
       final gate = shaft.gates[g];
       final cx = game.toScreenX(shaft.gateX[g]);
       final cy = game.toScreenY(gate.y);
       final w = gate.halfWidth * 2 * s;
-      final r = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(cx, cy), width: w, height: band),
-        Radius.circular(band / 2),
-      );
       final locked = shaft.lockLeft[g] > 0;
+      final label = _text(
+        locked ? '${shaft.lockLeft[g]}' : _gateLabel(gate),
+        textSize,
+        AppColors.text,
+      );
+      // The bar grows with its label, so large text stays inside.
+      final height = max(band, label.height);
+      final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, cy), width: w, height: height),
+        Radius.circular(height / 2),
+      );
       final color = _kindColor(game, gate);
       final flash = game.gateFlash[g];
       if (flash > 0) {
@@ -513,13 +502,8 @@ class GateDropPainter {
           ..strokeWidth = shield ? 2.5 : 1.5
           ..color = shield ? _gold : AppColors.accentLavender;
         canvas.drawRRect(r, _stroke);
-        final label = _text(
-          '${shaft.lockLeft[g]}',
-          max(9.0, band * 0.85),
-          AppColors.text,
-        );
         _drawLock(canvas, Offset(cx - label.width / 2 - 7, cy), band * 0.4);
-        _centerText(canvas, label, Offset(cx + 4, cy));
+        paintCentered(canvas, label, Offset(cx + 4, cy));
       } else {
         _fill.color = color.withValues(alpha: 0.35);
         canvas.drawRRect(r, _fill);
@@ -527,11 +511,7 @@ class GateDropPainter {
           ..strokeWidth = 1.5
           ..color = color;
         canvas.drawRRect(r, _stroke);
-        _centerText(
-          canvas,
-          _text(_gateLabel(gate), max(9.0, band * 0.85), AppColors.text),
-          Offset(cx, cy),
-        );
+        paintCentered(canvas, label, Offset(cx, cy));
       }
     }
 
@@ -646,7 +626,7 @@ class GateDropPainter {
       ..strokeWidth = 1.5
       ..color = game.cupBalls > 0 ? AppColors.accentMint : AppColors.danger;
     canvas.drawPath(cup, _stroke);
-    _centerText(
+    paintCentered(
       canvas,
       _text('${game.cupBalls}', max(9.0, 3.2 * s), AppColors.text),
       Offset(cx, (top + bottom) / 2 - 0.5 * s),
