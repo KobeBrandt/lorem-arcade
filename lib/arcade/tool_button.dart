@@ -1,0 +1,76 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../ui/app_theme.dart';
+
+/// Space around a row of buttons under the board, the same in every game.
+const EdgeInsets toolRowPadding = EdgeInsets.fromLTRB(16, 4, 16, 8);
+
+/// A round button with its name below, for the small actions under a
+/// board such as Undo. Dimmed and dead when not [enabled].
+class ToolButton extends StatelessWidget {
+  const ToolButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.enabled = true,
+  });
+
+  const ToolButton.undo({
+    super.key,
+    required this.onPressed,
+    this.enabled = true,
+  }) : icon = Icons.undo_rounded,
+       label = 'Undo';
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool enabled;
+
+  static const double _disabledOpacity = 0.35;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    enabled: enabled,
+    child: Opacity(
+      opacity: enabled ? 1 : _disabledOpacity,
+      child: IgnorePointer(
+        ignoring: !enabled,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RoundIconButton(icon: icon, tooltip: label, onPressed: onPressed),
+            const SizedBox(height: 4),
+            // The button already says it.
+            ExcludeSemantics(child: Text(label, style: AppText.caption)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// [children] centered in a row under the board. It shrinks when large
+/// text makes it wider than the screen.
+class ToolRow extends StatelessWidget {
+  const ToolRow({super.key, required this.children});
+
+  final List<Widget> children;
+
+  static const double gap = 40;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: toolRowPadding,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: gap,
+        children: children,
+      ),
+    ),
+  );
+}

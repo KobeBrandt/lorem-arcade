@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/app_theme.dart';
 import 'arcade_level_game.dart';
+import 'tool_button.dart';
 
 /// Undo and hints for the logic puzzles.
 ///
@@ -156,8 +157,6 @@ class PuzzleToolBar extends StatelessWidget {
 
   final PuzzleTools game;
 
-  static const double _gap = 40;
-
   void _hint(BuildContext context) {
     final used = game.hintsUsed;
     game.hint();
@@ -172,51 +171,18 @@ class PuzzleToolBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: game.toolsTick,
-    builder: (context, _, _) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: handed([
-            _tool(Icons.undo_rounded, 'Undo', game.canUndo, game.undo),
-            const SizedBox(width: _gap),
-            _tool(
-              Icons.lightbulb_outline_rounded,
-              game.hintsUsed == 0
-                  ? 'Hint, max ${PuzzleTools.maxStarsWithHint} stars'
-                  : 'Hint, ${game.hintsUsed} used',
-              game.toolsOpen,
-              () => _hint(context),
-            ),
-          ], leftHanded: game.setup.leftHanded),
+    builder: (context, _, _) => ToolRow(
+      children: handed([
+        ToolButton.undo(enabled: game.canUndo, onPressed: game.undo),
+        ToolButton(
+          icon: Icons.lightbulb_outline_rounded,
+          label: game.hintsUsed == 0
+              ? 'Hint, max ${PuzzleTools.maxStarsWithHint} stars'
+              : 'Hint, ${game.hintsUsed} used',
+          enabled: game.toolsOpen,
+          onPressed: () => _hint(context),
         ),
-      ),
-    ),
-  );
-
-  Widget _tool(
-    IconData icon,
-    String label,
-    bool enabled,
-    VoidCallback onPressed,
-  ) => Semantics(
-    enabled: enabled,
-    child: Opacity(
-      opacity: enabled ? 1 : 0.35,
-      child: IgnorePointer(
-        ignoring: !enabled,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RoundIconButton(icon: icon, tooltip: label, onPressed: onPressed),
-            const SizedBox(height: 4),
-            // The button already says it.
-            ExcludeSemantics(child: Text(label, style: AppText.caption)),
-          ],
-        ),
-      ),
+      ], leftHanded: game.setup.leftHanded),
     ),
   );
 }
