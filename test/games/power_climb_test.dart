@@ -76,7 +76,7 @@ void main() {
       expect(const ClimbRoom(RoomKind.curse, 2).apply(1), 1);
       expect(const ClimbRoom(RoomKind.key, 0).apply(7), 7);
       expect(const ClimbRoom(RoomKind.curse, 2).label, '÷2');
-      expect(const ClimbRoom(RoomKind.scroll, 2).label, 'x2');
+      expect(const ClimbRoom(RoomKind.scroll, 2).label, '×2');
     });
 
     test('a room is in reach from the ground or a cleared neighbor', () {

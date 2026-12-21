@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show FontWeight, TextDirection, TextPainter, TextSpan, TextStyle;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'power_climb_game.dart';
 import 'power_climb_model.dart';
@@ -25,7 +25,7 @@ class PowerClimbPainter {
       ? AppColors.danger
       : palette[(room.value * 7 + 3) % min(6, palette.length)];
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
   final Paint _fill = Paint()..isAntiAlias = true;
   final Paint _stroke = Paint()
     ..isAntiAlias = true
@@ -36,30 +36,11 @@ class PowerClimbPainter {
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
   final Paint _layer = Paint();
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|${size.toStringAsFixed(1)}|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 120) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
-
-  void _center(Canvas canvas, TextPainter text, Offset at) {
-    text.paint(canvas, at - Offset(text.width / 2, text.height / 2));
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, PowerClimbGame game) {
+    _texts.scaler = game.setup.textScaler;
     _renderGround(canvas, game);
     _renderTowers(canvas, game);
     _renderBridges(canvas, game);
@@ -247,7 +228,7 @@ class PowerClimbPainter {
       size *= rect.width * 0.9 / text.width;
       text = _text(label, size, color);
     }
-    _center(canvas, text, labelAt);
+    paintCentered(canvas, text, labelAt);
   }
 
   /// A round flask with a short neck.
@@ -487,7 +468,7 @@ class PowerClimbPainter {
     );
     _fill.color = Color.lerp(_hero, AppColors.danger, game.hurt)!;
     canvas.drawRRect(pill, _fill);
-    _center(canvas, text, pill.center);
+    paintCentered(canvas, text, pill.center);
   }
 
   void _renderSparks(Canvas canvas, PowerClimbGame game) {
@@ -508,7 +489,7 @@ class PowerClimbPainter {
         (20 * grow).roundToDouble(),
         pop.color.withValues(alpha: alpha),
       );
-      _center(canvas, text, pop.at - Offset(0, 40 * t));
+      paintCentered(canvas, text, pop.at - Offset(0, 40 * t));
     }
   }
 }

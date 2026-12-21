@@ -47,7 +47,7 @@ class ClimbRoom {
   String get label => switch (kind) {
     RoomKind.foe || RoomKind.boss => '$value',
     RoomKind.potion => '+$value',
-    RoomKind.scroll => 'x$value',
+    RoomKind.scroll => '×$value',
     RoomKind.trap => '-$value',
     RoomKind.curse => '÷2',
     RoomKind.key || RoomKind.door => '',
