@@ -19,6 +19,10 @@ final List<GameMode> _levelModes = [
     if (mode.hasLevels) mode,
 ];
 
+/// Won levels in every Color Flow level mode together.
+int _colorFlowWins(Progress p) =>
+    _levelModes.fold(0, (sum, mode) => sum + p.gameLevelsWon(mode.name));
+
 /// Games (not the secret ones) with at least one won level. Color Flow counts
 /// any mode and the daily puzzle.
 int gamesWon(Progress p) => achievementGames.where((game) {
@@ -147,7 +151,6 @@ final AchievementSet _colorFlowSet = () {
     icon: icon,
     game: HubGame.colorFlow,
   );
-  final levels = GameMode.levels.name;
   return AchievementSet(
     id: HubGame.colorFlow.id,
     title: HubGame.colorFlow.title,
@@ -160,7 +163,7 @@ final AchievementSet _colorFlowSet = () {
         'First Pour',
         'Win a Color Flow level',
         1,
-        (p) => p.gameLevelsWon(levels),
+        _colorFlowWins,
         Icons.flag_rounded,
       ),
       make(
@@ -168,7 +171,7 @@ final AchievementSet _colorFlowSet = () {
         'Tube Tamer',
         'Win 25 levels in Levels mode',
         25,
-        (p) => p.gameLevelsWon(levels),
+        (p) => p.gameLevelsWon(GameMode.levels.name),
         Icons.trending_up_rounded,
       ),
       make(

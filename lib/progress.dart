@@ -8,9 +8,28 @@ import 'mastery.dart';
 
 /// Saved progress, separate per mode.
 class Progress {
-  Progress(this._prefs);
+  Progress(this._prefs) : _frozenStars = null;
+
+  Progress._frozen(this._prefs, this._frozenStars);
 
   final SharedPreferences _prefs;
+
+  /// Stars per level by game id, read once, or null to read the saved
+  /// keys on every question.
+  final Map<String, List<int>>? _frozenStars;
+
+  /// This progress with its stars read once, for asking many questions in
+  /// a row. It does not see stars saved later, so use it and drop it.
+  Progress frozen() {
+    final stars = <String, List<int>>{};
+    for (final key in _starKeys) {
+      final end = key.lastIndexOf('_');
+      if (end < _starsPrefix.length) continue;
+      final id = key.substring(_starsPrefix.length, end);
+      (stars[id] ??= []).add(_prefs.getInt(key) ?? 0);
+    }
+    return Progress._frozen(_prefs, stars);
+  }
 
   /// The saved values, for add-ons that keep their own keys (the
   /// achievements' seen list).
@@ -119,12 +138,7 @@ class Progress {
   /// older saves still count; the app shows no streak, so a missed day
   /// never costs anything.
   int get dailiesSolved {
-    final prefix = '$_starsPrefix${GameMode.daily.name}_';
-    final days = _prefs
-        .getKeys()
-        .where((key) => key.startsWith(prefix) && (_prefs.getInt(key) ?? 0) > 0)
-        .length;
-    return max(days, dailyLongestStreak);
+    return max(gameLevelsWon(GameMode.daily.name), dailyLongestStreak);
   }
 
   /// Saves today's solve and returns the new streak.
@@ -158,16 +172,23 @@ class Progress {
       _prefs.getKeys().where((key) => key.startsWith(_starsPrefix));
 
   /// Levels and daily puzzles solved at least once.
-  int get levelsSolved => _starKeys.length;
+  int get levelsSolved =>
+      _frozenStars?.values.fold<int>(0, (sum, list) => sum + list.length) ??
+      _starKeys.length;
 
   int get endlessStars => endlessPoints ~/ endlessPointsPerStar;
 
   /// Best stars of every solved level and daily, plus the stars from
   /// endless points of Color Flow and the hub games.
-  int get totalStars =>
-      _starKeys.fold(0, (sum, key) => sum + (_prefs.getInt(key) ?? 0)) +
-      endlessStars +
-      _gameEndlessStars;
+  int get totalStars => _levelStarsSum + endlessStars + _gameEndlessStars;
+
+  int get _levelStarsSum {
+    final frozen = _frozenStars;
+    if (frozen != null) {
+      return frozen.keys.fold(0, (s, id) => s + gameStars(id));
+    }
+    return _starKeys.fold(0, (sum, key) => sum + (_prefs.getInt(key) ?? 0));
+  }
 
   /// Fastest win in [mode] in seconds, or null when never won.
   double? bestTime(GameMode mode) => _prefs.getDouble(_bestTimeKey(mode));
@@ -255,10 +276,14 @@ class Progress {
 
   /// Best stars of every won level of the hub game [id] (or a Color
   /// Flow mode name), one value per level.
-  Iterable<int> _gameLevelStars(String id) => _prefs
-      .getKeys()
-      .where((key) => key.startsWith('$_starsPrefix${id}_'))
-      .map((key) => _prefs.getInt(key) ?? 0);
+  Iterable<int> _gameLevelStars(String id) {
+    final frozen = _frozenStars;
+    if (frozen != null) return frozen[id] ?? const [];
+    return _prefs
+        .getKeys()
+        .where((key) => key.startsWith('$_starsPrefix${id}_'))
+        .map((key) => _prefs.getInt(key) ?? 0);
+  }
 
   /// Levels of the hub game [id] won at least once. Also takes a Color
   /// Flow mode name ('levels').
@@ -270,10 +295,8 @@ class Progress {
       _gameLevelStars(id).where((s) => s >= 3).length;
 
   /// All stars earned in the hub game [id].
-  int gameStars(String id) => _prefs
-      .getKeys()
-      .where((key) => key.startsWith('$_starsPrefix${id}_'))
-      .fold(0, (sum, key) => sum + (_prefs.getInt(key) ?? 0));
+  int gameStars(String id) =>
+      _gameLevelStars(id).fold(0, (sum, stars) => sum + stars);
 
   /// Whether anything has been played: a solve, a score, a best time or
   /// a level past the first.
@@ -284,7 +307,13 @@ class Progress {
       rushBest > 0 ||
       _daily != null ||
       GameMode.values.any((mode) => bestTime(mode) != null) ||
-      GameMode.values.any((mode) => mode.hasLevels && level(mode) > 1);
+      GameMode.values.any((mode) => mode.hasLevels && level(mode) > 1) ||
+      _prefs.getKeys().any(_isHubPlay);
+
+  /// Whether [key] holds points of a hub game or a level past the first.
+  bool _isHubPlay(String key) =>
+      (key.startsWith(_gamePointsPrefix) && (_prefs.getInt(key) ?? 0) > 0) ||
+      (key.startsWith('level_') && (_prefs.getInt(key) ?? 1) > 1);
 
   /// When the hub game [id] was last opened, or null when never.
   DateTime? lastPlayed(String id) {
@@ -312,7 +341,7 @@ class Progress {
 
   Future<void> unlockStarStitch() => _prefs.setBool(_stitchUnlockedKey, true);
 
-  // Endless runs of hub games (only Moo Munch has one now).
+  // Endless runs of hub games.
 
   /// Points of all endless runs of one hub game: `points_{id}`.
   static const String _gamePointsPrefix = 'points_';

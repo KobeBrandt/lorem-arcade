@@ -34,12 +34,18 @@ class AchievementBook {
   }
 
   bool isUnlocked(Achievement achievement) =>
+      _unlockedIn(progress, achievement);
+
+  static bool _unlockedIn(Progress progress, Achievement achievement) =>
       achievement.measure(progress) >= achievement.target;
 
-  Set<String> get unlockedIds => {
-    for (final achievement in allAchievements)
-      if (isUnlocked(achievement)) achievement.id,
-  };
+  Set<String> get unlockedIds {
+    final now = progress.frozen();
+    return {
+      for (final achievement in allAchievements)
+        if (_unlockedIn(now, achievement)) achievement.id,
+    };
+  }
 
   int get unlockedCount => unlockedIds.length;
 
@@ -73,7 +79,10 @@ class AchievementBook {
   bool get hasNew {
     final seen = _seen;
     if (seen == null) return false;
-    return allAchievements.any((a) => !seen.contains(a.id) && isUnlocked(a));
+    final now = progress.frozen();
+    return allAchievements.any(
+      (a) => !seen.contains(a.id) && _unlockedIn(now, a),
+    );
   }
 
   /// Saves the unlocked ones of [achievements] as seen.
