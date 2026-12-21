@@ -346,6 +346,7 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   void render(Canvas canvas) {
     super.render(canvas);
     if (!_layoutReady) return;
+    _painter.textScaler = setup.textScaler;
     _renderCard(canvas, _topCard);
     _renderCard(canvas, _bottomCard);
     _renderBelt(canvas);

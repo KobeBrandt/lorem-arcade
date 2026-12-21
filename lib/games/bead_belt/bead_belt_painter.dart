@@ -1,11 +1,14 @@
 import 'package:flutter/painting.dart';
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 
 /// Drawing helpers for Bead Belt: buckets, beads and cached labels.
 class BeadBeltPainter {
-  final Map<String, TextPainter> _labels = {};
+  final CanvasTexts _texts = CanvasTexts();
+
+  set textScaler(TextScaler scaler) => _texts.scaler = scaler;
 
   final Paint _fill = Paint();
   final Paint _stroke = Paint()
@@ -133,22 +136,6 @@ class BeadBeltPainter {
   }
 
   /// Laid out label, cached by text, size and color.
-  TextPainter text(String value, double size, Color color) {
-    final key = '$value|${size.toStringAsFixed(1)}|${color.toARGB32()}';
-    return _labels.putIfAbsent(
-      key,
-      () => TextPainter(
-        textDirection: TextDirection.ltr,
-        text: TextSpan(
-          text: value,
-          style: TextStyle(
-            fontSize: size,
-            fontWeight: FontWeight.w800,
-            color: color,
-            shadows: const [Shadow(blurRadius: 4, color: Color(0x99000000))],
-          ),
-        ),
-      )..layout(),
-    );
-  }
+  TextPainter text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 }
