@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'totter_levels.dart';
 import 'totter_model.dart';
@@ -21,7 +21,7 @@ class TotterPainter {
   /// Share of the jelly squash drawn with reduced motion.
   static const double _reducedSquash = 0.25;
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _border = Paint()
@@ -36,24 +36,8 @@ class TotterPainter {
   final Paint _glow = Paint()
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 60) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   Color _colorOf(TotterTowerGame game, PieceKind kind) {
     final palette = game.setup.style.palette;
@@ -61,6 +45,7 @@ class TotterPainter {
   }
 
   void render(Canvas canvas, TotterTowerGame game) {
+    _texts.scaler = game.setup.textScaler;
     final view = game.viewRect;
     final panel = RRect.fromRectAndRadius(
       view,
@@ -324,37 +309,24 @@ class TotterPainter {
 
   void _renderLives(Canvas canvas, TotterTowerGame game) {
     if (game.play.zen) return;
-    final view = game.viewRect;
-    for (var i = 0; i < TotterPlay.startLives; i++) {
-      final alive = i < game.play.lives;
-      _fill.color = alive
-          ? AppColors.danger
-          : AppColors.textMuted.withValues(alpha: 0.25);
-      final c = Offset(view.left + 22 + i * 22, view.top + 22);
-      final heart = Path()
-        ..moveTo(c.dx, c.dy + 7)
-        ..cubicTo(c.dx - 12, c.dy - 1, c.dx - 6, c.dy - 10, c.dx, c.dy - 4)
-        ..cubicTo(c.dx + 6, c.dy - 10, c.dx + 12, c.dy - 1, c.dx, c.dy + 7)
-        ..close();
-      canvas.drawPath(heart, _fill);
-    }
+    paintHearts(
+      canvas,
+      game.viewRect.topLeft + const Offset(22 + heartStep, 22),
+      game.play.lives,
+      TotterPlay.startLives,
+    );
   }
 
   void _renderHint(Canvas canvas, TotterTowerGame game) {
     final hint = game.hint;
     if (hint.isEmpty || game.result.value != null) return;
-    final text = _text(hint, 14, AppColors.text);
     final view = game.viewRect;
-    final box = Rect.fromCenter(
-      center: Offset(view.center.dx, view.top + 100),
-      width: min(view.width - 24, text.width + 28),
-      height: text.height + 16,
+    paintTip(
+      canvas,
+      _texts,
+      hint,
+      Offset(view.center.dx, view.top + 100),
+      view.width - 24,
     );
-    _fill.color = AppColors.well.withValues(alpha: 0.8);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box, const Radius.circular(AppRadii.pill)),
-      _fill,
-    );
-    text.paint(canvas, box.center - Offset(text.width / 2, text.height / 2));
   }
 }
