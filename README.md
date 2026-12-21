@@ -43,7 +43,8 @@ hold for every game and every change to the app:
 - **No ads and no purchases.** Nothing to buy, no premium version, no
   coins or gems for real money.
 - **No tracking.** No analytics, no accounts, no data leaves the phone.
-  The release build does not even ask for internet access.
+  The release build does not even ask for internet access, and Android's
+  cloud backup is off.
 - **No pressure to come back.** No streaks, no daily rewards, no
   notifications, no "come back tomorrow". The daily puzzle is there when
   you want it, and a missed day costs nothing.
@@ -361,9 +362,9 @@ the same tray, one after the other; the higher score wins.
 - Tap the level pill under the game title to pick any level you reached
   and play it again for more stars. After three losses in a row on a level you can skip
   it; it stays open to finish later.
-- **Zen** for the 12 real-time games (Bead Belt, Cog Clash, Gate Drop,
+- **Zen** for the real-time games (Bead Belt, Cog Clash, Gate Drop,
   Douse, Bank Shot, Pin Drop, Ink Ramp, Totter Tower, Dig Flow, Merge
-  Muster, Spoke Spin and Moo Munch): no lives, no fail and no stars. Where
+  Muster and Spoke Spin): no lives, no fail and no stars. Where
   a level would be lost it plays on calmly instead: a bounced spoke goes
   back to the quiver, fallen blocks cost nothing, water and balls refill,
   a jammed belt empties back into the hopper, a vault or a pour that goes
@@ -372,12 +373,14 @@ the same tray, one after the other; the higher score wins.
   "Zen" pill in the top bar. Pick it from the game's mode list.
 - Progress is saved per game and per mode; an unfinished Color Flow level is
   restored after the app is closed.
+- Leave an endless run halfway and its score still counts.
 - Back up your progress from Settings: share a backup file or copy a code,
   and paste it back on a new phone.
 - Share a level with a friend as a short code like `LA-GLYPH-42-18`, from
-  the win card or the Paused card. Endless runs of Gate Drop, Douse,
-  Totter Tower and Spoke Spin share their run, so a friend gets the same
-  run. Play a code from the hub (View menu, Play a code): a shared level is
+  the win card or the Paused card. Endless runs of Gate Drop, Totter
+  Tower and Spoke Spin share their run, so a friend gets the same run. In
+  Douse the gates also depend on the squad, so a shared run differs a
+  little for each player. Play a code from the hub (View menu, Play a code): a shared level is
   a one-off that does not move your level, and its stars count only when
   you already reached that level. Codes ignore case, read O as 0 and I or L
   as 1, and the last two characters catch typos. No network needed.
@@ -457,8 +460,9 @@ an update signed with a different key.
 
 ### Releases
 
-Pushing a tag like `v0.8.0` builds a signed release APK on GitHub Actions
-and puts it on the Releases page. The job needs four repository secrets:
+Pushing a tag like `v0.8.0` runs the analyzer and the tests on GitHub
+Actions, then builds a signed release APK and puts it on the Releases page.
+A failed test stops the release. The job needs four repository secrets:
 
 - `ANDROID_KEYSTORE_BASE64`: the keystore file, base64 encoded
 - `ANDROID_KEY_ALIAS`
@@ -469,7 +473,8 @@ Without them the job fails, so no debug-signed APK is ever published.
 
 ### Screenshots
 
-The README screenshots are drawn headless, no emulator needed:
+The README screenshots of the games are drawn headless, no emulator
+needed. Only the game hub (`hub.png`) is made by hand:
 
 ```bash
 flutter run -d flutter-tester --show-test-device -t tool/make_screenshots_test.dart
