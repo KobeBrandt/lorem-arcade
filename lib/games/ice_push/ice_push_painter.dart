@@ -18,12 +18,12 @@ Color iceCrateColor(List<Color> palette, int color) =>
 /// level the key ring has a gold ring and the locked crate a padlock, as
 /// in Bolt Out, until the lock opens.
 class IcePushPainter {
-  static const Color _ice = Color(0x3398D8FF);
-  static const Color _iceShine = Color(0x40FFFFFF);
-  static const Color _rough = Color(0x66B9C4D6);
+  static const Color _ice = Color(0x24B4B0FF);
+  static const Color _iceShine = Color(0x38FFFFFF);
+  static const Color _rough = Color(0x52C9B8FF);
   static const Color _roughDot = Color(0x55FFFFFF);
-  static const Color _rock = Color(0xFF5B5870);
-  static const Color _rockTop = Color(0xFF7A7690);
+  static const Color _rock = AppMaterials.rock;
+  static const Color _rockTop = AppMaterials.rockTop;
   static const Color _hole = Color(0xFF030308);
   static const Color _skater = AppColors.accentLavender;
   static const Color _scarf = AppColors.danger;

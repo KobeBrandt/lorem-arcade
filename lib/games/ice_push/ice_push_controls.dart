@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/tool_button.dart';
 import '../../ui/app_theme.dart';
 import 'ice_push_board.dart';
 
@@ -31,18 +32,14 @@ class IcePushControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: toolRowPadding,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: handed([
-            RoundIconButton(
-              icon: Icons.undo_rounded,
-              tooltip: 'Undo',
-              onPressed: onUndo,
-            ),
+            ToolButton.undo(onPressed: onUndo),
             const SizedBox(width: 28),
             Column(
               mainAxisSize: MainAxisSize.min,
