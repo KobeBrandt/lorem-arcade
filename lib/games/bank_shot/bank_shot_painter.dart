@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'bank_shot_game.dart';
 import 'bank_shot_model.dart';
@@ -18,7 +18,7 @@ class BankShotPainter {
   static const Color portalA = Color(0xFFFF9F6B);
   static const Color portalB = Color(0xFF6FA8FF);
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _border = Paint()
@@ -32,26 +32,11 @@ class BankShotPainter {
   final Paint _glow = Paint()
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|${size.round()}|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 60) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size.roundToDouble(),
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, BankShotGame game) {
+    _texts.scaler = game.setup.textScaler;
     final panel = RRect.fromRectAndRadius(
       game.arenaRect,
       const Radius.circular(AppRadii.tube),
@@ -345,12 +330,13 @@ class BankShotPainter {
 
   void _renderHint(Canvas canvas, BankShotGame game) {
     if (game.shotsUsed > 0 || game.aiming || game.table.moving) return;
-    final text = _text(
+    final board = game.arenaRect;
+    paintTip(
+      canvas,
+      _texts,
       game.level.hint,
-      max(13.0, min(17.0, 4 * game.scale)),
-      AppColors.textMuted,
+      Offset(board.center.dx, board.bottom - 30),
+      board.width - 24,
     );
-    final at = game.toScreen(arenaWidth / 2, arenaHeight - 6);
-    text.paint(canvas, at - Offset(text.width / 2, text.height / 2));
   }
 }

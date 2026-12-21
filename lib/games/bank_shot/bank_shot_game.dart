@@ -292,7 +292,7 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
           final color = targetColor(e.index ?? 0);
           _ring(e.x, e.y, color, 11, 0.45);
           _burst(e.x, e.y, color, 14);
-          if (combo > 1) _text(e.x, e.y - 5, 'x$combo', color);
+          if (combo > 1) _text(e.x, e.y - 5, '×$combo', color);
           setup.sounds.complete(combo);
           _buzz();
           shake = max(shake, 0.35);
