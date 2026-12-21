@@ -159,7 +159,9 @@ class GateDropPainter {
         ? 0
         : min(figures, (game.hordeHp * figures / startHp).ceil());
     final endX = _wallX - 10;
-    final jolt = game.hordeFlash * sin(game.clock * 70) * 2.5;
+    final jolt = game.setup.reduceMotion
+        ? 0.0
+        : game.hordeFlash * sin(game.clock * 70) * 2.5;
     final front = game.hordeFrontX + jolt;
     const rowsPerColumn = 3;
     final rowGap = (strip.height - 44) / (rowsPerColumn - 1);

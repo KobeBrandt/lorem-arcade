@@ -117,6 +117,11 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
     final buttonW = (width - gap) / 2;
     waitRect = Rect.fromLTWH(left, buttonTop, buttonW, buttonH);
     undoRect = Rect.fromLTWH(left + buttonW + gap, buttonTop, buttonW, buttonH);
+    if (setup.leftHanded) {
+      final right = undoRect;
+      undoRect = waitRect;
+      waitRect = right;
+    }
   }
 
   @override
