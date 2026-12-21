@@ -251,6 +251,10 @@ enum ArcadeGame {
     _ => false,
   };
 
+  /// Points toward stars for an endless run with [score]. Totter Tower
+  /// scores in tenths of a block, the others in whole waves or cores.
+  int endlessPoints(int score) => this == totterTower ? score ~/ 10 : score;
+
   /// Builds [level] in the background in a game whose levels take long to
   /// make, or returns null when there is nothing to wait for.
   Future<void>? prepare(int level) => switch (this) {

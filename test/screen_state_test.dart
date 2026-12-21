@@ -120,6 +120,27 @@ void main() {
     expect(progress.gamePoints('cogClash'), 7);
   });
 
+  testWidgets('Totter Tower runs pay a tenth of the score', (tester) async {
+    final prefs = await _prefs({'hint_seen_totterTower': true});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ArcadeLevelScreen(
+          game: ArcadeGame.totterTower,
+          progress: Progress(prefs),
+          settings: Settings(prefs),
+          endless: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    _game(tester).result.value = const ArcadeResult.ended(57, 'It fell');
+    await tester.pump();
+    await tester.pump();
+    expect(Progress(prefs).gameBest('totterTower'), 57);
+    expect(Progress(prefs).gamePoints('totterTower'), 5);
+    expect(ArcadeGame.gateDrop.endlessPoints(57), 57);
+  });
+
   testWidgets('the game stops drawing behind the result card', (tester) async {
     final prefs = await _prefs({'hint_seen_kings': true});
     final game = await _pumpLevel(tester, prefs, ArcadeGame.kings);

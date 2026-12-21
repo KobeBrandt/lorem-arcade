@@ -409,7 +409,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Saves the score of an ended endless run.
   Future<void> _saveRun(ArcadeResult result) async {
     final best = widget.progress.gameBest(widget.game.id);
-    await widget.progress.reportGameRun(widget.game.id, result.score);
+    await _reportRun(result.score);
     if (result.score > best) {
       widget.sounds.win();
     } else {
@@ -601,8 +601,14 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Saves the score of an endless run the player ends early.
   Future<void> _saveUnfinishedRun() async {
     if (!widget.endless || _result != null) return;
-    await widget.progress.reportGameRun(widget.game.id, _game.endlessScore);
+    await _reportRun(_game.endlessScore);
   }
+
+  Future<void> _reportRun(int score) => widget.progress.reportGameRun(
+    widget.game.id,
+    score,
+    points: widget.game.endlessPoints(score),
+  );
 
   Future<void> _requestLeave() async {
     if (_needsConfirm &&

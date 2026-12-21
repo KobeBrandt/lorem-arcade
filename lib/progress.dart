@@ -393,10 +393,14 @@ class Progress {
 
   /// Saves an ended endless run of the hub game [id]: the best score and
   /// the points toward stars ([endlessPointsPerStar] points give 1 star).
-  Future<void> reportGameRun(String id, int score) async {
+  /// [points] is the score unless the game counts in smaller steps.
+  Future<void> reportGameRun(String id, int score, {int? points}) async {
     if (score <= 0) return;
     if (score > gameBest(id)) await _prefs.setInt('best_$id', score);
-    await _prefs.setInt('$_gamePointsPrefix$id', gamePoints(id) + score);
+    await _prefs.setInt(
+      '$_gamePointsPrefix$id',
+      gamePoints(id) + (points ?? score),
+    );
   }
 
   /// Stars from the endless points of every hub game, per game.
