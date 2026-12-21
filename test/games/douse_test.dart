@@ -53,7 +53,7 @@ void main() {
       expect(const RushGate(GateOp.multiply, 3).apply(4), 12);
       expect(const RushGate(GateOp.divide, 2).apply(5), 2);
       expect(const RushGate(GateOp.multiply, 3).apply(500), maxSquad);
-      expect(const RushGate(GateOp.divide, 3).label, '/3');
+      expect(const RushGate(GateOp.divide, 3).label, '÷3');
     });
 
     test('lanes split the track evenly', () {

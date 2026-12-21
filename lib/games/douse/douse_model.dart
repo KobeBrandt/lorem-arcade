@@ -33,8 +33,8 @@ class RushGate {
   String get label => switch (op) {
     GateOp.add => '+$value',
     GateOp.subtract => '-$value',
-    GateOp.multiply => 'x$value',
-    GateOp.divide => '/$value',
+    GateOp.multiply => '×$value',
+    GateOp.divide => '÷$value',
   };
 }
 

@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'douse_game.dart';
 import 'douse_model.dart';
@@ -22,7 +22,7 @@ class DousePainter {
 
   static const Color _gold = Color(0xFFFFD36E);
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _border = Paint()
@@ -36,28 +36,8 @@ class DousePainter {
   final Paint _glow = Paint()
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 80) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
-
-  void _centerText(Canvas canvas, TextPainter text, Offset center) {
-    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   Color _gateColor(RushGate gate) => switch (gate.op) {
     GateOp.add => AppColors.accentMint,
@@ -67,6 +47,7 @@ class DousePainter {
   };
 
   void render(Canvas canvas, DouseGame game) {
+    _texts.scaler = game.setup.textScaler;
     final track = game.trackRect;
     final panel = RRect.fromRectAndRadius(
       track,
@@ -184,7 +165,7 @@ class DousePainter {
         min(26.0, 7 * game.scale),
         dim ? AppColors.textMuted : color,
       );
-      _centerText(canvas, label, rect.center);
+      paintCentered(canvas, label, rect.center);
     }
   }
 
@@ -263,7 +244,7 @@ class DousePainter {
         _fill,
       );
     }
-    _centerText(
+    paintCentered(
       canvas,
       _text('$hp', min(22.0, 6 * s), AppColors.text),
       Offset(center, body.center.dy - 2 * s),
@@ -421,21 +402,20 @@ class DousePainter {
       RRect.fromRectAndRadius(pill, const Radius.circular(AppRadii.pill)),
       _fill,
     );
-    _centerText(canvas, label, pill.center);
+    paintCentered(canvas, label, pill.center);
   }
 
   void _renderSquad(Canvas canvas, DouseGame game) {
     final center = Offset(game.toScreenX(game.squadX), game.squadY);
     _renderWater(canvas, game, center);
     if (!game.started && game.result.value == null) {
-      final hint = _text(
+      paintTip(
+        canvas,
+        _texts,
         'Drag to steer',
-        15,
-        AppColors.textMuted.withValues(
-          alpha: ((0.5 + 0.4 * sin(game.clock * 4).abs()) * 10).round() / 10,
-        ),
+        center + const Offset(0, 50),
+        game.trackRect.width - 24,
       );
-      _centerText(canvas, hint, center + const Offset(0, 46));
     }
   }
 
@@ -465,7 +445,7 @@ class DousePainter {
         pop.size,
         pop.color.withValues(alpha: (alpha * 10).round() / 10),
       );
-      _centerText(
+      paintCentered(
         canvas,
         text,
         Offset(game.toScreenX(pop.x), game.toScreenY(pop.at) - t * 30),
@@ -482,7 +462,7 @@ class DousePainter {
       28,
       AppColors.text.withValues(alpha: (alpha * 10).round() / 10),
     );
-    _centerText(
+    paintCentered(
       canvas,
       text,
       Offset(game.trackRect.center.dx, game.trackRect.top + 90),
