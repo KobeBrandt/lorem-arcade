@@ -381,7 +381,26 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   /// Stops all updates (timer, spawns, belt) until [resume].
   void pause() => _paused = true;
 
-  void resume() => _paused = false;
+  void resume() {
+    _paused = false;
+    _pausedFor = 0;
+    if (!_stoppedByPause) return;
+    _stoppedByPause = false;
+    resumeEngine();
+  }
+
+  /// Seconds a paused game still draws, so the first frame behind a card
+  /// is there.
+  static const double _drawWhilePaused = 0.5;
+  double _pausedFor = 0;
+  bool _stoppedByPause = false;
+
+  void _stopDrawing(double dt) {
+    _pausedFor += dt;
+    if (_pausedFor < _drawWhilePaused) return;
+    _stoppedByPause = true;
+    pauseEngine();
+  }
 
   /// Frees [hud], [layoutVersion] and the particle sprite. Call once the
   /// host is done with this game, after its last [saveState]; GameWidget
@@ -572,7 +591,10 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
 
   @override
   void update(double dt) {
-    if (_paused) return;
+    if (_paused) {
+      _stopDrawing(dt);
+      return;
+    }
     super.update(dt);
     _step(dt);
   }
