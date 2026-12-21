@@ -223,6 +223,15 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     });
   }
 
+  /// Whether a screen reader explores the screen. It acts without touches,
+  /// so the game keeps drawing. Other accessibility services, such as an
+  /// auto clicker, turn on semantics as well but do not count.
+  bool get _screenReaderOn => WidgetsBinding
+      .instance
+      .platformDispatcher
+      .accessibilityFeatures
+      .accessibleNavigation;
+
   bool _wakeOnKey(KeyEvent event) {
     _game.wake();
     return false;
@@ -244,8 +253,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         ? widget.game.createEndless!
         : widget.game.create;
     final game = _resumed(create) ?? create(_setup());
-    // A screen reader acts without touches, so the game keeps drawing.
-    game.mayRest = !SemanticsBinding.instance.semanticsEnabled;
+    game.mayRest = !_screenReaderOn;
     game.result.addListener(_onResult);
     if (game.result.value != null) {
       // The app closed between the last move and the result card.
@@ -355,9 +363,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   void _refreshSemantics() {
     if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
     // The screen reader may have been turned on during the level.
-    _game
-      ..mayRest = false
-      ..wake();
+    _game.mayRest = !_screenReaderOn;
+    if (_screenReaderOn) _game.wake();
     final summary = _game.semanticsSummary;
     final nodes = _game.semanticsNodes;
     final key = [for (final n in nodes) '${n.rect}|${n.label}'].join(';');
@@ -913,6 +920,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Runs a screen reader action of a node, then reads the game again.
   void _act(VoidCallback action) {
     if (_hint != null || _paused || _result != null) return;
+    _game.wake();
     action();
     _refreshSemantics();
   }

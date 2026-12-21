@@ -179,11 +179,44 @@ void main() {
     });
 
     testWidgets('a game never rests with a screen reader', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       await _pump(tester, ArcadeGame.shikaku);
       for (var i = 0; i < 3; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
       expect(_game(tester).isResting, isFalse);
+    });
+
+    // An auto clicker or password manager turns on semantics as well.
+    for (final game in [ArcadeGame.shikaku, ArcadeGame.railLay]) {
+      testWidgets('${game.title} rests with another accessibility service', (
+        tester,
+      ) async {
+        await _pump(tester, game);
+        for (var i = 0; i < 14; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        expect(_game(tester).isResting, isTrue);
+      });
+    }
+
+    testWidgets('an accessibility tap wakes the game', (tester) async {
+      await _pump(tester, ArcadeGame.kings);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      final live = _game(tester);
+      expect(live.isResting, isTrue);
+      tester.semantics.tap(
+        find.semantics.byLabel(RegExp('^Row 1, column 1')).first,
+      );
+      expect(live.isResting, isFalse);
+      expect(live.paused, isFalse);
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 }
