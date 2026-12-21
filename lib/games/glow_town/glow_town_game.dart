@@ -1,12 +1,13 @@
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/pass_and_play.dart';
+import '../../arcade/tool_button.dart';
 import 'glow_town_painter.dart';
 import 'town_levels.dart';
 import 'town_model.dart';
@@ -55,7 +56,6 @@ class GlowTownGame extends ArcadeLevelGame
   static const double _hintHeight = 44;
   static const double _barHeight = 30;
   static const double _trayHeight = 78;
-  static const double _buttonHeight = 48;
 
   final TownLevel level;
   late TownState state;
@@ -78,7 +78,6 @@ class GlowTownGame extends ArcadeLevelGame
   Rect boardRect = Rect.zero;
   double cell = 0;
   List<Rect> slotRects = const [];
-  Rect undoRect = Rect.zero;
 
   /// Real time since the start, for the glow and the mill sails.
   double clock = 0;
@@ -90,6 +89,16 @@ class GlowTownGame extends ArcadeLevelGame
   TurnScore get turnScore => PointsScore(state.score);
 
   bool get canUndo => _history.isNotEmpty && result.value == null;
+
+  @override
+  Widget? buildControls(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([status, result]),
+    builder: (context, _) => ToolRow(
+      children: handed([
+        ToolButton.undo(enabled: canUndo, onPressed: undo),
+      ], leftHanded: setup.leftHanded),
+    ),
+  );
 
   /// The text above the board: the rule of the building in hand, else
   /// the level tip.
@@ -118,9 +127,9 @@ class GlowTownGame extends ArcadeLevelGame
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     final width = min(size.x - _pad * 2, maxBoardSize);
-    final fixed = _hintHeight + _barHeight + _trayHeight + _buttonHeight;
-    final side = max(40.0, min(width, size.y - _pad * 2 - fixed - _gap * 4));
-    final total = fixed + side + _gap * 4;
+    final fixed = _hintHeight + _barHeight + _trayHeight;
+    final side = max(40.0, min(width, size.y - _pad * 2 - fixed - _gap * 3));
+    final total = fixed + side + _gap * 3;
     final top = max(_pad, (size.y - total) / 2);
     final left = (size.x - width) / 2;
     hintRect = Rect.fromLTWH(left, top, width, _hintHeight);
@@ -133,14 +142,6 @@ class GlowTownGame extends ArcadeLevelGame
       side,
     );
     slotRects = _slots(left, boardRect.bottom + _gap, width);
-    undoRect = Rect.fromCenter(
-      center: Offset(
-        size.x / 2,
-        slotRects.first.bottom + _gap + _buttonHeight / 2,
-      ),
-      width: width / 2,
-      height: _buttonHeight,
-    );
   }
 
   List<Rect> _slots(double left, double top, double width) {
@@ -168,7 +169,6 @@ class GlowTownGame extends ArcadeLevelGame
         return;
       }
     }
-    if (undoRect.contains(p)) undo();
   }
 
   int _cellAt(Offset p) {
@@ -257,7 +257,7 @@ class GlowTownGame extends ArcadeLevelGame
     if (selected != null) '${selected!.title} in hand',
   ].join(', ');
 
-  /// Nodes for every lot, the tray slots and Undo. Taps do what a finger
+  /// Nodes for every lot and the tray slots. Taps do what a finger
   /// tap does.
   @override
   List<ArcadeSemanticsNode> get semanticsNodes {
@@ -275,8 +275,6 @@ class GlowTownGame extends ArcadeLevelGame
           label: _slotLabel(kinds[i]),
           onTap: () => selectPiece(kinds[i]),
         ),
-      if (canUndo)
-        ArcadeSemanticsNode(rect: undoRect, label: 'Undo', onTap: undo),
     ];
   }
 

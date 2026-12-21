@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, TextAlign, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'glow_town_game.dart';
 import 'town_model.dart';
@@ -31,7 +31,7 @@ class GlowTownPainter {
   /// Width of the score bar fill that runs under the score number.
   static const double _scoreLabelRoom = 24;
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _wellFill = Paint()..color = AppColors.well;
@@ -52,32 +52,11 @@ class GlowTownPainter {
     String value,
     double size,
     Color color, {
-    double? maxWidth,
-    FontWeight weight = FontWeight.w700,
-  }) {
-    final key = '$value|$size|${color.toARGB32()}|$maxWidth|${weight.value}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 120) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(fontSize: size, fontWeight: weight, color: color),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-      maxLines: 2,
-    )..layout(maxWidth: maxWidth ?? double.infinity);
-    return _texts[key] = painter;
-  }
-
-  void _paintCentered(Canvas canvas, TextPainter text, Offset center) =>
-      text.paint(
-        canvas,
-        Offset(center.dx - text.width / 2, center.dy - text.height / 2),
-      );
+    double maxWidth = double.infinity,
+  }) => _texts.get(value, size, color, maxWidth: maxWidth, maxLines: 2);
 
   void render(Canvas canvas, GlowTownGame game) {
+    _texts.scaler = game.setup.textScaler;
     _drawHint(canvas, game);
     _drawScoreBar(canvas, game);
     _drawBoard(canvas, game);
@@ -85,19 +64,11 @@ class GlowTownPainter {
     _drawPreview(canvas, game);
     _drawPops(canvas, game);
     _drawTray(canvas, game);
-    _drawButton(canvas, game.undoRect, 'Undo', game.canUndo);
   }
 
   void _drawHint(Canvas canvas, GlowTownGame game) {
     final r = game.hintRect;
-    final text = _text(
-      game.hintText,
-      14,
-      AppColors.textMuted,
-      maxWidth: r.width,
-      weight: FontWeight.w500,
-    );
-    _paintCentered(canvas, text, r.center);
+    paintTip(canvas, _texts, game.hintText, r.center, r.width);
   }
 
   /// A glass bar that fills toward the 3-star score, with a star at
@@ -267,7 +238,7 @@ class GlowTownPainter {
         ..strokeWidth = max(1.5, r.width * 0.04),
     );
     final mark = _text(
-      'x$glowFactor',
+      '×$glowFactor',
       max(9, r.width * 0.2),
       AppColors.accentLavender,
     );
@@ -309,7 +280,7 @@ class GlowTownPainter {
           ..strokeWidth = 1.5,
       );
       final label = points > 0 ? '+$points' : '$points';
-      _paintCentered(canvas, _text(label, r.width * 0.24, color), r.center);
+      paintCentered(canvas, _text(label, r.width * 0.24, color), r.center);
     }
   }
 
@@ -324,7 +295,7 @@ class GlowTownPainter {
           : AppColors.textMuted;
       final label = pop.points > 0 ? '+${pop.points}' : '${pop.points}';
       final text = _text(label, r.width * 0.3, color.withValues(alpha: 1 - t));
-      _paintCentered(
+      paintCentered(
         canvas,
         text,
         r.center - Offset(0, r.height * (0.2 + 0.4 * t)),
@@ -368,24 +339,12 @@ class GlowTownPainter {
         game.clock,
       );
       final label = _text(
-        'x$count',
+        '×$count',
         14,
         count > 0 ? AppColors.text : AppColors.textMuted,
       );
-      _paintCentered(canvas, label, Offset(r.center.dx, r.bottom - 13));
+      paintCentered(canvas, label, Offset(r.center.dx, r.bottom - 13));
     }
-  }
-
-  void _drawButton(Canvas canvas, Rect r, String label, bool enabled) {
-    final rr = RRect.fromRectAndRadius(r, const Radius.circular(AppRadii.pill));
-    canvas.drawRRect(rr, _fill..color = AppColors.glassFill);
-    canvas.drawRRect(rr, _border);
-    final text = _text(
-      label,
-      16,
-      enabled ? AppColors.text : AppColors.textMuted,
-    );
-    _paintCentered(canvas, text, r.center);
   }
 
   /// One building as a small neon sign inside [r]: a soft glow, then

@@ -296,7 +296,8 @@ void main() {
           game.semanticsNodes.any((n) => n.label.contains('Lamp')),
           isTrue,
         );
-        game.tapAt(game.undoRect.center);
+        expect(game.canUndo, isTrue);
+        game.undo();
         expect(game.state.built[lot], isNull);
         game.update(1);
         final recorder = PictureRecorder();
