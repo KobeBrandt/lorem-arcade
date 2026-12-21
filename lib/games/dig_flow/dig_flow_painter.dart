@@ -1,52 +1,35 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
+import '../../arcade/cell_shape.dart';
 import '../../ui/app_theme.dart';
 import 'dig_flow_game.dart';
 import 'dig_flow_model.dart';
 
 /// Draws Dig Flow in the app's dark glass style: dusky violet sand with
-/// dark tunnels, rock, the metal tank
-/// with its valve, water with a bright surface, glowing lava, sponges,
-/// the cups with their sprouts, the dig meter and the brush.
+/// dark tunnels, rock, the metal tank with its valve, water with a bright
+/// surface, glowing lava, sponges, the cups with their sprouts, the dig
+/// meter and the brush. Every material is one smooth [CellShape].
 class DigFlowPainter {
-  DigFlowPainter() {
-    final rng = Random(7);
-    for (var i = 0; i < _noise.length; i++) {
-      _noise[i] = rng.nextDouble();
-    }
-  }
-
-  // Dusky violet sand on the dark glass, so the field sits with the rest
-  // of the app; dug tunnels are the app's dark well.
-  static const Color _sandLight = Color(0xFF4A4163);
-  static const Color _sandDark = Color(0xFF3A3350);
-  static const Color _looseLight = Color(0xFF675B85);
-  static const Color _looseDark = Color(0xFF574C72);
-  static const Color _wetLight = Color(0xFF2E3A5E);
-  static const Color _wetDark = Color(0xFF26304F);
-  static const Color _grain = Color(0x26FFFFFF);
-  static const Color _rim = Color(0x33FFFFFF);
-  static const Color _surface = AppColors.accentMint;
+  static const Color _sand = AppMaterials.earth;
+  static const Color _sandTop = AppMaterials.earthTop;
+  static const Color _loose = Color(0xFF675B85);
+  static const Color _wet = Color(0xFF2A345A);
+  static const Color _grain = Color(0x2EFFFFFF);
+  static const Color _rim = Color(0x40FFFFFF);
   static const Color _tunnel = AppColors.well;
-  static const Color _tunnelShade = Color(0xFF06060A);
-  static const Color _rock = Color(0xFF7A7690);
-  static const Color _rockDark = Color(0xFF66627C);
-  static const Color _rockLight = Color(0xFF9C98B4);
   static const Color _metal = Color(0xFF3B4A66);
   static const Color _metalLight = Color(0xFF6FA8FF);
   static const Color _valve = AppColors.danger;
   static const Color _valvePulse = Color(0xFFFFA3AE);
-  static const Color _water = Color(0xFF3FA9F5);
-  static const Color _waterDeep = Color(0xFF2479C9);
-  static const Color _waterTop = Color(0xFF9EE6FF);
-  static const Color _lava = Color(0xFFFF8A2A);
-  static const Color _lavaCore = Color(0xFFFFE07A);
+  static const Color _water = AppMaterials.water;
+  static const Color _waterDeep = AppMaterials.waterDeep;
+  static const Color _waterTop = AppMaterials.waterTop;
   static const Color _stone = Color(0xFF221F30);
-  static const Color _stoneDot = Color(0x40FFFFFF);
   static const Color _sponge = Color(0xFFFFD86B);
   static const Color _spongeWet = Color(0xFF8FB3C9);
   static const Color _soil = Color(0xFF1A1726);
@@ -54,32 +37,30 @@ class DigFlowPainter {
   static const Color _leaf = AppColors.accentMint;
   static const Color _bloom = Color(0xFFFF6FB5);
 
-  final List<double> _noise = List.filled(flowCols * flowRows, 0);
-  final Map<String, TextPainter> _texts = {};
+  /// Share of the sand cells with a light grain.
+  static const double _grainShare = 0.12;
+
+  final CellShape _groundShape = CellShape(flowCols, flowRows);
+  final Map<int, CellShape> _shapes = {};
+  final List<Offset> _grains = [
+    for (var i = 0, rng = Random(7); i < flowCols * flowRows; i++)
+      if (rng.nextDouble() < _grainShare)
+        Offset(
+          i % flowCols + 0.2 + 0.6 * rng.nextDouble(),
+          i ~/ flowCols + 0.2 + 0.6 * rng.nextDouble(),
+        ),
+  ];
+  final CanvasTexts _texts = CanvasTexts();
   final Paint _fill = Paint();
   final Paint _stroke = Paint()..style = PaintingStyle.stroke;
   final Paint _glow = Paint()
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 40) _texts.clear();
-    return _texts[key] = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, DigFlowGame game) {
+    _texts.scaler = game.setup.textScaler;
     final field = game.fieldRect;
     final panel = RRect.fromRectAndRadius(
       field.inflate(4),
@@ -102,194 +83,162 @@ class DigFlowPainter {
     _renderBrush(canvas, game);
   }
 
-  Rect _cellRect(DigFlowGame game, int x, int y, [double grow = 0]) {
-    final c = game.cell;
-    return Rect.fromLTWH(
-      game.fieldRect.left + x * c - grow,
-      game.fieldRect.top + y * c - grow,
-      c + grow * 2,
-      c + grow * 2,
-    );
-  }
-
   void _renderCells(Canvas canvas, DigFlowGame game) {
-    final grid = game.grid;
+    final cells = game.grid.cells;
     final c = game.cell;
-    final t = game.clock;
-    for (var y = 0; y < FlowGrid.rows; y++) {
-      for (var x = 0; x < FlowGrid.cols; x++) {
-        final i = y * FlowGrid.cols + x;
-        final tile = grid.cells[i];
-        final n = _noise[i];
-        final above = y > 0 ? grid.cells[i - FlowGrid.cols] : Tile.empty;
-        switch (tile) {
-          case Tile.empty:
-            if (Tile.diggable(above) || Tile.hard(above)) {
-              _fill.color = _tunnelShade;
-              final r = _cellRect(game, x, y);
-              canvas.drawRect(
-                Rect.fromLTWH(r.left, r.top, r.width, r.height * 0.35),
-                _fill,
-              );
-            }
-          case Tile.sand:
-          case Tile.loose:
-          case Tile.wet:
-            _renderSand(canvas, game, x, y, tile, n, above);
-          case Tile.rock:
-            _block(canvas, game, x, y, Color.lerp(_rockDark, _rock, n)!);
-            if (above != Tile.rock) {
-              _fill.color = _rockLight;
-              final r = _cellRect(game, x, y);
-              canvas.drawRect(
-                Rect.fromLTWH(r.left, r.top, r.width, c * 0.22),
-                _fill,
-              );
-            }
-          case Tile.stone:
-            _block(canvas, game, x, y, _stone);
-            _dot(canvas, game, x, y, n, _stoneDot);
-          case Tile.metal:
-            _block(canvas, game, x, y, _metal);
-            if (above != Tile.metal) {
-              _fill.color = _metalLight;
-              final r = _cellRect(game, x, y);
-              canvas.drawRect(
-                Rect.fromLTWH(r.left, r.top, r.width, c * 0.25),
-                _fill,
-              );
-            }
-          case Tile.valve:
-            final pulse = 0.5 + 0.5 * sin(t * 5);
-            _block(
-              canvas,
-              game,
-              x,
-              y,
-              Color.lerp(_valve, _valvePulse, pulse * 0.5)!,
-            );
-          case Tile.water:
-            _renderWater(canvas, game, x, y, above, n);
-          case Tile.lava:
-            final flicker = 0.5 + 0.5 * sin(t * 4 + n * 9);
-            _block(canvas, game, x, y, _lava, 0.3);
-            _fill.color = _lavaCore.withValues(alpha: 0.35 + 0.4 * flicker);
-            canvas.drawCircle(_cellRect(game, x, y).center, c * 0.3, _fill);
-          case Tile.sponge:
-          case Tile.soaked:
-            final color = tile == Tile.sponge ? _sponge : _spongeWet;
-            _block(canvas, game, x, y, color);
-            _fill.color = const Color(0x40000000);
-            final r = _cellRect(game, x, y);
-            canvas.drawCircle(
-              Offset(r.left + c * (0.25 + n * 0.5), r.top + c * 0.4),
-              c * 0.14,
-              _fill,
-            );
-        }
-      }
-    }
-  }
-
-  void _block(
-    Canvas canvas,
-    DigFlowGame game,
-    int x,
-    int y,
-    Color color, [
-    double grow = 0.25,
-  ]) {
-    _fill.color = color;
-    canvas.drawRect(_cellRect(game, x, y, grow), _fill);
-  }
-
-  void _dot(
-    Canvas canvas,
-    DigFlowGame game,
-    int x,
-    int y,
-    double n,
-    Color color,
-  ) {
-    final r = _cellRect(game, x, y);
-    final c = game.cell;
-    _fill.color = color;
-    canvas.drawRect(
-      Rect.fromLTWH(
-        r.left + c * (0.15 + 0.6 * n),
-        r.top + c * (0.15 + 0.6 * ((n * 7) % 1)),
-        max(1.0, c * 0.14),
-        max(1.0, c * 0.14),
-      ),
-      _fill,
+    // Liquids first, reaching under the solids around them, so no gap
+    // shows where two rounded shapes meet.
+    _renderWater(canvas, game);
+    _renderLava(canvas, game);
+    final ground = _groundShape.of(
+      (i) => _solid(cells[i]),
+      game.fieldRect.topLeft,
+      c,
     );
-  }
-
-  void _renderSand(
-    Canvas canvas,
-    DigFlowGame game,
-    int x,
-    int y,
-    int tile,
-    double n,
-    int above,
-  ) {
-    final (light, dark) = switch (tile) {
-      Tile.loose => (_looseLight, _looseDark),
-      Tile.wet => (_wetLight, _wetDark),
-      _ => (_sandLight, _sandDark),
-    };
-    // Soft bands with depth, broken up by per-cell noise.
-    final band = 0.5 + 0.5 * sin(y * 0.7 + x * 0.15);
-    _block(canvas, game, x, y, Color.lerp(light, dark, n * 0.6 + band * 0.3)!);
-    _dot(canvas, game, x, y, n, _grain);
-    if (n > 0.55) _dot(canvas, game, x, y, (n * 3) % 1, _grain);
-    if (above == Tile.empty && y > 0) {
-      // A light rim along every dug edge.
-      _fill.color = _rim;
-      final r = _cellRect(game, x, y);
-      canvas.drawRect(
-        Rect.fromLTWH(r.left, r.top, r.width, game.cell * 0.18),
-        _fill,
-      );
-    }
-    if (y == 0) {
-      _fill.color = _surface;
-      final r = _cellRect(game, x, y);
-      canvas.drawRect(
-        Rect.fromLTWH(r.left, r.top, r.width, game.cell * 0.18),
-        _fill,
-      );
-    }
-  }
-
-  void _renderWater(
-    Canvas canvas,
-    DigFlowGame game,
-    int x,
-    int y,
-    int above,
-    double n,
-  ) {
-    final c = game.cell;
-    final shimmer = 0.5 + 0.5 * sin(game.clock * 3 + x * 0.8 + y * 0.5);
-    _block(
+    canvas.drawPath(ground, _fill..shader = _sandShader(game.fieldRect));
+    _fill.shader = null;
+    _layer(canvas, game, Tile.loose, _loose);
+    _layer(canvas, game, Tile.wet, _wet);
+    _renderGrains(canvas, game);
+    _layer(canvas, game, Tile.rock, AppMaterials.rock, AppMaterials.rockTop);
+    _layer(canvas, game, Tile.stone, _stone, AppMaterials.rock);
+    _layer(canvas, game, Tile.sponge, _sponge);
+    _layer(canvas, game, Tile.soaked, _spongeWet);
+    canvas.drawPath(
+      ground,
+      _stroke
+        ..color = _rim
+        ..strokeWidth = 1.5,
+    );
+    _layer(canvas, game, Tile.metal, _metal, _metalLight);
+    final pulse = 0.5 + 0.5 * sin(game.clock * 5);
+    _layer(
       canvas,
       game,
-      x,
-      y,
-      Color.lerp(_waterDeep, _water, 0.5 + shimmer * 0.5)!,
+      Tile.valve,
+      Color.lerp(_valve, _valvePulse, pulse * 0.5)!,
     );
-    if (above != Tile.water) {
-      final r = _cellRect(game, x, y);
-      _fill.color = _waterTop;
-      canvas.drawRect(
-        Rect.fromLTWH(r.left - 0.25, r.top, r.width + 0.5, c * 0.28),
-        _fill,
-      );
-    } else if (n > 0.85) {
-      _dot(canvas, game, x, y, shimmer, const Color(0x66FFFFFF));
+  }
+
+  static bool _solid(int tile) => Tile.diggable(tile) || Tile.hard(tile);
+
+  Rect? _sandRect;
+  Shader? _sandGradient;
+
+  Shader _sandShader(Rect field) {
+    if (_sandGradient == null || _sandRect != field) {
+      _sandRect = field;
+      _sandGradient = Gradient.linear(field.topCenter, field.bottomCenter, [
+        _sandTop,
+        _sand,
+      ]);
     }
+    return _sandGradient!;
+  }
+
+  /// The cells of [tile] in [color], with a light [edge] when given.
+  void _layer(
+    Canvas canvas,
+    DigFlowGame game,
+    int tile,
+    Color color, [
+    Color? edge,
+  ]) {
+    final cells = game.grid.cells;
+    final shape = _shapeOf(tile)
+        .of((i) => cells[i] == tile, game.fieldRect.topLeft, game.cell);
+    canvas.drawPath(shape, _fill..color = color);
+    if (edge == null) return;
+    canvas.drawPath(
+      shape,
+      _stroke
+        ..color = edge
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  CellShape _shapeOf(int tile) =>
+      _shapes.putIfAbsent(tile, () => CellShape(flowCols, flowRows));
+
+  /// Whether cell [i] holds [liquid], or is a solid next to it.
+  static bool _reaches(List<int> cells, int i, int liquid) {
+    if (cells[i] == liquid) return true;
+    if (!_solid(cells[i]) && cells[i] != Tile.valve) return false;
+    final x = i % flowCols;
+    return (i >= flowCols && cells[i - flowCols] == liquid) ||
+        (i + flowCols < cells.length && cells[i + flowCols] == liquid) ||
+        (x > 0 && cells[i - 1] == liquid) ||
+        (x + 1 < flowCols && cells[i + 1] == liquid);
+  }
+
+  Path _liquid(DigFlowGame game, int liquid) {
+    final cells = game.grid.cells;
+    return _shapeOf(
+      liquid,
+    ).of((i) => _reaches(cells, i, liquid), game.fieldRect.topLeft, game.cell);
+  }
+
+  void _renderWater(Canvas canvas, DigFlowGame game) {
+    final shimmer = 0.5 + 0.5 * sin(game.clock * 3);
+    canvas.drawPath(
+      _liquid(game, Tile.water),
+      _fill..color = Color.lerp(_waterDeep, _water, 0.6 + shimmer * 0.4)!,
+    );
+    canvas.drawRawPoints(
+      PointMode.lines,
+      _surface(game),
+      _stroke
+        ..color = _waterTop
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = game.cell * 0.28,
+    );
+  }
+
+  /// Line pieces along every water cell under open air.
+  Float32List _surface(DigFlowGame game) {
+    final cells = game.grid.cells;
+    final c = game.cell;
+    final points = <double>[];
+    for (var i = flowCols; i < cells.length; i++) {
+      if (cells[i] != Tile.water || cells[i - flowCols] != Tile.empty) continue;
+      final x = game.fieldRect.left + (i % flowCols) * c;
+      final y = game.fieldRect.top + (i ~/ flowCols + 0.14) * c;
+      points.addAll([x, y, x + c, y]);
+    }
+    return Float32List.fromList(points);
+  }
+
+  void _renderLava(Canvas canvas, DigFlowGame game) {
+    if (game.grid.count(Tile.lava) == 0) return;
+    final flicker = 0.5 + 0.5 * sin(game.clock * 4);
+    final shape = _liquid(game, Tile.lava);
+    canvas.drawPath(shape, _fill..color = AppMaterials.lava);
+    canvas.drawPath(
+      shape,
+      _stroke
+        ..color = AppMaterials.lavaCore.withValues(alpha: 0.5 + 0.4 * flicker)
+        ..strokeWidth = game.cell * 0.5,
+    );
+  }
+
+  void _renderGrains(Canvas canvas, DigFlowGame game) {
+    final cells = game.grid.cells;
+    final points = <double>[];
+    for (final at in _grains) {
+      final tile = cells[at.dy.floor() * flowCols + at.dx.floor()];
+      if (!Tile.diggable(tile)) continue;
+      points
+        ..add(game.fieldRect.left + at.dx * game.cell)
+        ..add(game.fieldRect.top + at.dy * game.cell);
+    }
+    canvas.drawRawPoints(
+      PointMode.points,
+      Float32List.fromList(points),
+      _stroke
+        ..color = _grain
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = max(1.5, game.cell * 0.16),
+    );
   }
 
   /// Dry soil in each cup and a water level that rises with its share.
