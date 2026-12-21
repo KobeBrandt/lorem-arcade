@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 import 'glyph_glow_game.dart';
@@ -23,7 +23,7 @@ class GlyphGlowPainter {
   /// Blur of the glow under a lit cell, in logical pixels.
   static const double _glowBlur = 6;
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _wellFill = Paint()..color = AppColors.well;
@@ -39,26 +39,11 @@ class GlyphGlowPainter {
   final Paint _glow = Paint()
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, _glowBlur);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 200) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, GlyphGlowGame game) {
+    _texts.scaler = game.setup.textScaler;
     _drawPanel(canvas, game);
     _drawFocus(canvas, game);
     _drawWells(canvas, game);
@@ -287,7 +272,7 @@ class GlyphGlowPainter {
     final font = _clueFont(game);
     if (game.puzzle.inks == 1) {
       final color = AppColors.text.withValues(alpha: alpha);
-      _paintCentered(canvas, _text('${clue.length}', font, color), box.center);
+      paintCentered(canvas, _text('${clue.length}', font, color), box.center);
       return;
     }
     final color = _inkColor(game, clue.ink);
@@ -298,7 +283,7 @@ class GlyphGlowPainter {
     );
     canvas.drawRRect(pill, _fill..color = color.withValues(alpha: alpha));
     final ink = AppColors.textOnAccent.withValues(alpha: done ? 0.6 : 1);
-    _paintCentered(canvas, _text('${clue.length}', font, ink), box.center);
+    paintCentered(canvas, _text('${clue.length}', font, ink), box.center);
     if (!game.setup.style.showShapes) return;
     drawColorSymbol(
       canvas,
@@ -308,7 +293,4 @@ class GlyphGlowPainter {
       _fill..color = AppColors.textOnAccent.withValues(alpha: 0.6),
     );
   }
-
-  void _paintCentered(Canvas canvas, TextPainter text, Offset center) =>
-      text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
 }

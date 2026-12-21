@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 import 'rail_lay_board.dart';
@@ -21,7 +21,7 @@ class RailLayPainter {
   static const Color _lake = Color(0xFF2F6FB8);
   static const Color _lakeLight = Color(0xFF7FB8F0);
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _wellFill = Paint()..color = AppColors.well;
@@ -37,6 +37,7 @@ class RailLayPainter {
     ..strokeJoin = StrokeJoin.round;
 
   void render(Canvas canvas, RailLayGame game) {
+    _texts.scaler = game.setup.textScaler;
     final grid = game.gridRect;
     final cell = game.cell;
     final board = game.board;
@@ -118,12 +119,12 @@ class RailLayPainter {
     );
     canvas.drawCircle(skip.center, skip.width / 2, _border);
     final textColor = canSkip ? AppColors.text : AppColors.textMuted;
-    _centerText(
+    paintCentered(
       canvas,
       _text('Skip', skip.width * 0.24, textColor),
       skip.center.translate(0, -skip.width * 0.1),
     );
-    _centerText(
+    paintCentered(
       canvas,
       _text('${board.skipsLeft}', skip.width * 0.2, AppColors.textMuted),
       skip.center.translate(0, skip.width * 0.2),
@@ -175,7 +176,7 @@ class RailLayPainter {
     final more = board.tilesLeft - 1 - upcoming.length;
     if (more > 0 && game.nextRects.isNotEmpty) {
       final last = game.nextRects.last;
-      _centerText(
+      paintCentered(
         canvas,
         _text('+$more', last.width * 0.2, AppColors.textMuted),
         Offset(last.center.dx, last.bottom + last.width * 0.2),
@@ -374,26 +375,6 @@ class RailLayPainter {
     }
   }
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 40) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
-
-  void _centerText(Canvas canvas, TextPainter text, Offset center) {
-    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 }

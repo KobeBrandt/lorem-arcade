@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'shikaku_board.dart';
 import 'shikaku_game.dart';
@@ -13,7 +13,7 @@ import 'shikaku_game.dart';
 /// numbers, and the rectangle being dragged with its area. Paints and
 /// texts are cached, so a frame only allocates a few small objects.
 class ShikakuPainter {
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _wellFill = Paint()..color = AppColors.well;
@@ -30,26 +30,11 @@ class ShikakuPainter {
     ..style = PaintingStyle.stroke
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 120) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, ShikakuGame game) {
+    _texts.scaler = game.setup.textScaler;
     final puzzle = game.puzzle;
     final cell = game.cell;
     final grid = game.gridRect;

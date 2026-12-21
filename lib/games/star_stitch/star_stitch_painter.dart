@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/glass_page.dart' show starColor;
 import 'star_stitch_game.dart';
@@ -24,7 +24,7 @@ class StitchPainter {
   static const double _twinkleSpeed = 2.2;
   static const double _pulseSpeed = 4;
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _border = Paint()
@@ -39,6 +39,7 @@ class StitchPainter {
     ..strokeJoin = StrokeJoin.round;
 
   void render(Canvas canvas, StarStitchGame game) {
+    _texts.scaler = game.setup.textScaler;
     final grid = game.gridRect;
     final cell = game.cell;
     final panel = RRect.fromRectAndRadius(
@@ -154,22 +155,6 @@ class StitchPainter {
     return path..close();
   }
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 40) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 }

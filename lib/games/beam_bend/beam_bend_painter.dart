@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 import 'beam_bend_board.dart';
@@ -23,7 +23,7 @@ int beamPaletteIndex(int color) => const [0, 2, 3][(color - 1) % 3];
 /// glass blocks, emitters, targets, the glowing beams and the pieces,
 /// then the tray under the grid and the piece being dragged.
 class BeamBendPainter {
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   /// Whether tints also show their shape, from the style of the game.
   bool _showShapes = false;
@@ -53,26 +53,11 @@ class BeamBendPainter {
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 60) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, BeamBendGame game) {
+    _texts.scaler = game.setup.textScaler;
     final grid = game.gridRect;
     final cell = game.cell;
     final board = game.board;
