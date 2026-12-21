@@ -86,6 +86,16 @@ extension _CogClashActions on CogClashGame {
         'Coins ${shop.coins} · $wave$trait · Fighter ${b.fighterHp.ceil()}';
   }
 
+  /// Zen: without power nothing falls and no coins come in, so a player
+  /// who spent everything gets enough for the cheapest gear.
+  void _helpWhenBroke() {
+    if (battle.powers.any((power) => power > 0)) return;
+    final cheapest = shop.offers.map((gear) => gear.price).reduce(min);
+    if (shop.coins >= cheapest) return;
+    shop.coins = cheapest;
+    _refreshPreview();
+  }
+
   /// A wave fell: interest on the coins kept (the last kills included)
   /// and the reroll price back to the start.
   void _payInterest() {

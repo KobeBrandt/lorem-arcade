@@ -79,6 +79,9 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   static const double _captionHeight = 28;
   static const double _shopHeight = 74;
   static const double _buttonHeight = 56;
+
+  /// Small enough for the Fight button to fit on a short phone.
+  static const double _minCell = 36;
   static const double _gap = 10;
 
   @override
@@ -89,7 +92,7 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     final cw = min(w - 24, 460.0);
     const below = _captionHeight + _shopHeight + _gap + _buttonHeight + 12;
     _cell = max(
-      40.0,
+      _minCell,
       min(cw / MusterField.width, (h - _top - below) / MusterField.height),
     );
     final fw = _cell * MusterField.width;

@@ -458,7 +458,7 @@ void main() {
       // Each enemy loses at most its share; a front shot only finishes
       // the front enemy.
       expect(battle.damageOf(1 << 20, burst: true), wave.hp);
-      expect(battle.damageOf(1 << 20, burst: false), share.round());
+      expect(battle.damageOf(1 << 20, burst: false), share.ceil());
       expect(CogBattle.isBurst(0), isFalse);
       expect(CogBattle.isBurst(1), isTrue);
       expect(CogBattle.intervalOf(1), greaterThan(CogBattle.intervalOf(0)));

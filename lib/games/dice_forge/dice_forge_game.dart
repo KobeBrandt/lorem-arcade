@@ -87,17 +87,46 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
 
   bool get laidOut => dieSize > 0;
 
+  /// Below 1 on a screen too short for every part. Every rectangle is in
+  /// the unscaled layout.
+  double _scale = 1;
+  double get viewScale => _scale;
+
+  /// Height of the foe card: a share of the screen between two limits.
+  static const double _foeShare = 0.16;
+  static const double _minFoe = 100;
+
+  /// Smallest part that still holds its texts and dice wells.
+  static const double minSlotHeight = 76;
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    const pad = 12.0, gap = 10.0;
-    final width = min(size.x, maxWidth) - pad * 2;
-    final left = (size.x - width) / 2;
-    final h = size.y;
-    final foeH = (h * 0.16).clamp(100.0, 140.0);
+    _layOut();
+  }
+
+  /// Lays the screen out for the parts the machine has now.
+  void _layOut() {
+    const pad = 12.0, gap = 10.0, buttonH = 58.0, playerH = 46.0;
+    const dieMax = 72.0, logH = 24.0 + 4 + 4;
+    final rows = _machineRows;
+    final machineH = max(
+      _minOffersHeight,
+      rows * minSlotHeight + (rows - 1) * gap,
+    );
+    final rest =
+        pad * 2 + logH + gap * 3 + playerH + dieMax + 16 + buttonH + machineH;
+    _scale = ArcadeLevelGame.fitScale(
+      size.y,
+      max(rest + _minFoe, rest / (1 - _foeShare)),
+    );
+    final screenW = size.x / _scale;
+    final h = size.y / _scale;
+    final width = min(screenW, maxWidth) - pad * 2;
+    final left = (screenW - width) / 2;
+    final foeH = (h * _foeShare).clamp(_minFoe, 140.0);
     foeRect = Rect.fromLTWH(left, pad, width, foeH);
     logRect = Rect.fromLTWH(left, foeRect.bottom + 4, width, 24);
-    const buttonH = 58.0;
     rerollRect = Rect.fromLTWH(
       left,
       h - pad - buttonH,
@@ -110,14 +139,24 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
       left + width,
       rerollRect.bottom,
     );
-    dieSize = min(72.0, (width - gap * 4) / forgeDiceCount);
+    if (setup.leftHanded) {
+      final right = left + width;
+      fireRect = fireRect.shift(Offset(left - fireRect.left, 0));
+      rerollRect = rerollRect.shift(Offset(right - rerollRect.right, 0));
+    }
+    dieSize = min(dieMax, (width - gap * 4) / forgeDiceCount);
     trayRect = Rect.fromLTWH(
       left,
       rerollRect.top - gap - dieSize - 16,
       width,
       dieSize + 16,
     );
-    playerRect = Rect.fromLTWH(left, trayRect.top - gap - 46, width, 46);
+    playerRect = Rect.fromLTWH(
+      left,
+      trayRect.top - gap - playerH,
+      width,
+      playerH,
+    );
     machineRect = Rect.fromLTRB(
       left,
       logRect.bottom + 4,
@@ -126,12 +165,16 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     );
   }
 
+  int get _machineRows => max(2, (battle.machine.length + 1) ~/ 2);
+
+  /// Room for the three cards of a new part and the line above them.
+  static const double _minOffersHeight = 250;
+
   /// Rectangle of part [slot] of the machine: two columns, as many rows
   /// as needed.
   Rect slotRect(int slot) {
     const gap = 10.0;
-    final count = battle.machine.length;
-    final rows = max(2, (count + 1) ~/ 2);
+    final rows = _machineRows;
     final h = min(108.0, (machineRect.height - gap * (rows - 1)) / rows);
     final w = (machineRect.width - gap) / 2;
     final top =
@@ -212,7 +255,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   @override
   void onTapUp(TapUpEvent event) {
     if (!laidOut || result.value != null) return;
-    tapAt(event.canvasPosition.toOffset());
+    tapAt(event.canvasPosition.toOffset() / _scale);
   }
 
   /// Handles a tap at [p] on the screen. Public for tests.
@@ -364,6 +407,8 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// Picks offer [index] while choosing a new part.
   void choose(int index) {
     if (!battle.choose(index)) return;
+    // The new part may need another row.
+    if (laidOut) _layOut();
     setup.sounds.complete(2);
     if (setup.haptics) HapticFeedback.lightImpact();
     log = 'New foe: ${battle.foe.name}';
@@ -375,7 +420,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     super.onDragStart(event);
     if (_pointer != null || !laidOut || result.value != null) return;
     if (battle.phase != ForgePhase.placing) return;
-    final p = event.canvasPosition.toOffset();
+    final p = event.canvasPosition.toOffset() / _scale;
     final die = _dieAt(p);
     if (die == null) return;
     final slot = battle.slotOf(die);
@@ -389,7 +434,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   @override
   void onDragUpdate(DragUpdateEvent event) {
     if (event.pointerId != _pointer) return;
-    dragAt += event.localDelta.toOffset();
+    dragAt += event.localDelta.toOffset() / _scale;
   }
 
   @override
@@ -442,7 +487,11 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// offer cards while picking a new part. A tap does what a finger tap
   /// on it does.
   @override
-  List<ArcadeSemanticsNode> get semanticsNodes {
+  List<ArcadeSemanticsNode> get semanticsNodes => [
+    for (final node in _layoutNodes) node.scaled(_scale),
+  ];
+
+  List<ArcadeSemanticsNode> get _layoutNodes {
     if (!laidOut || result.value != null) return const [];
     final b = battle;
     if (b.phase == ForgePhase.choosing) {
@@ -524,7 +573,12 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
 
   @override
   void render(Canvas canvas) {
-    if (laidOut) _painter.render(canvas, this);
+    if (laidOut) {
+      canvas.save();
+      canvas.scale(_scale);
+      _painter.render(canvas, this);
+      canvas.restore();
+    }
     super.render(canvas);
   }
 }

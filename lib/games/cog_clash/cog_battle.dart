@@ -174,7 +174,9 @@ class CogBattle {
     final frontHp = waveHp - (alive - 1) * share;
     final others = burst ? (alive - 1) * min(hit, share) : 0;
     final dealt = min(hit.toDouble(), frontHp) + others;
-    return min(waveHp, max(1, dealt.round()));
+    // Round a killing hit up, or a sliver keeps the dead enemy standing.
+    final whole = hit >= frontHp ? dealt.ceil() : dealt.round();
+    return min(waveHp, max(1, whole));
   }
 
   void _startWave(int index) {

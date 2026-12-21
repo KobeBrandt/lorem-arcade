@@ -157,7 +157,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   /// The arena, every socket, the offers with their locks, reroll and the
   /// coin pill. Placing by screen reader: tap an offer, then a socket.
   @override
-  List<ArcadeSemanticsNode> get semanticsNodes => _semanticsNodeList();
+  List<ArcadeSemanticsNode> get semanticsNodes => [
+    for (final node in _semanticsNodeList()) node.scaled(_scale),
+  ];
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -180,14 +182,18 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   late Path _gearWeapon;
   late Path _gearOffer;
 
+  /// Smallest socket and arena, and the arena's share of the height.
+  static const double _minCell = 48;
+  static const double _minArena = 120;
+  static const double _arenaShare = 0.24;
+
+  /// Below 1 on a screen too short for the smallest layout. Every
+  /// rectangle is in the unscaled layout.
+  double _scale = 1;
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    final w = size.x;
-    final h = size.y;
-    final cw = min(w - 32, 460.0);
-    final left = (w - cw) / 2;
-    final arenaHeight = (h * 0.24).clamp(120.0, 200.0);
     const fixed =
         _top +
         _gap +
@@ -197,9 +203,20 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
         _gap +
         _buttonHeight +
         12;
+    // A short phone cannot hold the smallest layout: draw it smaller.
+    const smallest = fixed + _minCell * CogLevel.rows + 2 * _pad;
+    _scale = ArcadeLevelGame.fitScale(
+      size.y,
+      max(smallest + _minArena, smallest / (1 - _arenaShare)),
+    );
+    final w = size.x / _scale;
+    final h = size.y / _scale;
+    final cw = min(w - 32, 460.0);
+    final left = (w - cw) / 2;
+    final arenaHeight = (h * _arenaShare).clamp(_minArena, 200.0);
     final boardSpace = h - fixed - arenaHeight;
     final cell = max(
-      48.0,
+      _minCell,
       min(
         (cw - 2 * _pad) / CogLevel.cols,
         (boardSpace - 2 * _pad) / CogLevel.rows,
@@ -241,6 +258,10 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
       cw - rerollW - 10,
       _buttonHeight,
     );
+    if (setup.leftHanded) {
+      _wavePill = _wavePill.shift(Offset(left - _wavePill.left, 0));
+      _rerollRect = _rerollRect.shift(Offset(left + cw - _rerollRect.right, 0));
+    }
     _gearSmall = gearPath(_cell * 0.42, 10);
     _gearWeapon = gearPath(_cell * 0.47, 12, depth: 0.2);
     _gearOffer = gearPath(_offerGearRadius, 10);
@@ -270,7 +291,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   @override
   void onTapDown(TapDownEvent event) {
     if (!_layoutReady || isOver) return;
-    final p = event.canvasPosition.toOffset();
+    final p = event.canvasPosition.toOffset() / _scale;
     for (var i = 0; i < _lockRects.length; i++) {
       if (_lockRects[i].contains(p)) {
         toggleLock(i);
@@ -395,7 +416,10 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     final clearedBefore = battle.wavesCleared;
     final revivesBefore = battle.revives;
     battle.advance(frame);
-    if (battle.revives > revivesBefore) setup.sounds.whoosh();
+    if (battle.revives > revivesBefore) {
+      setup.sounds.whoosh();
+      _helpWhenBroke();
+    }
     if (wasWaiting && !battle.isWaiting) setup.sounds.whoosh();
     // Defeated enemies pay coins.
     final earned = battle.coinsEarned - _coinsSeen;
@@ -447,6 +471,8 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   void render(Canvas canvas) {
     super.render(canvas);
     if (!_layoutReady) return;
+    canvas.save();
+    canvas.scale(_scale);
     _renderArena(canvas);
     _renderHeader(canvas);
     _renderBoard(canvas);
@@ -454,6 +480,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
     _renderBursts(canvas);
     _renderPopups(canvas);
     _renderReject(canvas);
+    canvas.restore();
   }
 
   /// True when the run has waves of more than one kind, so the arena

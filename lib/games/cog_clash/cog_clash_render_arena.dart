@@ -266,7 +266,9 @@ extension _CogClashRenderArena on CogClashGame {
 
   void _renderFighter(Canvas canvas, CogBattle b, double unit) {
     final base = _arenaPoint(CogBattle.fighterX, 0);
-    final shake = b.inContact ? sin(_time * 40) * 1.5 : 0.0;
+    final shake = b.inContact && !setup.reduceMotion
+        ? sin(_time * 40) * 1.5
+        : 0.0;
     final body = Rect.fromCenter(
       center: base - Offset(-shake, unit * 0.85),
       width: unit * 1.1,
