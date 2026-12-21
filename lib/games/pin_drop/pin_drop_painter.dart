@@ -1,9 +1,10 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight, TextAlign;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
+import '../../arcade/cell_shape.dart';
 import '../../ui/app_theme.dart';
 import 'pin_drop_game.dart';
 import 'pin_drop_levels.dart';
@@ -15,51 +16,33 @@ import 'pin_drop_model.dart';
 class PinDropPainter {
   static const Color gold = Color(0xFFFFD36E);
   static const Color goldDeep = Color(0xFFC8902E);
-  static const Color lavaMid = Color(0xFFFF6A2A);
-  static const Color lavaCore = Color(0xFFFFC14D);
-  static const Color waterMid = Color(0xFF3FA9F5);
-  static const Color waterLight = Color(0xFF9EE6FF);
+  static const Color lavaMid = AppMaterials.lava;
+  static const Color lavaCore = AppMaterials.lavaCore;
+  static const Color waterMid = AppMaterials.water;
+  static const Color waterLight = AppMaterials.waterTop;
   static const Color steam = Color(0xFFE8F1F8);
   static const Color sand = Color(0xFFE3C58E);
-  static const Color stone = Color(0xFF7D7694);
+  static const Color stone = AppMaterials.rockTop;
   static const Color bomb = Color(0xFF2B2638);
-  static const Color rock = Color(0xFF231E35);
-  static const Color rockEdge = Color(0xFF3A3256);
+  static const Color rock = AppMaterials.earth;
+  static const Color rockEdge = AppMaterials.earthTop;
 
   /// Seconds a pulled pin takes to slide out.
   static const double slideTime = 0.35;
 
-  final Map<String, TextPainter> _texts = {};
-  Path? _walls;
-  double _wallsCell = 0;
-  Offset _wallsOrigin = Offset.zero;
+  final CanvasTexts _texts = CanvasTexts();
+  CellShape? _walls;
 
   final Paint _fill = Paint();
   final Paint _stroke = Paint()..style = PaintingStyle.stroke;
   final Paint _glow = Paint()
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|${size.toStringAsFixed(1)}|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 40) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, PinDropGame game) {
+    _texts.scaler = game.setup.textScaler;
     final panel = RRect.fromRectAndRadius(
       game.board.inflate(4),
       const Radius.circular(AppRadii.tube),
@@ -82,42 +65,21 @@ class PinDropPainter {
     );
   }
 
-  Path _wallPath(PinDropGame game) {
-    final v = game.vault;
-    final path = Path();
-    for (var y = 0; y < v.rows; y++) {
-      for (var x = 0; x < v.cols; x++) {
-        if (v.tileAt(x, y) != Tile.wall) continue;
-        path.addRect(
-          Rect.fromLTWH(
-            game.board.left + x * game.cell,
-            game.board.top + y * game.cell,
-            game.cell + 0.5,
-            game.cell + 0.5,
-          ),
-        );
-      }
-    }
-    return path;
-  }
-
   void _renderWalls(Canvas canvas, PinDropGame game) {
-    if (_walls == null ||
-        _wallsCell != game.cell ||
-        _wallsOrigin != game.board.topLeft) {
-      _walls = _wallPath(game);
-      _wallsCell = game.cell;
-      _wallsOrigin = game.board.topLeft;
-    }
-    canvas.drawPath(_walls!, _fill..color = rock);
-    canvas.drawPath(
-      _walls!,
-      _stroke
-        ..strokeWidth = 1
-        ..color = rockEdge,
-    );
     final v = game.vault;
     final c = game.cell;
+    final walls = (_walls ??= CellShape(v.cols, v.rows)).of(
+      (i) => v.tileAt(i % v.cols, i ~/ v.cols) == Tile.wall,
+      game.board.topLeft,
+      c,
+    );
+    canvas.drawPath(walls, _fill..color = rock);
+    canvas.drawPath(
+      walls,
+      _stroke
+        ..strokeWidth = 1.5
+        ..color = AppColors.glassBorder,
+    );
     for (var y = 0; y < v.rows; y++) {
       for (var x = 0; x < v.cols; x++) {
         if (v.tileAt(x, y) != Tile.crack) continue;
@@ -127,7 +89,10 @@ class PinDropPainter {
           c,
           c,
         );
-        canvas.drawRect(r.deflate(0.5), _fill..color = rockEdge);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(r.deflate(0.5), Radius.circular(c * 0.2)),
+          _fill..color = rockEdge,
+        );
         final path = Path()
           ..moveTo(r.left, r.top + c * 0.3)
           ..lineTo(r.left + c * 0.35, r.top + c * 0.6)
@@ -366,33 +331,14 @@ class PinDropPainter {
 
   void _renderHint(Canvas canvas, PinDropGame game) {
     final hint = game.level.hint;
-    if (hint.isEmpty) return;
-    final c = game.cell;
-    final color = game.hasProgress ? AppColors.textMuted : AppColors.text;
-    final width = game.board.width - c * 2;
-    final key = '$hint|$width|${color.toARGB32()}';
-    if (_hintKey != key) {
-      _hintKey = key;
-      _hint = TextPainter(
-        text: TextSpan(
-          text: hint,
-          style: TextStyle(
-            fontSize: max(13.0, c * 0.6),
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: width);
-    }
-    final text = _hint!;
-    text.paint(
+    final board = game.board;
+    paintTip(
       canvas,
-      Offset(game.board.center.dx - text.width / 2, game.board.top + c * 0.8),
+      _texts,
+      hint,
+      Offset(board.center.dx, board.top + 32),
+      board.width - 24,
+      color: game.hasProgress ? AppColors.textMuted : AppColors.text,
     );
   }
-
-  String _hintKey = '';
-  TextPainter? _hint;
 }
