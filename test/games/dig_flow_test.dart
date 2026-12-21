@@ -281,6 +281,49 @@ void main() {
     });
   });
 
+  group('Digging by taps', () {
+    Point<double> spotOf(Point<double> p) => DigFlowGame.spotCenter(
+      p.y ~/ (flowRows / DigFlowGame.spotRows),
+      p.x ~/ (flowCols / DigFlowGame.spotCols),
+    );
+
+    test('taps on spots win a level', () {
+      final game = _game(1)..onGameResize(Vector2(411, 780));
+      for (final path in game.level.paths) {
+        game.moveDigger(spotOf(path.first));
+        for (var i = 1; i < path.length; i++) {
+          final steps = max(1, path[i - 1].distanceTo(path[i]).ceil());
+          for (var k = 0; k <= steps; k++) {
+            final at = path[i - 1] + (path[i] - path[i - 1]) * (k / steps);
+            if (spotOf(at) != game.digger) game.digTo(spotOf(at));
+          }
+        }
+      }
+      expect(game.dug, greaterThan(0));
+      game.openValve();
+      for (var i = 0; i < 6000 && game.result.value == null; i++) {
+        game.tick();
+      }
+      expect(game.result.value?.won, isTrue);
+    });
+
+    test('nodes say what is there and dig on a tap', () {
+      final game = _game(1)..onGameResize(Vector2(411, 780));
+      final spots = game.semanticsNodes
+          .where((n) => n.label.contains(', sand'))
+          .toList();
+      expect(spots, isNotEmpty);
+      spots.first.onLongPress!();
+      expect(game.dug, 0);
+      expect(
+        game.semanticsNodes.where((n) => n.label.contains('digger here')),
+        hasLength(1),
+      );
+      spots[1].onTap!();
+      expect(game.dug, greaterThan(0));
+    });
+  });
+
   group('Zen', () {
     test('an open valve with no tunnel puts the field back', () {
       final game = DigFlowGame(zenSetup(1));

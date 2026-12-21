@@ -228,6 +228,7 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     }
     zenResets++;
     grid = level.grid.copy();
+    digger = null;
     dug = 0;
     _milestone = 0;
     _accumulator = 0;
@@ -302,12 +303,88 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     fieldRect.top + bottom * cell,
   );
 
-  /// The tank (a tap opens the valve) and the cups. Digging stays a
-  /// drag: tunnels through the sand have no sensible step by step form.
+  // Digging by taps: the field is split into spots, and a tap digs a
+  // straight tunnel from the digger to the spot.
+  static const int spotCols = 7;
+  static const int spotRows = 10;
+  static const int _spotWidth = flowCols ~/ spotCols;
+  static const int _spotHeight = flowRows ~/ spotRows;
+
+  /// Where the last tap dug, in cell units, or null before the first.
+  Point<double>? digger;
+
+  static Point<double> spotCenter(int row, int col) =>
+      Point((col + 0.5) * _spotWidth, (row + 0.5) * _spotHeight);
+
+  /// Digs from the [digger] to [to], or only there on the first tap.
+  void digTo(Point<double> to) {
+    if (result.value != null) return;
+    _blockedThisStroke = false;
+    digStroke(digger ?? to, to);
+    digger = to;
+  }
+
+  /// Moves the digger without digging, to start another tunnel.
+  void moveDigger(Point<double> to) {
+    digger = to;
+    setup.sounds.tap();
+  }
+
+  /// What is in the spot, the most important first.
+  String _spotWords(int row, int col) {
+    final found = <int>{
+      for (var y = row * _spotHeight; y < (row + 1) * _spotHeight; y++)
+        for (var x = col * _spotWidth; x < (col + 1) * _spotWidth; x++)
+          grid.at(x, y),
+    };
+    final words = [
+      for (final (tile, name) in const [
+        (Tile.lava, 'lava'),
+        (Tile.metal, 'wall'),
+        (Tile.rock, 'rock'),
+        (Tile.stone, 'stone'),
+        (Tile.sponge, 'sponge'),
+        (Tile.soaked, 'full sponge'),
+        (Tile.water, 'water'),
+        (Tile.empty, 'tunnel'),
+        (Tile.loose, 'loose sand'),
+      ])
+        if (found.contains(tile)) name,
+    ];
+    final here = digger == spotCenter(row, col) ? ', digger here' : '';
+    return '${cellName(row, col)}, '
+        '${words.isEmpty ? 'sand' : words.join(' and ')}$here';
+  }
+
+  bool _isFree(Point<double> spot) =>
+      !onTank(spot) &&
+      !level.cups.any((c) => (spot.x - c.x).abs() <= 3 && spot.y >= c.top);
+
+  List<ArcadeSemanticsNode> get _spotNodes => [
+    for (var row = 0; row < spotRows; row++)
+      for (var col = 0; col < spotCols; col++)
+        if (_isFree(spotCenter(row, col)))
+          ArcadeSemanticsNode(
+            rect: _cellsRect(
+              col * _spotWidth,
+              row * _spotHeight,
+              (col + 1) * _spotWidth,
+              (row + 1) * _spotHeight,
+            ),
+            label: _spotWords(row, col),
+            onTap: () => digTo(spotCenter(row, col)),
+            onLongPress: () => moveDigger(spotCenter(row, col)),
+          ),
+  ];
+
+  /// Spots of sand (a tap digs a tunnel there from the last spot, a long
+  /// press starts a new one), the tank (a tap opens the valve) and the
+  /// cups (a tap digs to the opening).
   @override
   List<ArcadeSemanticsNode> get semanticsNodes {
     if (cell <= 1) return const [];
     return [
+      ..._spotNodes,
       ArcadeSemanticsNode(
         rect: _cellsRect(
           level.tankLeft,
@@ -317,7 +394,8 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
         ),
         label: opened
             ? 'Tank, valve open'
-            : 'Tank, valve closed, tap to open. Dig a path first',
+            : 'Tank, valve closed, tap to open. First tap spots from here to '
+                  'the cup to dig a tunnel',
         onTap: opened ? null : openValve,
       ),
       for (var g = 0; g < level.cups.length; g++)
@@ -330,7 +408,9 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
           ),
           label:
               'Cup${level.cups.length > 1 ? ' ${g + 1}' : ''}, water '
-              '${min(grid.goalTotals[g], level.need[g])} of ${level.need[g]}',
+              '${min(grid.goalTotals[g], level.need[g])} of ${level.need[g]}'
+              '${opened ? '' : ', tap to dig to it'}',
+          onTap: opened ? null : () => digTo(level.cups[g].mouth),
         ),
     ];
   }
