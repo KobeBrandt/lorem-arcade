@@ -24,7 +24,9 @@ abstract class MusicOutput {
 /// Plays music with one looping audioplayers player, straight from the
 /// synthesized bytes, so no file is written.
 class AudioPlayerMusicOutput implements MusicOutput {
-  final AudioPlayer _player = AudioPlayer(playerId: 'music');
+  // Nothing reads the position, so do not ask for it every frame.
+  final AudioPlayer _player = AudioPlayer(playerId: 'music')
+    ..positionUpdater = null;
 
   /// Music mixes with other audio and never takes audio focus, like the
   /// sound effects.
@@ -163,6 +165,13 @@ class MusicPlayer with WidgetsBindingObserver {
     _loaded = track;
     _paused = false;
     await _guard(() => _output.play(wav, _effectiveVolume));
+    // A pause or stop during the slow start came too early to work.
+    if (_loaded == null) {
+      await _guard(_output.stop);
+    } else if (!_foreground) {
+      _paused = true;
+      await _guard(_output.pause);
+    }
   }
 
   Future<void> _stop() async {

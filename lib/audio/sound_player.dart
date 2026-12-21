@@ -203,8 +203,21 @@ class SoundPlayer implements GameSounds {
   }
 
   void _play(String file) {
-    _guard(() => FlameAudio.play(file, audioContext: gameAudioContext()));
+    _guard(() async {
+      final player = await FlameAudio.play(
+        file,
+        audioContext: gameAudioContext(),
+      );
+      // Android never says when a low-latency sound ends. Without this the
+      // player would stay forever and ask for its position every frame.
+      player.positionUpdater = null;
+      Timer(_oneShotLife, () => _guard(player.dispose));
+      return null;
+    });
   }
+
+  /// How long a one-shot player is kept; longer than every sound file.
+  static const Duration _oneShotLife = Duration(seconds: 2);
 
   /// Runs [action] and swallows both sync and async errors.
   void _guard(Future<Object?> Function() action) {
