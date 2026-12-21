@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/seat_style.dart';
 import 'spoke_model.dart';
@@ -39,7 +39,7 @@ class SpokePainter {
   static const int sparkColor = 1;
   static const int moonColor = 2;
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _border = Paint()
@@ -53,30 +53,11 @@ class SpokePainter {
   final Paint _glow = Paint()
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 60) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
-
-  void _centerText(Canvas canvas, TextPainter text, Offset center) {
-    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, SpokeSpinGame game) {
+    _texts.scaler = game.setup.textScaler;
     final panel = RRect.fromRectAndRadius(
       game.viewRect,
       const Radius.circular(AppRadii.tube),
@@ -296,13 +277,18 @@ class SpokePainter {
     }
     // A duel has no quiver to count and a single life.
     if (game.duelStarter != null) return;
-    _centerText(
+    paintCentered(
       canvas,
       _text('×${play.quiver}', 18, AppColors.text),
       base + const Offset(56, -14),
     );
     if (!play.zen) {
-      _renderLives(canvas, base + const Offset(-56, -14), play.lives);
+      paintHearts(
+        canvas,
+        base + const Offset(-30 - heartStep * 2, -14),
+        play.lives,
+        startLives,
+      );
     }
   }
 
@@ -311,21 +297,6 @@ class SpokePainter {
   Color _loadedColor(SpokeSpinGame game) {
     final turn = game.shooter;
     return turn == null ? AppColors.accentMint : seatColor(turn);
-  }
-
-  void _renderLives(Canvas canvas, Offset center, int lives) {
-    for (var i = 0; i < startLives; i++) {
-      final at = center + Offset((i - 1) * lifeGap, 0);
-      if (i < lives) {
-        _fill.color = AppColors.danger;
-        canvas.drawCircle(at, 4.5, _fill);
-      } else {
-        _stroke
-          ..strokeWidth = 1.5
-          ..color = AppColors.glassBorder;
-        canvas.drawCircle(at, 4.5, _stroke);
-      }
-    }
   }
 
   void _renderDebris(Canvas canvas, SpokeSpinGame game) {
@@ -349,16 +320,15 @@ class SpokePainter {
     final hint = game.hint;
     if (hint.isNotEmpty) {
       final turn = game.shooter;
-      _centerText(
-        canvas,
-        turn == null
-            ? _text(hint, 15, AppColors.textMuted)
-            : _text(hint, duelHintSize, seatColor(turn)),
-        Offset(game.viewRect.center.dx, top),
-      );
+      final at = Offset(game.viewRect.center.dx, top);
+      if (turn == null) {
+        paintTip(canvas, _texts, hint, at, game.viewRect.width - 24);
+      } else {
+        paintCentered(canvas, _text(hint, duelHintSize, seatColor(turn)), at);
+      }
     }
     if (game.endless && game.play.pause > 0) {
-      _centerText(
+      paintCentered(
         canvas,
         _text('Core ${game.play.score} cleared', 26, AppColors.text),
         Offset(game.viewRect.center.dx, top + 36),
