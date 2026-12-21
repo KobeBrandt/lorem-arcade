@@ -108,6 +108,16 @@ class GlyphGlowGame extends ArcadeLevelGame
       SolveRun.timed(slips: board.slips, seconds: playTime);
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    final [row, col, ink] = move.split(' ').map(int.parse).toList();
+    tool.value = ink;
+    markCell(row, col);
+  }
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -271,6 +281,7 @@ class GlyphGlowGame extends ArcadeLevelGame
     final outcome = board.mark(row, col, tool.value);
     if (outcome == GlyphOutcome.ignored) return outcome;
     _touched = true;
+    logMove('$row $col ${tool.value}');
     lastMarked = puzzle.index(row, col);
     markGlow = 1;
     _feedback(outcome);

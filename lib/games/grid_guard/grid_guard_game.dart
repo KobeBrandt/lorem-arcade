@@ -83,6 +83,29 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (move == _undoMove) return undo();
+    final [hero, slot, target, dest, dir] = move
+        .split(' ')
+        .map(int.parse)
+        .toList();
+    play(
+      GuardMove(
+        hero: hero,
+        slot: slot,
+        target: target,
+        dest: dest,
+        strikeDir: dir,
+      ),
+    );
+  }
+
+  static const String _undoMove = 'z';
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -190,6 +213,7 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
       return;
     }
     state = _history.removeLast();
+    logMove(_undoMove);
     selectedSlot = -1;
     flashes.clear();
     setup.sounds.whoosh();
@@ -201,6 +225,10 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
     if (result.value != null) return;
     _history.add(state.clone());
     final report = state.play(move);
+    logMove(
+      '${move.hero} ${move.slot} ${move.target} ${move.dest} '
+      '${move.strikeDir}',
+    );
     selectedSlot = -1;
     for (final cell in report.hits) {
       flashes.add(GuardFlash(cell));

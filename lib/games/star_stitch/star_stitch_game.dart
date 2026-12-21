@@ -56,6 +56,18 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   bool get hasProgress => _touched;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    final cell = int.parse(move.substring(1));
+    move.startsWith(_dragMove) ? _dragTo(cell) : tapCell(cell);
+  }
+
+  static const String _tapMove = 't';
+  static const String _dragMove = 'o';
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -103,7 +115,7 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     final hit = cellAt(event.localEndPosition.toOffset());
     if (hit == _dragCell) return;
     _dragCell = hit;
-    if (hit != null && hit != board.head) _apply(board.dragOver(hit));
+    if (hit != null && hit != board.head) _dragTo(hit);
   }
 
   @override
@@ -121,10 +133,15 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// A tap on [index]. Public for tests and the screen reader.
   StitchMove tapCell(int index) {
     if (result.value != null) return StitchMove.ignored;
-    return _apply(board.tap(index));
+    return _apply(board.tap(index), '$_tapMove$index');
   }
 
-  StitchMove _apply(StitchMove move) {
+  void _dragTo(int index) {
+    if (result.value != null) return;
+    _apply(board.dragOver(index), '$_dragMove$index');
+  }
+
+  StitchMove _apply(StitchMove move, String code) {
     switch (move) {
       case StitchMove.ignored:
         return move;
@@ -139,6 +156,7 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
         if (setup.haptics) HapticFeedback.mediumImpact();
     }
     _touched = true;
+    logMove(code);
     _updateStatus();
     if (board.solved) {
       if (setup.haptics) HapticFeedback.heavyImpact();

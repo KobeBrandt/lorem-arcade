@@ -49,6 +49,24 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => board.moves > 0;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    switch (move) {
+      case _undoMove:
+        useUndo();
+      case _backMove:
+        useSendBack();
+      default:
+        tapTile(int.parse(move));
+    }
+  }
+
+  static const String _undoMove = 'z';
+  static const String _backMove = 'b';
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -125,6 +143,7 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
         setup.sounds.complete(min(board.clears, 4));
         if (setup.haptics) HapticFeedback.lightImpact();
     }
+    logMove('$i');
     _afterChange();
     return outcome;
   }
@@ -132,6 +151,7 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
   /// Uses the one-use Undo. Public for tests.
   bool useUndo() {
     if (result.value != null || !board.undo()) return false;
+    logMove(_undoMove);
     setup.sounds.whoosh();
     _afterChange();
     return true;
@@ -140,6 +160,7 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
   /// Uses the one-use "send back" tool. Public for tests.
   bool useSendBack() {
     if (result.value != null || !board.sendBack()) return false;
+    logMove(_backMove);
     setup.sounds.whoosh();
     _afterChange();
     return true;

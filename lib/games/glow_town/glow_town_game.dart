@@ -100,6 +100,18 @@ class GlowTownGame extends ArcadeLevelGame
   }
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (move == _undoMove) return undo();
+    final [piece, cell] = move.split(' ').map(int.parse).toList();
+    build(TownPiece.values[piece], cell);
+  }
+
+  static const String _undoMove = 'z';
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -197,6 +209,7 @@ class GlowTownGame extends ArcadeLevelGame
     if (result.value != null || !state.canPlace(piece, cell)) return;
     _history.add(state.clone());
     final points = state.place(piece, cell);
+    logMove('${piece.index} $cell');
     pops.add(TownPop(cell, points));
     if (state.left[piece.index] == 0) selected = null;
     _feedback(points);
@@ -230,6 +243,7 @@ class GlowTownGame extends ArcadeLevelGame
       return;
     }
     state = _history.removeLast();
+    logMove(_undoMove);
     pops.clear();
     setup.sounds.whoosh();
     _updateStatus();

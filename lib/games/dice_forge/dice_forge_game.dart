@@ -83,6 +83,40 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   bool get hasProgress => _touched;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    final args = move.substring(1).split(' ');
+    int at(int i) => int.parse(args[i]);
+    switch (move[0]) {
+      case _placeMove:
+        placeDie(at(0), at(1));
+      case _takeMove:
+        _takeBack(at(0));
+      case _rerollMove:
+        rerollDie(at(0));
+      case _chooseMove:
+        choose(at(0));
+      case _fireMove:
+        fire();
+    }
+  }
+
+  static const String _placeMove = 'p';
+  static const String _takeMove = 'u';
+  static const String _rerollMove = 'r';
+  static const String _chooseMove = 'c';
+  static const String _fireMove = 'f';
+
+  /// Takes [die] out of its part. False when the part is locked.
+  bool _takeBack(int die) {
+    if (!battle.unplace(die)) return false;
+    logMove('$_takeMove$die');
+    return true;
+  }
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   bool get laidOut => dieSize > 0;
@@ -295,7 +329,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
       if (setup.haptics) HapticFeedback.selectionClick();
       return;
     }
-    if (battle.unplace(die)) {
+    if (_takeBack(die)) {
       _touched = true;
       setup.sounds.tap();
       _updateStatus();
@@ -315,6 +349,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   bool placeDie(int die, int slot) {
     final ok = battle.place(die, slot);
     if (ok) {
+      logMove('$_placeMove$die $slot');
       _touched = true;
       selected = null;
       setup.sounds.tap();
@@ -330,6 +365,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// Rerolls die [die] in the tray. Returns false without rerolls.
   bool rerollDie(int die) {
     if (!battle.reroll(die)) return false;
+    logMove('$_rerollMove$die');
     _touched = true;
     setup.sounds.whoosh();
     _updateStatus();
@@ -341,6 +377,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     final foeName = battle.foe.name;
     final report = battle.fire();
     if (report == null) return;
+    logMove(_fireMove);
     _touched = true;
     selected = null;
     final parts = <String>[];
@@ -407,6 +444,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// Picks offer [index] while choosing a new part.
   void choose(int index) {
     if (!battle.choose(index)) return;
+    logMove('$_chooseMove$index');
     // The new part may need another row.
     if (laidOut) _layOut();
     setup.sounds.complete(2);
@@ -466,8 +504,10 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
       return;
     }
     if (target == from) return;
-    if (from >= 0) battle.unplace(die);
-    if (!placeDie(die, target) && from >= 0) battle.place(die, from);
+    if (from >= 0) _takeBack(die);
+    if (!placeDie(die, target) && from >= 0 && battle.place(die, from)) {
+      logMove('$_placeMove$die $from');
+    }
   }
 
   @override

@@ -111,6 +111,12 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => _touched;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) => tapBlock(int.parse(move));
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -171,6 +177,7 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
         _mistake();
     }
     _touched = true;
+    logMove('$id');
     _updateStatus();
     if (board.cleared) {
       if (setup.haptics) HapticFeedback.heavyImpact();

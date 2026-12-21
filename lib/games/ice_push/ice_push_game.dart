@@ -63,6 +63,18 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   bool get hasProgress => board.moves > 0;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (move == _undoMove) return undo();
+    slide(Slide.values[int.parse(move)]);
+    _endAnimation();
+  }
+
+  static const String _undoMove = 'z';
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -102,6 +114,7 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
       setup.sounds.blocked();
       return;
     }
+    logMove('${direction.index}');
     animating = move;
     _animTime = 0;
     if (move.kicked) {
@@ -120,6 +133,7 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
     // The slide that just ended may have won the level.
     if (result.value != null) return;
     if (board.undo()) {
+      logMove(_undoMove);
       setup.sounds.tap();
       _updateStatus();
     } else {

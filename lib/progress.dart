@@ -341,6 +341,45 @@ class Progress {
 
   Future<void> unlockStarStitch() => _prefs.setBool(_stitchUnlockedKey, true);
 
+  // Unfinished levels of the turn-based hub games.
+
+  static String _savedLevelKey(String id) => 'saved_game_$id';
+
+  /// Keeps the unfinished [level] of the hub game [id]: its [moves], and
+  /// the counters they led to as a [check].
+  Future<void> saveGameLevel(
+    String id, {
+    required int level,
+    required List<String> moves,
+    required String check,
+  }) => _prefs.setString(
+    _savedLevelKey(id),
+    jsonEncode({'level': level, 'moves': moves, 'check': check}),
+  );
+
+  Future<void> clearGameLevel(String id) => _prefs.remove(_savedLevelKey(id));
+
+  /// The saved moves and counters of [level] of the hub game [id], or
+  /// null. Broken data and another level count as none.
+  ({List<String> moves, String check})? savedGameLevel(String id, int level) {
+    final raw = _prefs.getString(_savedLevelKey(id));
+    if (raw == null) return null;
+    try {
+      if (jsonDecode(raw)
+          case {
+            'level': final int saved,
+            'moves': final List<Object?> moves,
+            'check': final String check,
+          }
+          when saved == level) {
+        return (moves: moves.cast<String>().toList(), check: check);
+      }
+    } on Object {
+      // Not a saved level.
+    }
+    return null;
+  }
+
   // Endless runs of hub games.
 
   /// Points of all endless runs of one hub game: `points_{id}`.

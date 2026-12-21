@@ -137,6 +137,12 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => _touched;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) => tapRoom(int.parse(move));
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -224,6 +230,7 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
         break;
     }
     _touched = true;
+    logMove('$room');
     _land();
     hopFrom = heroAt;
     hopTo = spotIn(room);

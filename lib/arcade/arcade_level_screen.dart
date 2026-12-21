@@ -58,6 +58,11 @@ import 'share_code.dart';
 /// played. A still turn-based game stops drawing, see
 /// [ArcadeLevelGame.wake].
 ///
+/// An unfinished level of a turn-based game ([ArcadeLevelGame.canResume])
+/// is kept when the player leaves or the app goes to the background, and
+/// goes on where it was. Only for the level reached: an earlier level
+/// played again never replaces it.
+///
 /// For screen readers it reads the game's [ArcadeLevelGame.semanticsSummary]
 /// and [ArcadeLevelGame.semanticsNodes] every [semanticsInterval] and
 /// right after a screen reader tap.
@@ -238,15 +243,59 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     final create = widget.endless
         ? widget.game.createEndless!
         : widget.game.create;
-    final game = create(_setup());
+    final game = _resumed(create) ?? create(_setup());
     // A screen reader acts without touches, so the game keeps drawing.
     game.mayRest = !SemanticsBinding.instance.semanticsEnabled;
     game.result.addListener(_onResult);
+    if (game.result.value != null) {
+      // The app closed between the last move and the result card.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onResult());
+    }
     if (!widget.endless) {
       // The next level is ready by the time this one is won.
       unawaited(widget.game.prepare(_level + 1) ?? Future.value());
     }
     return game;
+  }
+
+  /// Whether an unfinished [_level] is kept.
+  bool get _keepsLevel =>
+      _game.canResume &&
+      !_oneOff &&
+      !widget.endless &&
+      _level == widget.progress.gameLevel(widget.game.id);
+
+  /// The unfinished game of [_level] as the player left it, or null.
+  ArcadeLevelGame? _resumed(ArcadeLevelGame Function(ArcadeSetup) create) {
+    final id = widget.game.id;
+    if (_oneOff || widget.endless || _level != widget.progress.gameLevel(id)) {
+      return null;
+    }
+    final saved = widget.progress.savedGameLevel(id, _level);
+    if (saved == null) return null;
+    final game = create(_setup());
+    if (game.replay(saved.moves) && game.status.value == saved.check) {
+      return game;
+    }
+    game.disposeNotifiers();
+    return null;
+  }
+
+  /// Keeps the unfinished level, if it is one to keep.
+  Future<void> _saveLevel() async {
+    if (_result != null || _game.result.value != null || !_keepsLevel) return;
+    if (_game.moves.isEmpty) return;
+    await widget.progress.saveGameLevel(
+      widget.game.id,
+      level: _level,
+      moves: _game.moves,
+      check: _game.status.value,
+    );
+  }
+
+  /// Forgets the unfinished level: it ended or starts over.
+  Future<void> _clearLevel() async {
+    if (_keepsLevel) await widget.progress.clearGameLevel(widget.game.id);
   }
 
   /// Replaces the game with a fresh one for [_level].
@@ -323,6 +372,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   Future<void> _onResult() async {
     final result = _game.result.value;
     if (result == null || !mounted) return;
+    await _clearLevel();
+    if (!mounted) return;
     if (result.won) _fails = 0;
     if (widget.zen) {
       // Zen saves nothing: no stars, levels, achievements or mastery.
@@ -416,6 +467,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Moves on past a level the player keeps losing. It stays unwon, so
   /// it can be played later from the level picker.
   Future<void> _skip() async {
+    await _clearLevel();
     await widget.progress.reachGameLevel(widget.game.id, _level + 1);
     if (mounted) _next();
   }
@@ -451,11 +503,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (_needsConfirm &&
         !await _confirm(
           'Play level $picked?',
-          _lostMessage,
+          _leaveMessage,
           'Play level $picked',
         )) {
       return;
     }
+    await _saveLevel();
     if (mounted) _goTo(picked);
   }
 
@@ -487,6 +540,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed || _result != null) return;
+    unawaited(_saveLevel());
     if (!_paused) _pause();
   }
 
@@ -541,6 +595,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
             : 'This run will end.'
       : 'Your progress in this level will be lost.';
 
+  String get _leaveMessage =>
+      _keepsLevel ? 'Your progress on this level is kept.' : _lostMessage;
+
   /// Saves the score of an endless run the player ends early.
   Future<void> _saveUnfinishedRun() async {
     if (!widget.endless || _result != null) return;
@@ -551,12 +608,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (_needsConfirm &&
         !await _confirm(
           widget.endless ? 'Leave this run?' : 'Leave this level?',
-          _lostMessage,
+          _leaveMessage,
           'Leave',
         )) {
       return;
     }
     await _saveUnfinishedRun();
+    await _saveLevel();
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -570,6 +628,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       return;
     }
     await _saveUnfinishedRun();
+    await _clearLevel();
     if (mounted) _restartLevel();
   }
 

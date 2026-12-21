@@ -53,6 +53,25 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => _touched;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    switch (move) {
+      case _turnMove:
+        rotateHand();
+      case _skipMove:
+        skipHand();
+      default:
+        final index = int.parse(move);
+        tapCell(index ~/ board.size, index % board.size);
+    }
+  }
+
+  static const String _turnMove = 'r';
+  static const String _skipMove = 's';
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -114,6 +133,7 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
   void rotateHand() {
     if (result.value != null) return;
     if (board.rotate()) {
+      logMove(_turnMove);
       setup.sounds.tap();
       if (setup.haptics) HapticFeedback.selectionClick();
     }
@@ -127,6 +147,7 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
       return false;
     }
     _touched = true;
+    logMove(_skipMove);
     setup.sounds.whoosh();
     if (setup.haptics) HapticFeedback.lightImpact();
     _afterMove();
@@ -155,6 +176,7 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
         if (setup.haptics) HapticFeedback.heavyImpact();
     }
     _touched = true;
+    logMove('${row * n + col}');
     _afterMove();
     return outcome;
   }

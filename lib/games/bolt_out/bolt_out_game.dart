@@ -135,6 +135,12 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => board.boltsOut > 0;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) => tapBolt(int.parse(move));
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -254,6 +260,7 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
         setup.sounds.tap();
         if (setup.haptics) HapticFeedback.lightImpact();
     }
+    logMove('$id');
     _play(events);
     _updateStatus();
     if (board.over) {

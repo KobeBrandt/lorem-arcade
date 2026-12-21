@@ -1,4 +1,5 @@
 import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../game/game_feedback.dart';
@@ -47,6 +48,17 @@ class ArcadeSetup {
   /// not save. Only real-time games ([ArcadeLevelGame.isRealTime]) read
   /// it.
   final bool zen;
+
+  /// The same without sounds and haptics, to replay a saved level.
+  ArcadeSetup get silent => ArcadeSetup(
+    level: level,
+    style: style,
+    haptics: false,
+    reduceMotion: reduceMotion,
+    leftHanded: leftHanded,
+    runSeed: runSeed,
+    zen: zen,
+  );
 }
 
 /// [children] of a control row in the player's hand order: as given, or
@@ -139,9 +151,12 @@ String plural(int count, String one, [String? many]) =>
 /// The game fills the area under the top bar. It must not draw its own
 /// home or restart buttons.
 abstract class ArcadeLevelGame extends FlameGame {
-  ArcadeLevelGame(this.setup);
+  ArcadeLevelGame(ArcadeSetup setup) : _setup = setup;
 
-  final ArcadeSetup setup;
+  final ArcadeSetup _setup;
+  late final ArcadeSetup _silent = _setup.silent;
+
+  ArcadeSetup get setup => _replaying ? _silent : _setup;
 
   /// One short line under the level title, for example 'Belt 12/40'.
   final ValueNotifier<String> status = ValueNotifier('');
@@ -199,6 +214,50 @@ abstract class ArcadeLevelGame extends FlameGame {
   @protected
   static double fitScale(double height, double needed) =>
       height <= 0 || height >= needed ? 1 : height / needed;
+
+  // Moves: a turn-based game notes every move that changed something, so
+  // the shell can save an unfinished level and play it back later.
+
+  /// Whether the moves of a level can be saved and played back. Then the
+  /// game calls [logMove] once per move and implements [playMove].
+  bool get canResume => false;
+
+  final List<String> _moves = [];
+  bool _replaying = false;
+
+  /// Longest time the effects of replayed moves are played out, in steps
+  /// of [_settleStep] seconds.
+  static const int _settleSteps = 100;
+  static const double _settleStep = 0.1;
+
+  /// The moves so far, for [replay].
+  List<String> get moves => List.unmodifiable(_moves);
+
+  /// Notes a move: a short code that [playMove] understands.
+  @protected
+  void logMove(String move) => _moves.add(move);
+
+  /// Plays one noted move.
+  @protected
+  void playMove(String move) {}
+
+  /// Plays [moves] on this fresh game without sound, up to where nothing
+  /// moves. False when they do not fit the level (it was built by another
+  /// version of the app); the game is then of no use.
+  bool replay(List<String> moves) {
+    _replaying = true;
+    try {
+      moves.forEach(playMove);
+      for (var i = 0; i < _settleSteps && isMoving; i++) {
+        update(_settleStep);
+      }
+      return listEquals(_moves, moves);
+    } on Object {
+      return false;
+    } finally {
+      _replaying = false;
+    }
+  }
 
   // Rest: a turn-based game stops drawing while nothing moves.
 
