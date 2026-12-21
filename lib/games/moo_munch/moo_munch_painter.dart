@@ -1,23 +1,24 @@
 import 'dart:math';
 import 'dart:ui';
 
+import '../../ui/app_theme.dart';
 import 'moo_munch_board.dart';
 import 'moo_munch_game.dart';
 
-/// Draws the Moo Munch field: grass, rocks, the carrot and the cow.
+/// Draws the Moo Munch field: the meadow, rocks, the carrot and the cow.
 class MooMunchPainter {
-  static const Color _grassDark = Color(0xFF16261C);
-  static const Color _grassLight = Color(0xFF1B2E22);
-  static const Color _fence = Color(0x33FFFFFF);
-  static const Color _rock = Color(0xFF6B6F7A);
-  static const Color _rockShade = Color(0xFF4A4D56);
+  static const Color _meadow = AppColors.well;
+  static const Color _tuft = Color(0x12B8F5D6);
+  static const Color _fence = AppColors.glassBorder;
+  static const Color _rock = AppMaterials.rockTop;
+  static const Color _rockShade = AppMaterials.rock;
   static const Color _carrot = Color(0xFFFF8A1F);
   static const Color _leaf = Color(0xFF39C26B);
   static const Color _hide = Color(0xFFF4F1EA);
   static const Color _spot = Color(0xFF1E1B22);
   static const Color _muzzle = Color(0xFFF7A8C0);
   static const Color _horn = Color(0xFFE8D7A8);
-  static const Color _crash = Color(0xFFFF5A6E);
+  static const Color _crash = AppColors.danger;
 
   final Paint _paint = Paint()..isAntiAlias = true;
 
@@ -26,12 +27,12 @@ class MooMunchPainter {
     final cell = game.cell;
     final board = game.board;
 
-    // Grass with a soft checker, inside a rounded fence.
+    // A dark meadow with a soft mint checker, inside a rounded fence.
     final rounded = RRect.fromRectAndRadius(field, Radius.circular(cell * 0.6));
     canvas.save();
     canvas.clipRRect(rounded);
-    canvas.drawRect(field, _paint..color = _grassDark);
-    _paint.color = _grassLight;
+    canvas.drawRect(field, _paint..color = _meadow);
+    _paint.color = _tuft;
     for (var y = 0; y < board.rows; y++) {
       for (var x = (y.isEven ? 0 : 1); x < board.cols; x += 2) {
         canvas.drawRect(_cellRect(game, x, y), _paint);
@@ -49,7 +50,7 @@ class MooMunchPainter {
       _paint
         ..color = _fence
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 1,
     );
     _paint.style = PaintingStyle.fill;
 
