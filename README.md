@@ -401,8 +401,10 @@ the same tray, one after the other; the higher score wins.
 - Pause when the app goes to the background, and a confirm before leaving a
   level in progress.
 - Screen reader labels in the menus and in Color Flow, scalable text and
-  large touch targets. Every hub game reads out its state; the grid and
-  turn-based games can be explored and played cell by cell.
+  large touch targets. Text on the game boards follows the phone text size
+  too, up to 1.3 times. Every hub game reads out its state; the grid and
+  turn-based games can be explored and played cell by cell, and Dig Flow and
+  Ink Ramp can be dug and drawn by tapping spots.
 - Reduce motion in Settings (follows the phone by default, or set it on or
   off): no screen shake, no win celebrations, still backgrounds and softer
   wobbles. Gameplay and timing stay the same.
