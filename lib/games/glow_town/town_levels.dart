@@ -104,19 +104,25 @@ List<TownPiece> townKindsForLevel(int level) => [
   if (level >= towerFrom) TownPiece.tower,
 ];
 
+/// From this level on the grid gets no fuller, so there is always room
+/// for a town.
+const int crowdedUntil = 50;
+
 /// Rocks on the grid of [level].
 int townRocksForLevel(int level) =>
-    level < rocksFrom ? 0 : 1 + (level - rocksFrom) ~/ 8;
+    level < rocksFrom ? 0 : 1 + (min(level, crowdedUntil) - rocksFrom) ~/ 8;
 
 /// Pond lots on the grid of [level].
-int townWaterForLevel(int level) => level < waterFrom ? 0 : 2 + level ~/ 12;
+int townWaterForLevel(int level) =>
+    level < waterFrom ? 0 : 2 + min(level, crowdedUntil) ~/ 12;
 
 /// Glowing lots on the grid of [level].
 int townGlowForLevel(int level) => level < glowFrom ? 0 : 2;
 
 /// Free lots left over once the whole tray is built, so where to leave
 /// a gap is a choice too.
-int townSlackForLevel(int level) => level < rocksFrom ? 0 : 1 + level ~/ 12;
+int townSlackForLevel(int level) =>
+    level < rocksFrom ? 0 : 1 + min(level, crowdedUntil) ~/ 12;
 
 /// The tip of a level that brings in something new, else null.
 String? townHintForLevel(int level) => switch (level) {

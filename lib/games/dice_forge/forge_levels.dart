@@ -34,6 +34,10 @@ const int guardFrom = 5;
 const int chargeFrom = 7;
 const int healFrom = 13;
 
+/// From this level on foes get no stronger: your health, dice and
+/// machine stop growing here too.
+const int toughestFoeLevel = 30;
+
 /// Builds level [number] (1-based). The same number always gives the
 /// same level.
 ForgeLevel buildForgeLevel(int number) {
@@ -109,11 +113,12 @@ List<SlotKind> _rewards(int n) => [
 
 ForgeFoe _foe(int n, int fight, int fights, _Moves moves, Random rng) {
   // Later fights of a level are tougher; the last is the boss.
-  final d = n + fight * 2;
+  final strength = min(n, toughestFoeLevel);
+  final d = strength + fight * 2;
   final boss = fights > 1 && fight == fights - 1;
   final early = min(d, 12), late = max(0, d - 12);
   var hp = 22 + early * 3 + late * 3 ~/ 2 + rng.nextInt(6);
-  if (boss) hp += 6 + n ~/ 3;
+  if (boss) hp += 6 + strength ~/ 3;
   final attack = 4 + early * 2 ~/ 5 + late ~/ 5 + (boss ? 1 : 0);
   final name = forgeFoeNames[(n * 5 + fight * 3) % forgeFoeNames.length];
   return ForgeFoe(name, hp, _pattern(d, attack, moves, rng));

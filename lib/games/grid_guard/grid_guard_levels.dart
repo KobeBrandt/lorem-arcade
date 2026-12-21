@@ -108,6 +108,10 @@ const Map<int, String> _hints = {
   22: 'Three guards. Keep every one of them standing.',
 };
 
+/// Most walls a level gets on top of its random one or two, so the board
+/// always has room for everyone.
+const int maxExtraWalls = 4;
+
 /// Fewest turns a generated level should need.
 int guardMinPar(int level) => level <= 2 ? 2 : min(2 + level ~/ 5, 6);
 
@@ -155,8 +159,21 @@ List<GuardMove>? solveGuard(
 
 /// Builds [level]. The same level number always gives the same level, and
 /// every level has a winning plan the solver checked.
+///
+/// The search is slow on high levels, so the last levels are kept: a
+/// restart does not search again.
 GuardLevel generateGuardLevel(int level) {
   final lvl = max(1, level);
+  final cached = _cache[lvl];
+  if (cached != null) return cached;
+  if (_cache.length >= _cacheSize) _cache.clear();
+  return _cache[lvl] = _searchGuardLevel(lvl);
+}
+
+const int _cacheSize = 8;
+final Map<int, GuardLevel> _cache = {};
+
+GuardLevel _searchGuardLevel(int lvl) {
   final minPar = guardMinPar(lvl);
   for (var attempt = 0; attempt < 300; attempt++) {
     final random = Random(lvl * 7919 + attempt * 104729);
@@ -241,7 +258,7 @@ GuardLevel _fallback(int level) {
   ];
 
   if (level >= 3) {
-    final walls = 1 + random.nextInt(2) + level ~/ 15;
+    final walls = 1 + random.nextInt(2) + min(level ~/ 15, maxExtraWalls);
     final pits = 1 + random.nextInt(2) + level ~/ 12;
     for (var i = 0; i < walls; i++) {
       terrain[pick(0, size - 1)] = GuardTerrain.wall;

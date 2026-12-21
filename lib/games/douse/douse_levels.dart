@@ -14,6 +14,9 @@ const int enemiesFromLevel = 2;
 /// First level with rows where both gates hurt: pick the smaller loss.
 const int badPairFromLevel = 4;
 
+/// Fewest soldiers the best plan keeps: one to lose and one to win with.
+const int smallestSquad = 2;
+
 /// First level with x3 gates.
 const int tripleFromLevel = 5;
 
@@ -117,7 +120,12 @@ class _TrackBuilder {
   List<RushGate> _pair() {
     final roll = rng.nextDouble();
     final badPair = level >= badPairFromLevel ? 0.2 : 0.0;
-    if (roll < badPair) return [_subtract(), _divide()];
+    if (roll < badPair) {
+      final pair = [_subtract(), _divide()];
+      // A tiny squad would not survive two bad gates and a fight.
+      if (RushRow.gates(at, pair).best(squad) >= smallestSquad) return pair;
+      return [_goodGate(), _badGate()];
+    }
     if (roll < badPair + 0.35) return [_plus(near: true), _times()];
     return [_goodGate(), _badGate()];
   }
