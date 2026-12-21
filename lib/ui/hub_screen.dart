@@ -103,7 +103,12 @@ class _HubScreenState extends State<HubScreen> {
     super.dispose();
   }
 
+  /// False while another screen lies over the hub. A delayed open checks
+  /// it, so two screens never open at once.
+  bool get _onTop => mounted && (ModalRoute.of(context)?.isCurrent ?? true);
+
   Future<T?> _push<T>(WidgetBuilder builder) async {
+    _starTapWait?.cancel();
     final result = await Navigator.of(context)
         .push(MaterialPageRoute<T>(builder: builder));
     // Progress or settings may have changed on the other screen.
@@ -159,14 +164,8 @@ class _HubScreenState extends State<HubScreen> {
     }
   }
 
-  Future<void> _openSettings() => _push(
-    (_) => SettingsScreen(
-      settings: _settings,
-      showMooMunch: _progress.mooMunchUnlocked,
-      stars: _progress.totalStars,
-      showStarStitch: _progress.starStitchUnlocked,
-    ),
-  );
+  Future<void> _openSettings() =>
+      _push((_) => SettingsScreen(settings: _settings));
 
   /// Games in the player's own order: not hidden, and the secret games
   /// only once they are unlocked.
@@ -290,7 +289,7 @@ class _HubScreenState extends State<HubScreen> {
       await Future<void>.delayed(_surpriseSpin);
     }
     _surprising = false;
-    if (mounted) await _open(game);
+    if (_onTop) await _open(game);
   }
 
   /// The "Surprise me" button: it spins once on every press.
@@ -322,7 +321,9 @@ class _HubScreenState extends State<HubScreen> {
       _findStarStitch();
       return;
     }
-    _starTapWait = Timer(secretTapGap, _openStarRoad);
+    _starTapWait = Timer(secretTapGap, () {
+      if (_onTop) _openStarRoad();
+    });
   }
 
   /// Unlocks Star Stitch for good, with a small reveal.
@@ -369,54 +370,59 @@ class _HubScreenState extends State<HubScreen> {
       context: context,
       backgroundColor: AppColors.bgMid,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Semantics(
-                header: true,
-                child: Text(game.title, style: AppText.title),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Semantics(
+                  header: true,
+                  child: Text(game.title, style: AppText.title),
+                ),
               ),
-            ),
-            _SheetTile(
-              icon: favorite ? Icons.star_rounded : Icons.star_outline_rounded,
-              title: favorite ? 'Remove from favorites' : 'Add to favorites',
-              subtitle: favorite ? null : 'Favorites show first.',
-              onTap: () => Navigator.of(context).pop(_GameAction.favorite),
-            ),
-            _SheetTile(
-              icon: Icons.arrow_upward_rounded,
-              title: 'Move up',
-              subtitle: custom ? null : onlyCustom,
-              enabled: custom && above != null,
-              onTap: () => Navigator.of(context).pop(_GameAction.up),
-            ),
-            _SheetTile(
-              icon: Icons.arrow_downward_rounded,
-              title: 'Move down',
-              subtitle: custom ? null : onlyCustom,
-              enabled: custom && below != null,
-              onTap: () => Navigator.of(context).pop(_GameAction.down),
-            ),
-            if (_settings.justSomeActive)
               _SheetTile(
-                icon: Icons.remove_circle_outline,
-                title: 'Remove from my games',
-                subtitle: 'Add it back under Just some games in Settings.',
-                onTap: () => Navigator.of(context).pop(_GameAction.unpick),
-              )
-            else
-              _SheetTile(
-                icon: Icons.visibility_off_outlined,
-                title: 'Hide game',
-                subtitle: 'Show it again in Settings.',
-                onTap: () => Navigator.of(context).pop(_GameAction.hide),
+                icon: favorite
+                    ? Icons.star_rounded
+                    : Icons.star_outline_rounded,
+                title: favorite ? 'Remove from favorites' : 'Add to favorites',
+                subtitle: favorite ? null : 'Favorites show first.',
+                onTap: () => Navigator.of(context).pop(_GameAction.favorite),
               ),
-            const SizedBox(height: 8),
-          ],
+              _SheetTile(
+                icon: Icons.arrow_upward_rounded,
+                title: 'Move up',
+                subtitle: custom ? null : onlyCustom,
+                enabled: custom && above != null,
+                onTap: () => Navigator.of(context).pop(_GameAction.up),
+              ),
+              _SheetTile(
+                icon: Icons.arrow_downward_rounded,
+                title: 'Move down',
+                subtitle: custom ? null : onlyCustom,
+                enabled: custom && below != null,
+                onTap: () => Navigator.of(context).pop(_GameAction.down),
+              ),
+              if (_settings.justSomeActive)
+                _SheetTile(
+                  icon: Icons.remove_circle_outline,
+                  title: 'Remove from my games',
+                  subtitle: 'Add it back under Just some games in Settings.',
+                  onTap: () => Navigator.of(context).pop(_GameAction.unpick),
+                )
+              else
+                _SheetTile(
+                  icon: Icons.visibility_off_outlined,
+                  title: 'Hide game',
+                  subtitle: 'Show it again in Settings.',
+                  onTap: () => Navigator.of(context).pop(_GameAction.hide),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -1057,9 +1063,13 @@ class _HubButton extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     required this.child,
+    this.hint,
   });
 
   final String label;
+
+  /// What the button leads to, said after the label.
+  final String? hint;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final Widget child;
@@ -1069,6 +1079,7 @@ class _HubButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      hint: hint,
       onTap: onTap,
       onLongPress: onLongPress,
       onLongPressHint: onLongPress == null ? null : 'Options',
@@ -1124,6 +1135,7 @@ class HubCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _HubButton(
       label: _hubLabel(title, status, mastery, favorite: favorite),
+      hint: description,
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(

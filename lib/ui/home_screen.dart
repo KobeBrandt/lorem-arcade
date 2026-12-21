@@ -28,7 +28,25 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The day may have changed in the background, and with it the daily.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) setState(() {});
+  }
+
   static const Map<GameMode, IconData> _icons = {
     GameMode.levels: Icons.grid_view_rounded,
     GameMode.moves: Icons.touch_app_rounded,
@@ -121,10 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         icon: Icons.settings_outlined,
                         tooltip: 'Settings',
                         onPressed: () => _push(
-                          (_) => SettingsScreen(
-                            settings: widget.settings,
-                            stars: widget.progress.totalStars,
-                          ),
+                          (_) => SettingsScreen(settings: widget.settings),
                         ),
                       ),
                     ],
@@ -193,6 +208,7 @@ class _ModeCard extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: '$title, $status',
+      hint: description,
       onTap: enabled ? onTap : null,
       excludeSemantics: true,
       child: Opacity(

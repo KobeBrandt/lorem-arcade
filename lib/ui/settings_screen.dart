@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../hub/hub_game.dart';
+import '../progress.dart';
 import '../settings.dart';
 import 'app_theme.dart';
 import 'backup_section.dart';
@@ -27,21 +28,17 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.settings,
     this.openUrl = _openInBrowser,
-    this.showMooMunch = false,
-    this.stars = 0,
-    this.showStarStitch = false,
+    this.stars,
   });
 
   final Settings settings;
 
-  /// Total stars, which unlock the music tracks.
-  final int stars;
+  /// Total stars, which unlock the music tracks; the saved ones when
+  /// null.
+  final int? stars;
 
-  /// Whether the secret game is unlocked and so can be picked.
-  final bool showMooMunch;
-
-  /// Whether the second secret game is unlocked and so can be picked.
-  final bool showStarStitch;
+  /// Read on every build, so a restored backup shows at once.
+  Progress get _progress => Progress(settings.prefs);
 
   /// Opens links. Tests pass a fake to avoid starting a browser.
   final UrlOpener openUrl;
@@ -91,7 +88,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 12),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: MusicSection(settings: settings, stars: stars),
+            child: MusicSection(
+              settings: settings,
+              stars: stars ?? _progress.totalStars,
+            ),
           ),
           const SizedBox(height: 24),
           _sectionHeader('Just some games'),
@@ -151,8 +151,8 @@ class SettingsScreen extends StatelessWidget {
         ),
         if (on)
           for (final game in settings.gameOrder)
-            if ((game != HubGame.mooMunch || showMooMunch) &&
-                (game != HubGame.starStitch || showStarStitch))
+            if ((game != HubGame.mooMunch || _progress.mooMunchUnlocked) &&
+                (game != HubGame.starStitch || _progress.starStitchUnlocked))
               CheckboxListTile(
                 value: settings.isPicked(game),
                 onChanged: (value) => settings.setPicked(game, value ?? false),
