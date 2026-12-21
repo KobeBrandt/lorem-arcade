@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
-import '../../ui/app_theme.dart';
+import '../../arcade/tool_button.dart';
 import 'tile_tray_generator.dart';
 import 'tile_tray_model.dart';
 import 'tile_tray_painter.dart';
@@ -267,51 +267,21 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
     if (!board.level.undo && !board.level.sendBack) return null;
     return ValueListenableBuilder<int>(
       valueListenable: toolsTick,
-      builder: (context, _, _) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: handed([
-            if (board.level.undo)
-              _tool(Icons.undo_rounded, 'Undo', board.canUndo, useUndo),
-            if (board.level.undo && board.level.sendBack)
-              const SizedBox(width: 32),
-            if (board.level.sendBack)
-              _tool(
-                Icons.move_up_rounded,
-                'Send 3 back',
-                board.canSendBack,
-                useSendBack,
-              ),
-          ], leftHanded: setup.leftHanded),
-        ),
+      builder: (context, _, _) => ToolRow(
+        children: handed([
+          if (board.level.undo)
+            ToolButton.undo(enabled: board.canUndo, onPressed: useUndo),
+          if (board.level.sendBack)
+            ToolButton(
+              icon: Icons.move_up_rounded,
+              label: 'Send 3 back',
+              enabled: board.canSendBack,
+              onPressed: useSendBack,
+            ),
+        ], leftHanded: setup.leftHanded),
       ),
     );
   }
-
-  Widget _tool(
-    IconData icon,
-    String label,
-    bool enabled,
-    bool Function() use,
-  ) => Semantics(
-    enabled: enabled,
-    child: Opacity(
-      opacity: enabled ? 1 : 0.35,
-      child: IgnorePointer(
-        ignoring: !enabled,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RoundIconButton(icon: icon, tooltip: label, onPressed: use),
-            const SizedBox(height: 4),
-            // The button already says it.
-            ExcludeSemantics(child: Text(label, style: AppText.caption)),
-          ],
-        ),
-      ),
-    ),
-  );
 
   @override
   bool get isMoving => false;
