@@ -474,6 +474,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   void render(Canvas canvas) {
     super.render(canvas);
     if (!_layoutReady) return;
+    _text.scaler = setup.textScaler;
     canvas.save();
     canvas.scale(_scale);
     _renderArena(canvas);

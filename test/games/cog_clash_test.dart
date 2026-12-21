@@ -2,6 +2,7 @@ import 'dart:ui' show Canvas, PictureRecorder;
 
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
+import 'package:lorem_arcade/arcade/canvas_kit.dart';
 import 'package:lorem_arcade/games/cog_clash/cog_battle.dart';
 import 'package:lorem_arcade/games/cog_clash/cog_clash_game.dart';
 import 'package:lorem_arcade/games/cog_clash/cog_model.dart';
@@ -877,7 +878,7 @@ void main() {
     for (var i = 0; i < 1000; i++) {
       cache.get('Wave HP $i', size: 15, color: AppColors.text);
     }
-    expect(cache.length, lessThanOrEqualTo(TextCache.maxEntries));
+    expect(cache.length, lessThanOrEqualTo(CanvasTexts.maxEntries));
   });
 
   // Level 5 has swarms, level 9 runners and armored waves.

@@ -16,7 +16,7 @@ class Gear {
   bool get isNumber => kind == GearKind.number;
 
   /// Text drawn on the gear, for example '+3' or '2x'.
-  String get label => isNumber ? '+$value' : '${value}x';
+  String get label => isNumber ? '+$value' : '×$value';
 
   /// Coin price in the shop: a number gear costs its value, a 2x gear
   /// costs 6 and a 3x gear costs 10.

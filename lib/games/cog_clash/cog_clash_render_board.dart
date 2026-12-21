@@ -202,7 +202,8 @@ extension _CogClashRenderBoard on CogClashGame {
       _caption.center,
       size: 13,
       color: AppColors.textMuted,
-      weight: FontWeight.w500,
+      weight: FontWeight.w600,
+      maxWidth: _caption.width,
     );
     for (var i = 0; i < _offerRects.length; i++) {
       final rect = _offerRects[i];
