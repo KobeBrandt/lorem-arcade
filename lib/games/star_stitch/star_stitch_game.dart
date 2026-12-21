@@ -42,6 +42,9 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   bool _touched = false;
   int? _dragPointer;
 
+  /// The cell under the dragging finger, so resting on it acts once.
+  int? _dragCell;
+
   /// Grid rectangle on screen and the size of one cell.
   Rect gridRect = Rect.zero;
   double cell = 0;
@@ -89,13 +92,17 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   @override
   void onDragStart(DragStartEvent event) {
     super.onDragStart(event);
-    _dragPointer ??= event.pointerId;
+    if (_dragPointer != null) return;
+    _dragPointer = event.pointerId;
+    _dragCell = null;
   }
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
     if (event.pointerId != _dragPointer) return;
     final hit = cellAt(event.localEndPosition.toOffset());
+    if (hit == _dragCell) return;
+    _dragCell = hit;
     if (hit != null && hit != board.head) _apply(board.dragOver(hit));
   }
 

@@ -47,6 +47,9 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   int? _pointer;
   (int, int)? _dragStart;
 
+  /// Whether the drag has been outside its first cell.
+  bool _dragLeftStart = false;
+
   @override
   bool get hasProgress => board.drawn > 0;
 
@@ -102,6 +105,7 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     if (start == null) return;
     _pointer = event.pointerId;
     _dragStart = start;
+    _dragLeftStart = false;
     preview = ShikakuRect.spanning(start.$1, start.$2, start.$1, start.$2);
   }
 
@@ -110,6 +114,7 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     if (event.pointerId != _pointer) return;
     final start = _dragStart!;
     final end = cellAt(event.localEndPosition.toOffset(), clamp: true)!;
+    if (end != start) _dragLeftStart = true;
     preview = ShikakuRect.spanning(start.$1, start.$2, end.$1, end.$2);
   }
 
@@ -118,8 +123,15 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     super.onDragEnd(event);
     if (event.pointerId != _pointer) return;
     final rect = preview;
+    final leftStart = _dragLeftStart;
     _endDrag();
-    if (rect != null) draw(rect);
+    if (rect == null) return;
+    if (rect.width > 1 || rect.height > 1) {
+      draw(rect);
+    } else if (!leftStart) {
+      // A tap with a shaky finger. Dragging back to the start cancels.
+      tapCell(rect.left, rect.top);
+    }
   }
 
   @override

@@ -93,6 +93,9 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
   ClimbOutcome _hopOutcome = ClimbOutcome.ignored;
   int _hopPower = 0;
 
+  /// Power the hop in flight wins or costs.
+  int _hopChange = 0;
+
   /// Room whose content flies into the hero, and the progress (0 to 1).
   int? absorbRoom;
   double absorb = 1;
@@ -228,6 +231,7 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
     heroRoom = room;
     _hopOutcome = outcome;
     _hopPower = before;
+    _hopChange = run.power - before;
     setup.sounds.whoosh();
     _updateStatus();
     if (outcome == ClimbOutcome.lost) {
@@ -267,7 +271,7 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
     absorb = 0;
     _countFrom = _hopPower;
     _count = 0;
-    final change = run.power - _hopPower;
+    final change = _hopChange;
     final good = change >= 0;
     if (r.kind != RoomKind.key && r.kind != RoomKind.door) {
       _pop(

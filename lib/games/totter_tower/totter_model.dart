@@ -385,7 +385,7 @@ class TotterPlay {
       world.remove(body);
       pieces.remove(body);
       if (falling == body) falling = null;
-      if (!zen) lives--;
+      if (!zen && lives > 0) lives--;
       events.add(TotterEvent.lost);
     }
   }

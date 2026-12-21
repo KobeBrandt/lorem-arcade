@@ -48,7 +48,7 @@ class MooMunchBoard {
     this.startLength = 3,
   }) : rocks = Set.unmodifiable(rocks),
        _random = Random(seed) {
-    _reachable = _floodFrom(startHead);
+    _carrotCells = _withoutDeadEnds(_floodFrom(startHead));
     _placeCow();
     _spawnCarrot();
   }
@@ -62,8 +62,9 @@ class MooMunchBoard {
   /// Head first.
   final List<Cell> body = [];
 
-  /// Cells the cow can reach from the start. Carrots only grow there.
-  late final List<Cell> _reachable;
+  /// Cells the cow can reach from the start and get out of again.
+  /// Carrots only grow there.
+  late final List<Cell> _carrotCells;
 
   Heading facing = Heading.right;
   bool moving = false;
@@ -132,13 +133,30 @@ class MooMunchBoard {
 
   void _spawnCarrot() {
     final free = [
-      for (final cell in _reachable)
+      for (final cell in _carrotCells)
         if (!body.contains(cell)) cell,
     ];
     carrot = free.isEmpty ? null : free[_random.nextInt(free.length)];
   }
 
   bool _inside(Cell c) => c.x >= 0 && c.y >= 0 && c.x < cols && c.y < rows;
+
+  /// [cells] without the dead ends: the cow cannot turn around, so a
+  /// carrot in one would always cost a life.
+  List<Cell> _withoutDeadEnds(List<Cell> cells) {
+    final open = cells.toSet();
+    bool isDeadEnd(Cell cell) =>
+        Heading.values
+            .where((h) => open.contains((x: cell.x + h.dx, y: cell.y + h.dy)))
+            .length <
+        2;
+    var deadEnds = open.where(isDeadEnd).toList();
+    while (deadEnds.isNotEmpty) {
+      open.removeAll(deadEnds);
+      deadEnds = open.where(isDeadEnd).toList();
+    }
+    return cells.where(open.contains).toList();
+  }
 
   List<Cell> _floodFrom(Cell start) {
     final seen = <Cell>{start};
