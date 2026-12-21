@@ -172,38 +172,77 @@ class RoundIconButton extends StatelessWidget {
   }
 }
 
+EdgeInsets _buttonPadding(bool singleLine) =>
+    EdgeInsets.symmetric(horizontal: singleLine ? 8 : 16, vertical: 12);
+
+/// Centered text of a button, on one line when [singleLine].
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel(
+    this.label, {
+    required this.style,
+    required this.singleLine,
+  });
+
+  final String label;
+  final TextStyle style;
+  final bool singleLine;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(
+      label,
+      style: style,
+      textAlign: TextAlign.center,
+      maxLines: singleLine ? 1 : null,
+    );
+    return singleLine ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
+  }
+}
+
 /// Full-width pill button with the accent gradient.
 class AccentButton extends StatelessWidget {
-  const AccentButton({super.key, required this.label, required this.onPressed});
+  const AccentButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.singleLine = false,
+  });
 
   final String label;
   final VoidCallback onPressed;
 
+  /// Shrinks the label to one line instead of wrapping it, for a button
+  /// that shares a row with others.
+  final bool singleLine;
+
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: AppColors.accentGradient,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+    return Semantics(
+      button: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: AppColors.accentGradient,
           borderRadius: BorderRadius.circular(AppRadii.pill),
-          onTap: onPressed,
-          // Grows with large text instead of clipping it.
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: 56,
-              minWidth: double.infinity,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Center(
-                child: Text(
-                  label,
-                  style: AppText.button,
-                  textAlign: TextAlign.center,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            onTap: onPressed,
+            // Grows with large text instead of clipping it.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: 56,
+                minWidth: double.infinity,
+              ),
+              child: Padding(
+                padding: _buttonPadding(singleLine),
+                child: Center(
+                  child: _ButtonLabel(
+                    label,
+                    style: AppText.button,
+                    singleLine: singleLine,
+                  ),
                 ),
               ),
             ),
@@ -244,33 +283,44 @@ class GlassPill extends StatelessWidget {
 /// Full-width pill button in glass, for the second choice next to an
 /// [AccentButton].
 class GlassButton extends StatelessWidget {
-  const GlassButton({super.key, required this.label, required this.onPressed});
+  const GlassButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.singleLine = false,
+  });
 
   final String label;
   final VoidCallback onPressed;
 
+  /// See [AccentButton.singleLine].
+  final bool singleLine;
+
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.glassStrong,
-      shape: const StadiumBorder(
-        side: BorderSide(color: AppColors.glassBorder),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: 56,
-            minWidth: double.infinity,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Center(
-              child: Text(
-                label,
-                style: AppText.button.copyWith(color: AppColors.text),
-                textAlign: TextAlign.center,
+    return Semantics(
+      button: true,
+      child: Material(
+        color: AppColors.glassStrong,
+        shape: const StadiumBorder(
+          side: BorderSide(color: AppColors.glassBorder),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: 56,
+              minWidth: double.infinity,
+            ),
+            child: Padding(
+              padding: _buttonPadding(singleLine),
+              child: Center(
+                child: _ButtonLabel(
+                  label,
+                  style: AppText.button.copyWith(color: AppColors.text),
+                  singleLine: singleLine,
+                ),
               ),
             ),
           ),

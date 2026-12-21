@@ -89,6 +89,7 @@ class _MusicOption extends StatelessWidget {
       enabled: !locked,
       label: locked ? '$label, locked, $cost stars' : label,
       hint: description,
+      onTap: locked ? null : onTap,
       excludeSemantics: true,
       child: Opacity(
         opacity: locked ? 0.6 : 1,

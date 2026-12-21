@@ -121,7 +121,13 @@ class StarCountPill extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadii.pill),
           onTap: onTap,
-          child: pill,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: kMinInteractiveDimension,
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: Align(widthFactor: 1, heightFactor: 1, child: pill),
+          ),
         ),
       ),
     );

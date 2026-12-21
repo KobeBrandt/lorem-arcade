@@ -35,7 +35,7 @@ Future<void> shareLevelCode(
 }
 
 /// Asks for a level code and checks it. Pops the [ShareCode] when it can
-/// be played. A code for Moo Munch only works when [mooMunchUnlocked].
+/// be played. A code for a secret game only works once it is found.
 class PlayCodeDialog extends StatefulWidget {
   const PlayCodeDialog({super.key, required this.lockedSecrets});
 
@@ -87,7 +87,7 @@ class _PlayCodeDialogState extends State<PlayCodeDialog> {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20) + MediaQuery.viewInsetsOf(context),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: GlassCard(

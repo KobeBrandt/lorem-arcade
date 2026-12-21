@@ -26,33 +26,36 @@ class GlyphGlowControls extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: ValueListenableBuilder<int>(
         valueListenable: game.tool,
-        builder: (context, tool, _) => Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: handed([
-            for (var ink = 1; ink <= inks; ink++) ...[
+        builder: (context, tool, _) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: handed([
+              for (var ink = 1; ink <= inks; ink++) ...[
+                _ToolButton(
+                  label: inks == 1 ? 'Light' : 'Ink ${game.inkShape(ink)}',
+                  caption: inks == 1 ? 'Light' : game.inkShape(ink),
+                  selected: tool == ink,
+                  size: _size,
+                  onTap: () => game.pickTool(ink),
+                  child: _InkSwatch(game: game, ink: ink),
+                ),
+                const SizedBox(width: _gap),
+              ],
               _ToolButton(
-                label: inks == 1 ? 'Light' : 'Ink ${game.inkShape(ink)}',
-                caption: inks == 1 ? 'Light' : game.inkShape(ink),
-                selected: tool == ink,
+                label: 'Cross out',
+                caption: 'Cross',
+                selected: tool == glyphBlank,
                 size: _size,
-                onTap: () => game.pickTool(ink),
-                child: _InkSwatch(game: game, ink: ink),
+                onTap: () => game.pickTool(glyphBlank),
+                child: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textMuted,
+                  size: 26,
+                ),
               ),
-              const SizedBox(width: _gap),
-            ],
-            _ToolButton(
-              label: 'Cross out',
-              caption: 'Cross',
-              selected: tool == glyphBlank,
-              size: _size,
-              onTap: () => game.pickTool(glyphBlank),
-              child: const Icon(
-                Icons.close_rounded,
-                color: AppColors.textMuted,
-                size: 26,
-              ),
-            ),
-          ], leftHanded: game.setup.leftHanded),
+            ], leftHanded: game.setup.leftHanded),
+          ),
         ),
       ),
     );

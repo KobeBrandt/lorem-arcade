@@ -112,7 +112,7 @@ class IsleLinkPainter {
         IsleLinkIslandState.over => (
           AppColors.danger,
           AppColors.text,
-          AppColors.text,
+          AppColors.textOnAccent,
         ),
       };
       if (apart.contains(i) || game.dragIsland == i) {

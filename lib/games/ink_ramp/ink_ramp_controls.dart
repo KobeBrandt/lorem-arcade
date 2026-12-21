@@ -22,11 +22,19 @@ class InkRampControls extends StatelessWidget {
           return Row(
             children: handed([
               Expanded(
-                child: GlassButton(label: 'Undo', onPressed: game.undo),
+                child: GlassButton(
+                  label: 'Undo',
+                  onPressed: game.undo,
+                  singleLine: true,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: GlassButton(label: 'Clear', onPressed: game.clear),
+                child: GlassButton(
+                  label: 'Clear',
+                  onPressed: game.clear,
+                  singleLine: true,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -34,6 +42,7 @@ class InkRampControls extends StatelessWidget {
                 child: AccentButton(
                   label: drawing ? 'Go' : 'Reset',
                   onPressed: drawing ? game.go : game.reset,
+                  singleLine: true,
                 ),
               ),
             ], leftHanded: game.setup.leftHanded),

@@ -150,12 +150,17 @@ class _LevelTile extends StatelessWidget {
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('$level', style: AppText.title.copyWith(fontSize: 20)),
-              StarRow(filled: stars, size: 14),
-            ],
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('$level', style: AppText.title.copyWith(fontSize: 20)),
+                  StarRow(filled: stars, size: 14),
+                ],
+              ),
+            ),
           ),
         ),
       ),

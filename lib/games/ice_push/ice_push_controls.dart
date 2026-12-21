@@ -32,37 +32,45 @@ class IcePushControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: handed([
-          RoundIconButton(
-            icon: Icons.undo_rounded,
-            tooltip: 'Undo',
-            onPressed: onUndo,
-          ),
-          const SizedBox(width: 28),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _arrow(Slide.up, Icons.keyboard_arrow_up_rounded, 'Up'),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _arrow(Slide.left, Icons.keyboard_arrow_left_rounded, 'Left'),
-                  const SizedBox(width: 56),
-                  _arrow(
-                    Slide.right,
-                    Icons.keyboard_arrow_right_rounded,
-                    'Right',
-                  ),
-                ],
-              ),
-              _arrow(Slide.down, Icons.keyboard_arrow_down_rounded, 'Down'),
-            ],
-          ),
-          // Balances the undo button so the cross stays centred.
-          const SizedBox(width: 76),
-        ], leftHanded: leftHanded),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: handed([
+            RoundIconButton(
+              icon: Icons.undo_rounded,
+              tooltip: 'Undo',
+              onPressed: onUndo,
+            ),
+            const SizedBox(width: 28),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _arrow(Slide.up, Icons.keyboard_arrow_up_rounded, 'Up'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _arrow(
+                      Slide.left,
+                      Icons.keyboard_arrow_left_rounded,
+                      'Left',
+                    ),
+                    const SizedBox(width: 56),
+                    _arrow(
+                      Slide.right,
+                      Icons.keyboard_arrow_right_rounded,
+                      'Right',
+                    ),
+                  ],
+                ),
+                _arrow(Slide.down, Icons.keyboard_arrow_down_rounded, 'Down'),
+              ],
+            ),
+            // Balances the undo button so the cross stays centred.
+            const SizedBox(width: 76),
+          ], leftHanded: leftHanded),
+        ),
       ),
     );
   }

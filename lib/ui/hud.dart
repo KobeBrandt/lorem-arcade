@@ -174,11 +174,16 @@ class _Title extends StatelessWidget {
       child: InkWell(
         onTap: tap,
         borderRadius: BorderRadius.circular(AppRadii.block),
-        child: Row(
-          children: [
-            Flexible(child: title),
-            const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
-          ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: Row(
+            children: [
+              Flexible(child: title),
+              const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+            ],
+          ),
         ),
       ),
     );
@@ -300,7 +305,17 @@ class _WarningPillState extends State<WarningPill>
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 500),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = 0;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -332,7 +347,7 @@ class _WarningPillState extends State<WarningPill>
           style: AppText.caption.copyWith(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            color: AppColors.text,
+            color: AppColors.textOnAccent,
           ),
         ),
       ),
