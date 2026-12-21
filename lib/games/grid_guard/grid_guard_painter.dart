@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, TextAlign, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'grid_guard_game.dart';
 import 'grid_guard_model.dart';
@@ -28,7 +28,7 @@ Color guardFoeColor(List<Color> palette, FoeKind kind) => switch (kind) {
 /// squares foes will hit, the lit squares of the chosen card, the units,
 /// the hand of cards and the Wait and Undo buttons.
 class GridGuardPainter {
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _wellFill = Paint()..color = AppColors.well;
@@ -47,26 +47,11 @@ class GridGuardPainter {
     String value,
     double size,
     Color color, {
-    double? maxWidth,
-    FontWeight weight = FontWeight.w700,
-  }) {
-    final key = '$value|$size|${color.toARGB32()}|$maxWidth|${weight.value}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 80) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(fontSize: size, fontWeight: weight, color: color),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-      maxLines: 2,
-    )..layout(maxWidth: maxWidth ?? double.infinity);
-    return _texts[key] = painter;
-  }
+    double maxWidth = double.infinity,
+  }) => _texts.get(value, size, color, maxWidth: maxWidth, maxLines: 2);
 
   void render(Canvas canvas, GridGuardGame game) {
+    _texts.scaler = game.setup.textScaler;
     _drawHint(canvas, game);
     _drawBoard(canvas, game);
     _drawThreats(canvas, game);
@@ -74,8 +59,6 @@ class GridGuardPainter {
     _drawUnits(canvas, game);
     _drawFlashes(canvas, game);
     _drawCards(canvas, game);
-    _drawButton(canvas, game.waitRect, 'Wait', true);
-    _drawButton(canvas, game.undoRect, 'Undo', game.canUndo);
   }
 
   Rect _cellRect(GridGuardGame game, int cell) {
@@ -90,17 +73,7 @@ class GridGuardPainter {
 
   void _drawHint(Canvas canvas, GridGuardGame game) {
     final r = game.hintRect;
-    final text = _text(
-      game.hintText,
-      14,
-      AppColors.textMuted,
-      maxWidth: r.width,
-      weight: FontWeight.w500,
-    );
-    text.paint(
-      canvas,
-      Offset(r.center.dx - text.width / 2, r.center.dy - text.height / 2),
-    );
+    paintTip(canvas, _texts, game.hintText, r.center, r.width);
   }
 
   void _drawBoard(Canvas canvas, GridGuardGame game) {
@@ -521,20 +494,5 @@ class GridGuardPainter {
         canvas.drawLine(c + u * side * 0.42, tip, _stroke);
       }
     }
-  }
-
-  void _drawButton(Canvas canvas, Rect r, String label, bool enabled) {
-    final rr = RRect.fromRectAndRadius(r, const Radius.circular(AppRadii.pill));
-    canvas.drawRRect(rr, _fill..color = AppColors.glassFill);
-    canvas.drawRRect(rr, _border);
-    final text = _text(
-      label,
-      16,
-      enabled ? AppColors.text : AppColors.textMuted,
-    );
-    text.paint(
-      canvas,
-      Offset(r.center.dx - text.width / 2, r.center.dy - text.height / 2),
-    );
   }
 }

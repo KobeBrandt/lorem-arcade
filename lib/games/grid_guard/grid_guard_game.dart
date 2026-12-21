@@ -1,11 +1,12 @@
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/tool_button.dart';
 import 'grid_guard_levels.dart';
 import 'grid_guard_model.dart';
 import 'grid_guard_painter.dart';
@@ -58,8 +59,6 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
   double cell = 0;
   Rect hintRect = Rect.zero;
   List<Rect> cardRects = const [];
-  Rect waitRect = Rect.zero;
-  Rect undoRect = Rect.zero;
 
   /// Real time since the start, for pulses.
   double clock = 0;
@@ -68,6 +67,22 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => state.turn > 0;
 
   bool get canUndo => _history.isNotEmpty && result.value == null;
+
+  @override
+  Widget? buildControls(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([status, result]),
+    builder: (context, _) => ToolRow(
+      children: handed([
+        ToolButton(
+          icon: Icons.hourglass_empty_rounded,
+          label: 'Wait',
+          enabled: result.value == null,
+          onPressed: waitTurn,
+        ),
+        ToolButton.undo(enabled: canUndo, onPressed: undo),
+      ], leftHanded: setup.leftHanded),
+    ),
+  );
 
   /// Plays of the chosen card by the chosen guard.
   List<GuardMove> get selectedMoves =>
@@ -111,14 +126,14 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    const pad = 16.0, gap = 12.0, hintH = 44.0, buttonH = 52.0;
+    const pad = 16.0, gap = 12.0, hintH = 44.0;
     final width = min(size.x - pad * 2, maxBoardSize);
     final cardH = (width * 0.3).clamp(92.0, 140.0);
     final side = max(
       40.0,
-      min(width, size.y - pad * 2 - hintH - cardH - buttonH - gap * 3),
+      min(width, size.y - pad * 2 - hintH - cardH - gap * 2),
     );
-    final total = hintH + side + cardH + buttonH + gap * 3;
+    final total = hintH + side + cardH + gap * 2;
     final top = max(pad, (size.y - total) / 2);
     final left = (size.x - width) / 2;
     hintRect = Rect.fromLTWH(left, top, width, hintH);
@@ -136,15 +151,6 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
       for (var i = 0; i < 3; i++)
         Rect.fromLTWH(left + i * (cardW + gap), cardTop, cardW, cardH),
     ];
-    final buttonTop = cardTop + cardH + gap;
-    final buttonW = (width - gap) / 2;
-    waitRect = Rect.fromLTWH(left, buttonTop, buttonW, buttonH);
-    undoRect = Rect.fromLTWH(left + buttonW + gap, buttonTop, buttonW, buttonH);
-    if (setup.leftHanded) {
-      final right = undoRect;
-      undoRect = waitRect;
-      waitRect = right;
-    }
   }
 
   @override
@@ -163,11 +169,6 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
         selectCard(i);
         return;
       }
-    }
-    if (waitRect.contains(p)) {
-      waitTurn();
-    } else if (undoRect.contains(p)) {
-      undo();
     }
   }
 
@@ -267,8 +268,8 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
     if (selectedSlot >= 0) '${state.hand[selectedSlot].title} card chosen',
   ].join(', ');
 
-  /// Nodes for every square, the three cards, Wait and Undo. Taps do
-  /// what a finger tap does.
+  /// Nodes for every square and the three cards. Taps do what a
+  /// finger tap does.
   @override
   List<ArcadeSemanticsNode> get semanticsNodes {
     if (cell <= 1) return const [];
@@ -295,9 +296,6 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
               '${selectedSlot == i ? ' Chosen.' : ''}',
           onTap: () => selectCard(i),
         ),
-      ArcadeSemanticsNode(rect: waitRect, label: 'Wait', onTap: waitTurn),
-      if (canUndo)
-        ArcadeSemanticsNode(rect: undoRect, label: 'Undo', onTap: undo),
     ];
   }
 
