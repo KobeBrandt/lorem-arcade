@@ -16,6 +16,7 @@ import '../ui/seat_style.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
+import 'canvas_kit.dart';
 import 'arcade_level_screen.dart';
 import 'duel_catalog.dart';
 import 'how_to_play_card.dart';
@@ -121,6 +122,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   ArcadeLevelGame _build() {
     final setup = ArcadeSetup(
+      textScaler: canvasTextScaler(context),
       level: _plan is TurnDuelPlan ? _pick : _rounds.round,
       style: widget.settings.blockStyle(widget.progress.totalStars),
       sounds: widget.sounds,

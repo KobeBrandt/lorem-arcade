@@ -21,6 +21,7 @@ import '../ui/play_code_dialog.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
+import 'canvas_kit.dart';
 import 'how_to_play_card.dart';
 import 'loading_game.dart';
 import 'share_code.dart';
@@ -238,6 +239,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   }
 
   ArcadeSetup _setup() => ArcadeSetup(
+    textScaler: canvasTextScaler(context),
     level: _level,
     style: widget.settings.blockStyle(widget.progress.totalStars),
     sounds: widget.sounds,

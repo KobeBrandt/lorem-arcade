@@ -15,6 +15,7 @@ class ArcadeSetup {
     this.leftHanded = false,
     this.runSeed,
     this.zen = false,
+    this.textScaler = TextScaler.noScaling,
   });
 
   /// 1-based level number. Levels get harder as it grows.
@@ -49,6 +50,10 @@ class ArcadeSetup {
   /// it.
   final bool zen;
 
+  /// The player's text size for text drawn on the canvas, see
+  /// [canvasTextScaler].
+  final TextScaler textScaler;
+
   /// The same without sounds and haptics, to replay a saved level.
   ArcadeSetup get silent => ArcadeSetup(
     level: level,
@@ -58,6 +63,7 @@ class ArcadeSetup {
     leftHanded: leftHanded,
     runSeed: runSeed,
     zen: zen,
+    textScaler: textScaler,
   );
 }
 
