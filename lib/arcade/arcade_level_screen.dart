@@ -698,103 +698,89 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       : '${widget.game.title}, level $_level';
 
   Widget _topBar() => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-    child: Row(
-      children: [
-        RoundIconButton(
-          icon: Icons.home_rounded,
-          tooltip: 'Home',
-          onPressed: _requestLeave,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  // The level pill below says the title to screen readers.
-                  Flexible(
-                    child: ExcludeSemantics(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          widget.game.title,
-                          style: AppText.title,
-                          maxLines: 1,
-                        ),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Column(children: [_titleRow(), _status()]),
+  );
+
+  Widget _titleRow() => Row(
+    children: [
+      RoundIconButton(
+        icon: Icons.home_rounded,
+        tooltip: 'Home',
+        onPressed: _requestLeave,
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                // The level pill below says the title to screen readers.
+                Flexible(
+                  child: ExcludeSemantics(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        widget.game.title,
+                        style: AppText.title,
+                        maxLines: 1,
                       ),
                     ),
                   ),
-                  if (widget.zen) const ZenMarker(),
-                  if (_isRemix) ...[
-                    const SizedBox(width: ZenMarker.gap),
-                    const _RemixPill(),
-                  ],
-                ],
-              ),
-              // The pill takes the room it needs; the counters get the
-              // rest.
-              LayoutBuilder(
-                builder: (context, constraints) => Row(
-                  children: [
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: max(0, constraints.maxWidth - _statusGap),
-                      ),
-                      child: _levelPill(),
-                    ),
-                    const SizedBox(width: _statusGap),
-                    Expanded(child: _status()),
-                  ],
                 ),
-              ),
-            ],
-          ),
+                if (widget.zen) const ZenMarker(),
+                if (_isRemix) ...[
+                  const SizedBox(width: ZenMarker.gap),
+                  const _RemixPill(),
+                ],
+              ],
+            ),
+            _levelPill(),
+          ],
         ),
-        const SizedBox(width: 8),
-        if (_game.isRealTime)
-          RoundIconButton(
-            icon: Icons.pause_rounded,
-            tooltip: 'Pause',
-            onPressed: _pauseFromButton,
-          )
-        else
-          RoundIconButton(
-            icon: Icons.help_outline_rounded,
-            tooltip: 'How to play',
-            onPressed: _openHowToPlay,
-          ),
-        const SizedBox(width: 8),
+      ),
+      const SizedBox(width: 8),
+      if (_game.isRealTime)
         RoundIconButton(
-          icon: Icons.refresh_rounded,
-          tooltip: widget.endless ? 'New run' : 'Restart level',
-          onPressed: _requestRestart,
+          icon: Icons.pause_rounded,
+          tooltip: 'Pause',
+          onPressed: _pauseFromButton,
+        )
+      else
+        RoundIconButton(
+          icon: Icons.help_outline_rounded,
+          tooltip: 'How to play',
+          onPressed: _openHowToPlay,
         ),
-      ],
-    ),
+      const SizedBox(width: 8),
+      RoundIconButton(
+        icon: Icons.refresh_rounded,
+        tooltip: widget.endless ? 'New run' : 'Restart level',
+        onPressed: _requestRestart,
+      ),
+    ],
   );
 
   /// True when [_level] is a remix level of the game.
   bool get _isRemix =>
       !widget.endless && widget.game.hint.remixOn(_level) != null;
 
-  /// The counters of the game, one line.
+  /// The counters of the game, on their own line under the title so they
+  /// fit. The line keeps its height while a level loads.
   Widget _status() => ValueListenableBuilder<String>(
     valueListenable: _game.status,
     builder: (context, text, _) => text.isEmpty
-        ? const SizedBox.shrink()
+        ? const Text('', style: AppText.caption)
         // A live region: screen readers say the counters when they
         // change, at most every semanticsInterval.
         : Semantics(
             liveRegion: true,
             label: _summary.isEmpty ? spokenStatus(text) : _summary,
             excludeSemantics: true,
-            child: Text(
-              text,
-              style: AppText.caption,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(text, style: AppText.caption, maxLines: 1),
             ),
           ),
   );
@@ -805,9 +791,6 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       : _oneOff
       ? 'Shared level $_level'
       : 'Level $_level';
-
-  /// Space between the level pill and the counters.
-  static const double _statusGap = 6;
 
   /// Smallest tap target of the level pill.
   static const double _minTapTarget = 48;
