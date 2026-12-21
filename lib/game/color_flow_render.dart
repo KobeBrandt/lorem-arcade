@@ -10,7 +10,7 @@ extension _ColorFlowRender on ColorFlowGame {
         textDirection: TextDirection.ltr,
         textScaler: TextScaler.linear(_textScale),
         text: TextSpan(
-          text: 'Combo x$_combo',
+          text: 'Combo ×$_combo',
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,

@@ -207,8 +207,8 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
       RuleHint(
         'triple',
         douse.tripleFromLevel,
-        'x3 gates',
-        'x3 gates triple your water.',
+        '×3 gates',
+        '×3 gates triple your water.',
       ),
       RuleHint(
         'three',
@@ -219,8 +219,8 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
       RuleHint(
         'third',
         douse.thirdFromLevel,
-        '/3 gates',
-        '/3 gates cut your water to a third.',
+        '÷3 gates',
+        '÷3 gates cut your water to a third.',
       ),
     ],
   ),
