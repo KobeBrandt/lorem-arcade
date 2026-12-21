@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import 'dice_forge_game.dart';
 import 'forge_model.dart';
@@ -17,7 +17,7 @@ class ForgePainter {
   static const Color healColor = AppColors.accentMint;
   static const Color _ember = Color(0xFFFFD36E);
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _panelFill = Paint()..color = AppColors.glassFill;
   final Paint _border = Paint()
@@ -34,27 +34,10 @@ class ForgePainter {
     String value,
     double size,
     Color color, {
-    double? maxWidth,
-    FontWeight weight = FontWeight.w700,
-  }) {
-    final key = '$value|$size|${color.toARGB32()}|$maxWidth|${weight.value}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 160) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(fontSize: size, fontWeight: weight, color: color),
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: '…',
-    )..layout(maxWidth: maxWidth ?? double.infinity);
-    return _texts[key] = painter;
-  }
-
-  void _centerText(Canvas canvas, TextPainter t, Offset center) =>
-      t.paint(canvas, center - Offset(t.width / 2, t.height / 2));
+    double maxWidth = double.infinity,
+    double maxHeight = double.infinity,
+  }) =>
+      _texts.get(value, size, color, maxWidth: maxWidth, maxHeight: maxHeight);
 
   void _panel(Canvas canvas, Rect rect, double radius, {Color? edge}) {
     final r = RRect.fromRectAndRadius(rect, Radius.circular(radius));
@@ -70,17 +53,12 @@ class ForgePainter {
   }
 
   void render(Canvas canvas, DiceForgeGame game) {
+    _texts.scaler = game.setup.textScaler;
     _foe(canvas, game);
     if (game.log.isNotEmpty) {
-      _centerText(
+      paintCentered(
         canvas,
-        _text(
-          game.log,
-          13,
-          AppColors.textMuted,
-          maxWidth: game.logRect.width,
-          weight: FontWeight.w500,
-        ),
+        _text(game.log, 13, AppColors.textMuted, maxWidth: game.logRect.width),
         game.logRect.center,
       );
     }
@@ -153,10 +131,11 @@ class ForgePainter {
       18,
       AppColors.text,
       maxWidth: textWidth,
+      maxHeight: 28,
     ).paint(canvas, Offset(textLeft, rect.top + 12));
     final bar = Rect.fromLTWH(textLeft, rect.top + 42, textWidth, 14);
     _bar(canvas, bar, battle.foeHp / battle.foe.hp, AppColors.danger);
-    _centerText(
+    paintCentered(
       canvas,
       _text('${battle.foeHp}/${battle.foe.hp}', 11, AppColors.text),
       bar.center,
@@ -178,14 +157,13 @@ class ForgePainter {
         RRect.fromRectAndRadius(pill, Radius.circular(pill.height / 2)),
         _fill,
       );
-      _centerText(canvas, label, pill.center);
+      paintCentered(canvas, label, pill.center);
       if (pill.bottom + 18 < rect.bottom) {
         _text(
           'Then: ${battle.nextIntent.label}',
           11,
           AppColors.textMuted,
           maxWidth: textWidth,
-          weight: FontWeight.w500,
         ).paint(canvas, Offset(textLeft, pill.bottom + 4));
       }
     }
@@ -226,13 +204,14 @@ class ForgePainter {
       15,
       AppColors.text,
       maxWidth: w,
+      maxHeight: 20,
     ).paint(canvas, Offset(rect.left + 10, rect.top + 8));
     _text(
       '${s.kind.rule} → ${s.kind.effect}',
       11.5,
       AppColors.textMuted,
       maxWidth: w,
-      weight: FontWeight.w500,
+      maxHeight: 17,
     ).paint(canvas, Offset(rect.left + 10, rect.top + 28));
 
     for (var i = 0; i < s.kind.capacity; i++) {
@@ -288,7 +267,7 @@ class ForgePainter {
 
   void _offers(Canvas canvas, DiceForgeGame game) {
     final battle = game.battle;
-    _centerText(
+    paintCentered(
       canvas,
       _text('Foe down! Add a part to your forge', 16, AppColors.text),
       Offset(game.machineRect.center.dx, game.machineRect.top + 16),
@@ -307,7 +286,6 @@ class ForgePainter {
         14,
         AppColors.textMuted,
         maxWidth: rect.width - 32,
-        weight: FontWeight.w500,
       ).paint(canvas, Offset(rect.left + 16, rect.top + 42));
     }
   }
@@ -325,7 +303,7 @@ class ForgePainter {
       16,
     );
     _bar(canvas, bar, battle.hp / battle.maxHp, healColor);
-    _centerText(
+    paintCentered(
       canvas,
       _text('HP ${battle.hp}/${battle.maxHp}', 11, AppColors.textOnAccent),
       bar.center,
@@ -422,27 +400,23 @@ class ForgePainter {
     final sel = game.selected;
     final canReroll =
         placing && battle.rerollsLeft > 0 && sel != null && battle.inTray(sel);
-    _panel(canvas, game.rerollRect, 20);
     final rerollLabel = battle.level.rerolls == 0 && battle.rerollsLeft == 0
         ? 'No rerolls'
         : 'Reroll ×${battle.rerollsLeft}';
-    _centerText(
+    paintButton(
       canvas,
-      _text(rerollLabel, 16, canReroll ? AppColors.text : AppColors.textMuted),
-      game.rerollRect.center,
+      _texts,
+      game.rerollRect,
+      rerollLabel,
+      enabled: canReroll,
     );
-    final fire = RRect.fromRectAndRadius(
+    paintButton(
+      canvas,
+      _texts,
       game.fireRect,
-      const Radius.circular(20),
-    );
-    _fill.color = placing
-        ? AppColors.accentMint
-        : AppColors.accentMint.withValues(alpha: 0.3);
-    canvas.drawRRect(fire, _fill);
-    _centerText(
-      canvas,
-      _text('Fire the forge', 17, AppColors.textOnAccent),
-      game.fireRect.center,
+      'Fire the forge',
+      main: true,
+      enabled: placing,
     );
   }
 
@@ -453,7 +427,7 @@ class ForgePainter {
           ? game.foeRect.center + Offset(game.foeRect.width * 0.3, 0)
           : game.playerRect.center;
       final alpha = (1 - t).clamp(0.0, 1.0);
-      _centerText(
+      paintCentered(
         canvas,
         _text(pop.text, 26, pop.color.withValues(alpha: alpha)),
         anchor - Offset(0, 30 * t),
