@@ -5,6 +5,8 @@ import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
 import 'package:lorem_arcade/audio/music_track.dart';
+import 'package:lorem_arcade/audio/sound_pack.dart';
+import 'package:lorem_arcade/celebration.dart';
 import 'package:lorem_arcade/hub/hub_game.dart';
 import 'package:lorem_arcade/hub/hub_secrets.dart';
 import 'package:lorem_arcade/mastery.dart';
@@ -125,7 +127,7 @@ void main() {
     handle.dispose();
   });
 
-  test('star road lists every theme, background and music unlock, '
+  test('star road lists every unlock, '
       'cheapest first', () {
     final milestones = starMilestones();
     final costs = [
@@ -133,6 +135,10 @@ void main() {
         if (t.cost > 0) t.cost,
       for (final b in BackgroundTheme.values)
         if (b.cost > 0) b.cost,
+      for (final c in Celebration.values)
+        if (c.cost > 0) c.cost,
+      for (final p in SoundPack.values)
+        if (p.cost > 0) p.cost,
       for (final m in MusicTrack.values)
         if (m.cost > 0) m.cost,
     ]..sort();

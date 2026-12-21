@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/music_track.dart';
+import '../audio/sound_pack.dart';
+import '../celebration.dart';
 import '../hub/hub_game.dart';
 import '../hub/hub_secrets.dart';
 import '../mastery.dart';
@@ -19,7 +21,7 @@ class StarMilestone {
 }
 
 /// Every unlock bought with total stars, cheapest first. Read from the
-/// themes, backgrounds and music tracks, so a new one shows up here by
+/// themes, backgrounds, celebrations, sound packs and music tracks, so a new one shows up here by
 /// itself.
 List<StarMilestone> starMilestones() {
   final list = [
@@ -27,6 +29,10 @@ List<StarMilestone> starMilestones() {
       if (theme.cost > 0) StarMilestone('${theme.title} theme', theme.cost),
     for (final bg in BackgroundTheme.values)
       if (bg.cost > 0) StarMilestone('${bg.title} background', bg.cost),
+    for (final c in Celebration.values)
+      if (c.cost > 0) StarMilestone('${c.title} celebration', c.cost),
+    for (final pack in SoundPack.values)
+      if (pack.cost > 0) StarMilestone('${pack.title} sounds', pack.cost),
     for (final track in MusicTrack.values)
       if (track.cost > 0) StarMilestone('${track.title} music', track.cost),
   ];
@@ -157,7 +163,12 @@ class _NextCard extends StatelessWidget {
             children: [
               const Icon(Icons.star_rounded, color: starColor, size: 32),
               const SizedBox(width: 8),
-              Text('$stars stars', style: AppText.display),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('$stars stars', style: AppText.display),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),

@@ -176,6 +176,7 @@ class UnlockCard extends StatelessWidget {
       selected: selected,
       enabled: unlocked,
       label: unlocked ? null : '$title, locked, $cost stars',
+      excludeSemantics: !unlocked,
       child: Opacity(
         opacity: unlocked ? 1 : 0.6,
         child: Stack(
@@ -256,6 +257,7 @@ class _ThemeCard extends StatelessWidget {
       selected: selected,
       enabled: unlocked,
       label: unlocked ? null : '${theme.title}, locked, ${theme.cost} stars',
+      excludeSemantics: !unlocked,
       child: Opacity(
         opacity: unlocked ? 1 : 0.6,
         child: Stack(
@@ -273,9 +275,11 @@ class _ThemeCard extends StatelessWidget {
                           style: AppText.title.copyWith(fontSize: 18),
                         ),
                         const SizedBox(height: 10),
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
                           children: [
-                            for (final color in theme.palette) ...[
+                            for (final color in theme.palette)
                               Container(
                                 width: 24,
                                 height: 24,
@@ -286,8 +290,6 @@ class _ThemeCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                            ],
                           ],
                         ),
                       ],
@@ -341,7 +343,10 @@ class _CelebrationSectionState extends State<_CelebrationSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        const Text('Celebrations', style: AppText.title),
+        Semantics(
+          header: true,
+          child: const Text('Celebrations', style: AppText.title),
+        ),
         const SizedBox(height: 4),
         const Text('Plays when you win a level.', style: AppText.caption),
         const SizedBox(height: 12),
@@ -433,7 +438,10 @@ class _SoundPackSectionState extends State<_SoundPackSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        const Text('Sounds', style: AppText.title),
+        Semantics(
+          header: true,
+          child: const Text('Sounds', style: AppText.title),
+        ),
         const SizedBox(height: 4),
         Text(
           widget.settings.sound
@@ -503,6 +511,7 @@ class _UnlockCard extends StatelessWidget {
       selected: selected,
       enabled: unlocked,
       label: unlocked ? null : '$title, locked, $cost stars',
+      excludeSemantics: !unlocked,
       child: Opacity(
         opacity: unlocked ? 1 : 0.6,
         child: Stack(

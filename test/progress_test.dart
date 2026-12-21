@@ -240,8 +240,9 @@ void main() {
 
     test('next unlock is the lowest cost above the stars', () {
       expect(nextUnlockCost(0), 30);
-      expect(nextUnlockCost(30), 50);
-      expect(nextUnlockCost(600), 700);
+      expect(nextUnlockCost(30), 40);
+      expect(nextUnlockCost(50), 75);
+      expect(nextUnlockCost(600), 650);
       expect(nextUnlockCost(900), isNull);
     });
   });

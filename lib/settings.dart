@@ -118,12 +118,14 @@ enum BackgroundTheme {
   bool unlockedWith(int stars) => stars >= cost;
 }
 
-/// Lowest cost above [stars] among block themes and backgrounds, or null
-/// when everything is unlocked.
+/// Lowest cost above [stars] on the Themes screen (block themes,
+/// backgrounds, celebrations and sound packs), or null when everything is unlocked.
 int? nextUnlockCost(int stars) {
   final costs = [
     for (final t in BlockTheme.values) t.cost,
     for (final b in BackgroundTheme.values) b.cost,
+    for (final c in Celebration.values) c.cost,
+    for (final p in SoundPack.values) p.cost,
   ].where((c) => c > stars);
   return costs.isEmpty ? null : costs.reduce((a, b) => a < b ? a : b);
 }
@@ -531,9 +533,21 @@ class Settings extends ChangeNotifier {
   /// counts while the setting is not active.
   bool inJustSome(HubGame game) => !justSomeActive || isPicked(game);
 
+  /// Turns "Just some games" on or off. Turning it on shows picked games
+  /// that were hidden meanwhile, so the hub never ends up empty.
   Future<void> setJustSome(bool value) async {
+    if (value) await _unhide({...?_prefs.getStringList(_pickedKey)});
     await _prefs.setBool(_justSomeKey, value);
     notifyListeners();
+  }
+
+  Future<void> _unhide(Set<String> ids) async {
+    final hidden = _prefs.getStringList(_hiddenKey) ?? const [];
+    if (!hidden.any(ids.contains)) return;
+    await _prefs.setStringList(_hiddenKey, [
+      for (final id in hidden)
+        if (!ids.contains(id)) id,
+    ]);
   }
 
   /// Picks or unpicks [game]. Picking a hidden game shows it again, since
@@ -544,12 +558,7 @@ class Settings extends ChangeNotifier {
     final changed = picked ? ids.add(game.id) : ids.remove(game.id);
     if (!changed) return;
     await _prefs.setStringList(_pickedKey, ids.toList());
-    if (picked) {
-      final hidden = {...?_prefs.getStringList(_hiddenKey)};
-      if (hidden.remove(game.id)) {
-        await _prefs.setStringList(_hiddenKey, hidden.toList());
-      }
-    }
+    if (picked) await _unhide({game.id});
     if (ids.isEmpty) await _prefs.setBool(_justSomeKey, false);
     notifyListeners();
   }
