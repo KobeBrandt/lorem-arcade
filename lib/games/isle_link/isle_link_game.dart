@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/puzzle_tools.dart';
 import 'isle_link_board.dart';
 import 'isle_link_generator.dart';
 import 'isle_link_painter.dart';
@@ -23,7 +24,8 @@ import 'isle_link_painter.dart';
 ///
 /// Levels are endless; [generateIsleLinkPuzzle] builds each from its
 /// level number, so the same level is always the same puzzle.
-class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
+class IsleLinkGame extends ArcadeLevelGame
+    with DragCallbacks, TapCallbacks, PuzzleTools {
   IsleLinkGame(ArcadeSetup setup)
     : this.withPuzzle(setup, isleLinkPuzzles.of(setup.level));
 
@@ -73,6 +75,55 @@ class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
 
   @override
   bool get hasProgress => _touched;
+
+  @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (!playToolMove(move)) cycleEdge(int.parse(move));
+  }
+
+  @override
+  Object takeSnapshot() => board.snapshot();
+
+  @override
+  void restoreSnapshot(Object snapshot) => board.restore(snapshot as List<int>);
+
+  @override
+  (int, String)? applyHint() {
+    final e = board.hint();
+    if (e == null) return null;
+    _touched = true;
+    final edge = puzzle.edges[e];
+    return (
+      e,
+      '${plural(board.bridgesOn(e), 'bridge')} between '
+          '${_islandName(edge.a)} and ${_islandName(edge.b)}',
+    );
+  }
+
+  @override
+  Rect hintRect(int spot) {
+    final edge = puzzle.edges[spot];
+    return Rect.fromPoints(
+      islandCenter(edge.a),
+      islandCenter(edge.b),
+    ).inflate(cell / 2);
+  }
+
+  @override
+  void afterTool() {
+    _updateStatus();
+    _checkSolved();
+  }
+
+  void _checkSolved() {
+    if (!board.solved) return;
+    setup.sounds.complete(3);
+    if (setup.haptics) HapticFeedback.heavyImpact();
+    finish(ArcadeResult.won(capStars(isleLinkStars(board.mistakes))));
+  }
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -204,6 +255,7 @@ class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   /// Steps the bridges of [edge]. Public for tests.
   IsleLinkOutcome cycleEdge(int edge) {
     if (result.value != null) return IsleLinkOutcome.ignored;
+    final before = takeSnapshot();
     final outcome = board.cycle(edge);
     switch (outcome) {
       case IsleLinkOutcome.ignored:
@@ -224,12 +276,11 @@ class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
       flash = 1;
     }
     _touched = true;
+    logMove('$edge');
+    // A crossing was not built, so there is nothing to undo.
+    if (outcome != IsleLinkOutcome.crossed) remember(before);
     _updateStatus();
-    if (board.solved) {
-      setup.sounds.complete(3);
-      if (setup.haptics) HapticFeedback.heavyImpact();
-      finish(ArcadeResult.won(isleLinkStars(board.mistakes)));
-    }
+    _checkSolved();
     return outcome;
   }
 
@@ -312,7 +363,7 @@ class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   }
 
   @override
-  bool get isMoving => flash > 0;
+  bool get isMoving => flash > 0 || hintGlow > 0;
 
   @override
   void update(double dt) {

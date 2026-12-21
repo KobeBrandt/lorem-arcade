@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/puzzle_tools.dart';
 import 'loop_turn_board.dart';
 import 'loop_turn_generator.dart';
 import 'loop_turn_painter.dart';
@@ -17,7 +18,7 @@ import 'loop_turn_painter.dart';
 /// to, and pairs of tiles that turn together. Any closed layout wins, not
 /// only the generated one. Stars come from the taps against the par, see
 /// [loopTurnStars]. There is no way to lose.
-class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
+class LoopTurnGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
   LoopTurnGame(super.setup)
     : board = LoopTurnBoard(generateLoopTurnPuzzle(setup.level)) {
     final n = board.masks.length;
@@ -57,6 +58,69 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => board.taps > 0 && result.value == null;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (playToolMove(move)) return;
+    final index = int.parse(move);
+    tapCell(index ~/ board.cols, index % board.cols);
+  }
+
+  int _lastHint = 0;
+
+  @override
+  bool get toolsOpen => super.toolsOpen && solvedAt == null;
+
+  @override
+  Object takeSnapshot() => board.snapshot();
+
+  @override
+  void restoreSnapshot(Object snapshot) {
+    board.restore(snapshot as ({List<int> masks, int taps}));
+    spin.fillRange(0, spin.length, 0);
+  }
+
+  @override
+  (int, String)? applyHint() {
+    final hint = board.hint();
+    if (hint == null) return null;
+    _lastHint = hint.index;
+    for (final i in board.turnedBy(hint.index)) {
+      spin[i] += hint.turns;
+    }
+    final at = cellName(hint.index ~/ board.cols, hint.index % board.cols);
+    return (
+      hint.index,
+      'tile at ${at.toLowerCase()} turned ${plural(hint.turns, 'time')}',
+    );
+  }
+
+  @override
+  Rect hintRect(int spot) => Rect.fromLTWH(
+    gridRect.left + (spot % board.cols) * cell,
+    gridRect.top + (spot ~/ board.cols) * cell,
+    cell,
+    cell,
+  );
+
+  @override
+  void afterTool() {
+    _updateStatus();
+    _checkSolved(_lastHint);
+  }
+
+  /// Starts the finish wave from [index] when the board is solved.
+  void _checkSolved(int index) {
+    if (!board.solved) return;
+    solvedAt = clock;
+    waveFrom = board.puzzle.hasSource ? board.puzzle.source : index;
+    toolsTick.value++;
+    setup.sounds.whoosh();
+    if (setup.haptics) HapticFeedback.heavyImpact();
+  }
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -87,6 +151,7 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
     if (solvedAt != null || result.value != null) {
       return LoopTapOutcome.ignored;
     }
+    final before = takeSnapshot();
     final outcome = board.tap(row, col);
     switch (outcome) {
       case LoopTapOutcome.ignored:
@@ -102,15 +167,11 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
         setup.sounds.tap();
         if (setup.haptics) HapticFeedback.selectionClick();
     }
+    final index = row * board.cols + col;
+    logMove('$index');
+    remember(before);
     _updateStatus();
-    if (board.solved) {
-      solvedAt = clock;
-      waveFrom = board.puzzle.hasSource
-          ? board.puzzle.source
-          : row * board.cols + col;
-      setup.sounds.whoosh();
-      if (setup.haptics) HapticFeedback.heavyImpact();
-    }
+    _checkSolved(index);
     return outcome;
   }
 
@@ -191,6 +252,7 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
 
   @override
   bool get isMoving =>
+      hintGlow > 0 ||
       solvedAt != null ||
       spin.any((s) => s > 0) ||
       [for (var i = 0; i < glow.length; i++) (glow[i] - _glowTarget(i)).abs()]
@@ -213,7 +275,7 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
     }
     final at = solvedAt;
     if (at != null && clock - at >= finishDelay) {
-      finish(ArcadeResult.won(loopTurnStars(board.taps, board.par)));
+      finish(ArcadeResult.won(capStars(loopTurnStars(board.taps, board.par))));
     }
   }
 

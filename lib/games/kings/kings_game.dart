@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/puzzle_tools.dart';
 import 'kings_board.dart';
 import 'kings_generator.dart';
 import 'kings_painter.dart';
@@ -25,7 +26,7 @@ import 'kings_painter.dart';
 /// Remix levels ([isKingsRemix]) borrow Glyph Glow's checked moves: the
 /// same puzzle, but a king off the solution is a slip that crosses the
 /// cell out and costs like a mistake, see [KingsBoard.checked].
-class KingsGame extends ArcadeLevelGame with TapCallbacks {
+class KingsGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
   KingsGame(super.setup)
     : board = KingsBoard(
         generateKingsPuzzle(setup.level),
@@ -53,6 +54,54 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => _touched;
 
   @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (playToolMove(move)) return;
+    final index = int.parse(move);
+    tapCell(index ~/ board.size, index % board.size);
+  }
+
+  @override
+  Object takeSnapshot() => board.snapshot();
+
+  @override
+  void restoreSnapshot(Object snapshot) =>
+      board.restore(snapshot as List<bool>);
+
+  @override
+  (int, String)? applyHint() {
+    final index = board.hint();
+    if (index == null) return null;
+    _touched = true;
+    return (index, 'king at ${_cellWords(index)}');
+  }
+
+  String _cellWords(int index) =>
+      cellName(index ~/ board.size, index % board.size).toLowerCase();
+
+  @override
+  Rect hintRect(int spot) => Rect.fromLTWH(
+    gridRect.left + (spot % board.size) * cell,
+    gridRect.top + (spot ~/ board.size) * cell,
+    cell,
+    cell,
+  );
+
+  @override
+  void afterTool() {
+    _updateStatus();
+    _checkSolved();
+  }
+
+  void _checkSolved() {
+    if (!board.solved) return;
+    if (setup.haptics) HapticFeedback.heavyImpact();
+    finish(ArcadeResult.won(capStars(kingsStars(board.mistakes))));
+  }
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   @override
@@ -78,6 +127,7 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
   /// A tap on the cell at [row], [col]. Public for tests.
   KingsTapOutcome tapCell(int row, int col) {
     if (result.value != null) return KingsTapOutcome.ignored;
+    final before = takeSnapshot();
     final outcome = board.tap(row, col);
     switch (outcome) {
       case KingsTapOutcome.ignored:
@@ -93,11 +143,11 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
         if (setup.haptics) HapticFeedback.mediumImpact();
     }
     _touched = true;
+    logMove('${row * board.size + col}');
+    // A slip leaves the kings as they were, so there is nothing to undo.
+    if (outcome != KingsTapOutcome.slip) remember(before);
     _updateStatus();
-    if (board.solved) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
-      finish(ArcadeResult.won(kingsStars(board.mistakes)));
-    }
+    _checkSolved();
     return outcome;
   }
 
@@ -156,7 +206,7 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
-  bool get isMoving => false;
+  bool get isMoving => hintGlow > 0;
 
   @override
   bool get hasGlow => board.clashingKings.isNotEmpty;

@@ -208,6 +208,41 @@ class LoopTurnBoard {
     return LoopTapOutcome.turned;
   }
 
+  /// The tiles and taps as they are, to [restore] later.
+  ({List<int> masks, int taps}) snapshot() =>
+      (masks: List.of(masks), taps: taps);
+
+  /// Puts a [snapshot] back.
+  void restore(({List<int> masks, int taps}) saved) {
+    masks.setAll(0, saved.masks);
+    taps = saved.taps;
+    _refresh();
+  }
+
+  /// Turns one wrong tile (and its partner) the way the solution has it.
+  /// Returns the tile and its quarter turns, or null when every tile is
+  /// right. Tiles with a loose end come first. Each turn counts as a tap.
+  ({int index, int turns})? hint() {
+    final wrong = [
+      for (var i = 0; i < masks.length; i++)
+        if (masks[i] != puzzle.solution[i] && canTurn(i)) i,
+    ];
+    if (wrong.isEmpty) return null;
+    final index = wrong.firstWhere((i) => loose[i], orElse: () => wrong.first);
+    final cells = turnedBy(index);
+    var turns = 1;
+    while (turns < 3 &&
+        cells.any((i) => loopRotate(masks[i], turns) != puzzle.solution[i])) {
+      turns++;
+    }
+    for (final i in cells) {
+      masks[i] = loopRotate(masks[i], turns);
+    }
+    taps += turns;
+    _refresh();
+    return (index: index, turns: turns);
+  }
+
   /// The cells a tap on [index] turns: the tile and its partner.
   List<int> turnedBy(int index) {
     final p = puzzle.pairOf(index);

@@ -249,6 +249,29 @@ class IsleLinkBoard {
   bool isBlocked(int edge) =>
       puzzle.crossings[edge].any((f) => _bridges[f] > 0);
 
+  /// The bridges as they stand, to [restore] later.
+  List<int> snapshot() => List.of(_bridges);
+
+  /// Puts a [snapshot] back. Mistakes stay.
+  void restore(List<int> bridges) => _bridges.setAll(0, bridges);
+
+  /// Gives one edge the bridges it has in the solution and returns it, or
+  /// null when all are right. Edges with too many come first, so nothing
+  /// stands in the way of a missing bridge.
+  int? hint() {
+    int? missing;
+    for (var e = 0; e < _bridges.length; e++) {
+      final off = _bridges[e] - puzzle.solution[e];
+      if (off > 0) {
+        _bridges[e] = puzzle.solution[e];
+        return e;
+      }
+      if (off < 0) missing ??= e;
+    }
+    if (missing != null) _bridges[missing] = puzzle.solution[missing];
+    return missing;
+  }
+
   /// Steps the bridges of [edge] 0 -> 1 -> 2 -> 0.
   ///
   /// A first bridge that would cross another one is not built and counts

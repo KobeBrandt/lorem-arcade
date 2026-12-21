@@ -385,6 +385,73 @@ class BeamBoard {
     return BeamMove.removed;
   }
 
+  /// The pieces and moves as they are, to [restore] later.
+  BeamSnapshot snapshot() =>
+      (placed: Map.of(placed), fixedSlash: Map.of(fixedSlash), moves: moves);
+
+  /// Puts a [snapshot] back.
+  void restore(BeamSnapshot saved) {
+    placed
+      ..clear()
+      ..addAll(saved.placed);
+    fixedSlash.addAll(saved.fixedSlash);
+    moves = saved.moves;
+    _trace = null;
+  }
+
+  /// Sets one cell the way the known solution has it, as one move, and
+  /// returns the cell. Null when the board matches the solution.
+  int? hint() {
+    if (solved) return null;
+    final index = _turnFixed() ?? _putRight() ?? _takeExtra();
+    if (index != null) _changed();
+    return index;
+  }
+
+  /// Turns a fixed piece that points the wrong way.
+  int? _turnFixed() {
+    for (final MapEntry(key: index, value: slash)
+        in puzzle.solutionFixed.entries) {
+      if (fixedSlash[index] == slash) continue;
+      fixedSlash[index] = slash;
+      return index;
+    }
+    return null;
+  }
+
+  /// Puts a missing piece of the solution down. When the tray has none
+  /// left it comes from a wrong cell.
+  int? _putRight() {
+    bool isWrong(int i) => placed[i] != puzzle.solution[i];
+    final missing = puzzle.solution.keys.where(isWrong);
+    if (missing.isEmpty) return null;
+    // A cell that holds something wrong is corrected first.
+    final index = missing.firstWhere(
+      placed.containsKey,
+      orElse: () => missing.first,
+    );
+    final piece = puzzle.solution[index]!;
+    placed.remove(index);
+    if (left(piece) <= 0) {
+      placed.remove(
+        placed.keys.firstWhere(
+          (i) => isWrong(i) && placed[i]!.trayKind == piece.trayKind,
+        ),
+      );
+    }
+    placed[index] = piece;
+    return index;
+  }
+
+  /// Takes away a piece the solution does not have.
+  int? _takeExtra() {
+    final index = placed.keys
+        .where((i) => !puzzle.solution.containsKey(i))
+        .firstOrNull;
+    placed.remove(index);
+    return index;
+  }
+
   /// Moves the placed piece on [from] to the open, free cell [to].
   BeamMove move(int from, int to) {
     if (solved || from == to) return BeamMove.ignored;
@@ -399,3 +466,10 @@ class BeamBoard {
     return BeamMove.moved;
   }
 }
+
+/// Saved pieces and moves of a [BeamBoard].
+typedef BeamSnapshot = ({
+  Map<int, BeamPiece> placed,
+  Map<int, bool> fixedSlash,
+  int moves,
+});

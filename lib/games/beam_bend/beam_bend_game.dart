@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/puzzle_tools.dart';
 import '../../game/game_feedback.dart';
 import 'beam_bend_board.dart';
 import 'beam_bend_generator.dart';
@@ -22,7 +23,8 @@ import 'beam_bend_painter.dart';
 /// compare the moves with the level's par, see [starsFor]. The level is
 /// won as soon as every target gets the right light and dark targets get
 /// none. There is no way to lose.
-class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
+class BeamBendGame extends ArcadeLevelGame
+    with TapCallbacks, DragCallbacks, PuzzleTools {
   BeamBendGame(super.setup)
     : board = BeamBoard(generateBeamPuzzle(setup.level)) {
     slots = board.trayCounts.keys.toList();
@@ -69,6 +71,74 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
 
   @override
   bool get hasProgress => board.moves > 0;
+
+  @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (playToolMove(move)) return;
+    final args = move.substring(1).split(' ').map(int.parse).toList();
+    switch (move[0]) {
+      case _placeMove:
+        selected = slots[args[1]];
+        tapCell(args[0]);
+      case _tapMove:
+        tapCell(args[0]);
+      case _takeMove:
+        removePiece(args[0]);
+      case _carryMove:
+        dropPiece(args[0], args[1]);
+    }
+  }
+
+  static const String _placeMove = 'p';
+  static const String _tapMove = 't';
+  static const String _takeMove = 'r';
+  static const String _carryMove = 'm';
+
+  @override
+  Object takeSnapshot() => board.snapshot();
+
+  @override
+  void restoreSnapshot(Object snapshot) {
+    board.restore(snapshot as BeamSnapshot);
+    _lit = board.litCount;
+  }
+
+  @override
+  (int, String)? applyHint() {
+    final index = board.hint();
+    if (index == null) return null;
+    final piece = board.pieceAt(index);
+    final at = cellName(puzzle.rowOf(index), puzzle.colOf(index)).toLowerCase();
+    return (
+      index,
+      piece == null ? 'piece taken from $at' : '${_pieceWords(piece)} at $at',
+    );
+  }
+
+  @override
+  Rect hintRect(int spot) => cellRect(spot);
+
+  @override
+  void afterTool() => _showLight();
+
+  /// Celebrates newly lit targets, updates the counters and ends a solved
+  /// level.
+  void _showLight() {
+    final lit = board.litCount;
+    if (lit > _lit) {
+      litGlow = 1;
+      setup.sounds.complete(min(lit, 4));
+      if (setup.haptics) HapticFeedback.lightImpact();
+    }
+    _lit = lit;
+    _updateStatus();
+    if (!board.solved) return;
+    if (setup.haptics) HapticFeedback.heavyImpact();
+    finish(ArcadeResult.won(capStars(starsFor(board.moves, puzzle.par))));
+  }
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -236,9 +306,10 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   BeamMove tapCell(int index) {
     if (result.value != null) return BeamMove.ignored;
     if (board.pieceAt(index) != null) {
+      final before = takeSnapshot();
       final move = board.tapPiece(index);
       if (move == BeamMove.ignored) setup.sounds.blocked();
-      return _after(move);
+      return _after(move, before, '$_tapMove$index');
     }
     if (!puzzle.isOpen(index)) return BeamMove.ignored;
     final kind = _pieceToPlace();
@@ -248,7 +319,12 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
       return BeamMove.ignored;
     }
     selected = kind;
-    return _after(board.place(index, kind));
+    final before = takeSnapshot();
+    return _after(
+      board.place(index, kind),
+      before,
+      '$_placeMove$index ${slots.indexOf(kind)}',
+    );
   }
 
   /// The selected slot, or the first one with pieces left once it is
@@ -265,7 +341,8 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// Sends the placed piece on [index] back to the tray. Public for tests.
   BeamMove removePiece(int index) {
     if (result.value != null) return BeamMove.ignored;
-    return _after(board.remove(index));
+    final before = takeSnapshot();
+    return _after(board.remove(index), before, '$_takeMove$index');
   }
 
   /// Drops the piece dragged from [from] on [to]; off the grid (null) it
@@ -274,31 +351,23 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     if (result.value != null) return BeamMove.ignored;
     if (to == null) return removePiece(from);
     if (to == from) return BeamMove.ignored;
+    final before = takeSnapshot();
     final move = board.move(from, to);
     if (move == BeamMove.ignored) setup.sounds.blocked();
-    return _after(move);
+    return _after(move, before, '$_carryMove$from $to');
   }
 
-  BeamMove _after(BeamMove move) {
+  BeamMove _after(BeamMove move, Object before, String code) {
     if (move == BeamMove.ignored) return move;
+    logMove(code);
+    remember(before);
     if (move == BeamMove.removed) {
       setup.sounds.whoosh();
     } else {
       setup.sounds.tap();
     }
     if (setup.haptics) HapticFeedback.selectionClick();
-    final lit = board.litCount;
-    if (lit > _lit) {
-      litGlow = 1;
-      setup.sounds.complete(min(lit, 4));
-      if (setup.haptics) HapticFeedback.lightImpact();
-    }
-    _lit = lit;
-    _updateStatus();
-    if (board.solved) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
-      finish(ArcadeResult.won(starsFor(board.moves, puzzle.par)));
-    }
+    _showLight();
     return move;
   }
 
@@ -383,7 +452,7 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   }
 
   @override
-  bool get isMoving => litGlow > 0;
+  bool get isMoving => litGlow > 0 || hintGlow > 0;
 
   @override
   void update(double dt) {

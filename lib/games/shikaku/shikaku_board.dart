@@ -183,6 +183,32 @@ class ShikakuBoard {
     return PlaceOutcome(placed: placed, replaced: replaced, solved: isSolved);
   }
 
+  /// The rectangles as they are, to [restore] later.
+  List<PlacedRect> snapshot() => List.of(_placed);
+
+  /// Puts a [snapshot] back. Mistakes stay.
+  void restore(List<PlacedRect> placed) => _placed
+    ..clear()
+    ..addAll(placed);
+
+  /// Draws one missing rectangle of the solution and returns its number
+  /// there, or null when none is missing. One that replaces something
+  /// wrong comes first.
+  int? hint() {
+    final drawn = {for (final p in _placed) p.rect};
+    final missing = [
+      for (var i = 0; i < puzzle.solution.length; i++)
+        if (!drawn.contains(puzzle.solution[i])) i,
+    ];
+    if (missing.isEmpty) return null;
+    final index = missing.firstWhere(
+      (i) => _placed.any((p) => p.rect.overlaps(puzzle.solution[i])),
+      orElse: () => missing.first,
+    );
+    place(puzzle.solution[index]);
+    return index;
+  }
+
   /// Removes the rectangle on that cell. Returns it, or null when the cell
   /// was empty.
   PlacedRect? removeAt(int col, int row) {

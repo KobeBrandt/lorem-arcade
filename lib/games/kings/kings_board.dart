@@ -111,6 +111,30 @@ class KingsBoard {
   /// Puts a king on [index] without rules or mistakes. For tests.
   void setKing(int index) => _kings[index] = true;
 
+  /// The kings as they stand, to [restore] later.
+  List<bool> snapshot() => List.of(_kings);
+
+  /// Puts a [snapshot] back. Mistakes and slips stay.
+  void restore(List<bool> kings) => _kings.setAll(0, kings);
+
+  /// Sets one row of the solution right and returns its cell, or null
+  /// when every king is right: first a row with a wrong king, else an
+  /// empty one. Costs no mistake.
+  int? hint() {
+    int right(int row) => row * size + puzzle.solution[row];
+    bool isRight(int king) => king == right(king ~/ size);
+    final wrong = kings.where((k) => !isRight(k)).firstOrNull;
+    final row = wrong != null
+        ? wrong ~/ size
+        : Iterable<int>.generate(size)
+              .where((r) => !_kings[right(r)])
+              .firstOrNull;
+    if (row == null) return null;
+    _kings.fillRange(row * size, (row + 1) * size, false);
+    _kings[right(row)] = true;
+    return right(row);
+  }
+
   /// Cell indexes of the kings that clash with at least one other king.
   Set<int> get clashingKings {
     final all = kings.toList();

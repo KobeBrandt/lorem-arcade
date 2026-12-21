@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/puzzle_tools.dart';
 import 'shikaku_board.dart';
 import 'shikaku_levels.dart';
 import 'shikaku_painter.dart';
@@ -20,7 +21,8 @@ import 'shikaku_painter.dart';
 /// level is won when valid rectangles cover every cell.
 ///
 /// Stars come from the mistakes, see [shikakuStars].
-class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
+class ShikakuGame extends ArcadeLevelGame
+    with DragCallbacks, TapCallbacks, PuzzleTools {
   ShikakuGame(super.setup) : puzzle = buildShikakuPuzzle(setup.level) {
     board = ShikakuBoard(puzzle);
     _updateStatus();
@@ -52,6 +54,63 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
 
   @override
   bool get hasProgress => board.drawn > 0;
+
+  @override
+  bool get canResume => true;
+
+  @override
+  void playMove(String move) {
+    if (playToolMove(move)) return;
+    final args = move.substring(1).split(' ').map(int.parse).toList();
+    if (move.startsWith(_removeMove)) {
+      tapCell(args[0], args[1]);
+    } else {
+      draw(ShikakuRect(args[0], args[1], args[2], args[3]));
+    }
+  }
+
+  static const String _drawMove = 'd';
+  static const String _removeMove = 'x';
+
+  @override
+  Object takeSnapshot() => board.snapshot();
+
+  @override
+  void restoreSnapshot(Object snapshot) =>
+      board.restore(snapshot as List<PlacedRect>);
+
+  @override
+  (int, String)? applyHint() {
+    final index = board.hint();
+    if (index == null) return null;
+    corner = null;
+    final r = puzzle.solution[index];
+    return (
+      index,
+      '${r.width} by ${r.height} rectangle from '
+          '${cellName(r.top, r.left).toLowerCase()}',
+    );
+  }
+
+  @override
+  Rect hintRect(int spot) {
+    final r = puzzle.solution[spot];
+    return cellRect(
+      r.left,
+      r.top,
+    ).expandToInclude(cellRect(r.right - 1, r.bottom - 1));
+  }
+
+  @override
+  void afterTool() {
+    _updateStatus();
+    if (board.isSolved) _win();
+  }
+
+  void _win() {
+    if (setup.haptics) HapticFeedback.heavyImpact();
+    finish(ArcadeResult.won(capStars(shikakuStars(board.mistakes))));
+  }
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -158,7 +217,10 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   /// mistake.
   void tapCell(int col, int row) {
     if (result.value != null) return;
+    final before = takeSnapshot();
     if (board.removeAt(col, row) != null) {
+      logMove('$_removeMove$col $row');
+      remember(before);
       setup.sounds.whoosh();
       if (setup.haptics) HapticFeedback.selectionClick();
       _updateStatus();
@@ -170,14 +232,15 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   /// Draws [rect] on the board, replacing what it overlaps.
   void draw(ShikakuRect rect) {
     if (result.value != null || !puzzle.fits(rect)) return;
+    remember(takeSnapshot());
+    logMove('$_drawMove${rect.left} ${rect.top} ${rect.width} ${rect.height}');
     final outcome = board.place(rect);
     lastPlaced = outcome.placed;
     placeGlow = 1;
     if (outcome.solved) {
       setup.sounds.complete(3);
-      if (setup.haptics) HapticFeedback.heavyImpact();
       _updateStatus();
-      finish(ArcadeResult.won(shikakuStars(board.mistakes)));
+      _win();
       return;
     }
     if (outcome.placed.valid) {
@@ -263,7 +326,7 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   }
 
   @override
-  bool get isMoving => placeGlow > 0;
+  bool get isMoving => placeGlow > 0 || hintGlow > 0;
 
   @override
   bool get hasGlow => false;
