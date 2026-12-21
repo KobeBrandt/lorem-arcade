@@ -200,6 +200,65 @@ abstract class ArcadeLevelGame extends FlameGame {
   static double fitScale(double height, double needed) =>
       height <= 0 || height >= needed ? 1 : height / needed;
 
+  // Rest: a turn-based game stops drawing while nothing moves.
+
+  /// Set by the shell when it calls [wake] on every touch and key.
+  bool mayRest = false;
+
+  /// True while something moves that the player must see to its end: a
+  /// slide, a flash, a pending result. Real-time games always move.
+  bool get isMoving => true;
+
+  /// True while only a soft glow or pulse plays. It may freeze after a
+  /// while without a touch.
+  bool get hasGlow => true;
+
+  /// Seconds without a touch before a still game stops drawing.
+  static const double restAfter = 1;
+
+  /// The same while a glow still plays.
+  static const double restAfterGlow = 10;
+
+  double _still = 0;
+  bool _resting = false;
+
+  /// True while the game stopped drawing on its own.
+  bool get isResting => _resting;
+
+  /// Draws again after a rest. Call it on every touch and key.
+  void wake() {
+    _still = 0;
+    if (!_resting) return;
+    _resting = false;
+    super.resumeEngine();
+  }
+
+  @override
+  void pauseEngine() {
+    _resting = false;
+    super.pauseEngine();
+  }
+
+  @override
+  void resumeEngine() {
+    _resting = false;
+    _still = 0;
+    super.resumeEngine();
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    if (!mayRest || isMoving || result.value != null) {
+      _still = 0;
+      return;
+    }
+    _still += dt;
+    if (_still < (hasGlow ? restAfterGlow : restAfter)) return;
+    super.pauseEngine();
+    _resting = true;
+  }
+
   /// Releases the notifiers. The shell calls it when the game is replaced.
   @mustCallSuper
   void disposeNotifiers() {

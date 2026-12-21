@@ -378,6 +378,12 @@ class GlyphGlowGame extends ArcadeLevelGame
   // ------------------------------------------------------------- frame
 
   @override
+  bool get isMoving => markGlow > 0;
+
+  @override
+  bool get hasGlow => false;
+
+  @override
   void update(double dt) {
     super.update(dt);
     final step = min(dt, 0.1);

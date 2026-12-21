@@ -203,6 +203,9 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   }
 
   @override
+  bool get isMoving => false;
+
+  @override
   void update(double dt) {
     super.update(dt);
     clock += min(dt, 0.1);

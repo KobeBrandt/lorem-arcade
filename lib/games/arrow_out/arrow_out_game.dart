@@ -258,6 +258,15 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  bool get isMoving =>
+      flights.isNotEmpty ||
+      bursts.isNotEmpty ||
+      [lag, bump, wobble, flash].any((list) => list.any((v) => v > 0));
+
+  @override
+  bool get hasGlow => false;
+
+  @override
   void update(double dt) {
     super.update(dt);
     final step = min(dt, 0.1);

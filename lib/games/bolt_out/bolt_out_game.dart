@@ -84,6 +84,9 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
   /// Seconds a plate takes to fall away.
   static const double fallTime = 0.9;
 
+  /// Seconds for the small effects after the last bolt landed.
+  static const double _settleTime = 1;
+
   /// Widest layout on tablets, in logical pixels.
   static const double maxWidth = 480;
 
@@ -422,6 +425,16 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
         'Bolts ${board.boltsOut}/${level.bolts.length} · '
         'Tray ${board.rack.trayCount}/$traySlots';
   }
+
+  @override
+  bool get isMoving =>
+      flights.isNotEmpty ||
+      falling.isNotEmpty ||
+      _timers.isNotEmpty ||
+      clock < _busyUntil + _settleTime;
+
+  @override
+  bool get hasGlow => board.rack.trayCount >= traySlots - 1;
 
   @override
   void update(double dt) {

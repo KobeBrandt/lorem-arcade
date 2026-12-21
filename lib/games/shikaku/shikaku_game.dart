@@ -263,6 +263,12 @@ class ShikakuGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   }
 
   @override
+  bool get isMoving => placeGlow > 0;
+
+  @override
+  bool get hasGlow => false;
+
+  @override
   void update(double dt) {
     super.update(dt);
     if (placeGlow > 0) placeGlow = max(0, placeGlow - min(dt, 0.1) * 2.5);

@@ -559,6 +559,9 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   }
 
   @override
+  bool get isMoving => foeHit > 0 || youHit > 0 || pops.isNotEmpty;
+
+  @override
   void update(double dt) {
     super.update(dt);
     final frame = min(dt, 0.05);

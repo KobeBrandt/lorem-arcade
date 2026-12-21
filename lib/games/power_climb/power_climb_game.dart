@@ -364,6 +364,16 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  bool get isMoving =>
+      hop < 1 ||
+      absorb < 1 ||
+      _count < 1 ||
+      _pending != null ||
+      [pulse, hurt, shake, wiggle].any((v) => v > 0) ||
+      pops.isNotEmpty ||
+      sparks.isNotEmpty;
+
+  @override
   void update(double dt) {
     super.update(dt);
     final frame = min(dt, 0.1);

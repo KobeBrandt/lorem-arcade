@@ -190,6 +190,16 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  bool get isMoving =>
+      solvedAt != null ||
+      spin.any((s) => s > 0) ||
+      [for (var i = 0; i < glow.length; i++) (glow[i] - _glowTarget(i)).abs()]
+          .any((gap) => gap > 0.01);
+
+  @override
+  bool get hasGlow => board.puzzle.hasSource;
+
+  @override
   void update(double dt) {
     super.update(dt);
     final step = min(dt, 0.1);

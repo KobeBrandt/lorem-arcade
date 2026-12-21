@@ -383,6 +383,9 @@ class BeamBendGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   }
 
   @override
+  bool get isMoving => litGlow > 0;
+
+  @override
   void update(double dt) {
     super.update(dt);
     final step = min(dt, 0.1);

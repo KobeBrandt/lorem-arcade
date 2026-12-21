@@ -156,6 +156,12 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  bool get isMoving => false;
+
+  @override
+  bool get hasGlow => board.clashingKings.isNotEmpty;
+
+  @override
   void update(double dt) {
     super.update(dt);
     clock += min(dt, 0.1);

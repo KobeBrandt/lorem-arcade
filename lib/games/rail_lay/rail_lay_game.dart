@@ -250,6 +250,9 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  bool get isMoving => false;
+
+  @override
   void update(double dt) {
     super.update(dt);
     clock += min(dt, 0.1);
