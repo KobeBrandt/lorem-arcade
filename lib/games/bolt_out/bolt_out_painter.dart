@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 import 'bolt_out_game.dart';
@@ -12,14 +12,15 @@ import 'bolt_out_model.dart';
 /// Draws Bolt Out: the toolboxes and the next one, the spare tray, the
 /// stacked plates with their bolts, and bolts in the air.
 class BoltOutPainter {
-  /// Brushed metal tints of the plates, see [boltOutTints].
+  /// Dusky tints of the plates that go with the dark glass and let the
+  /// bright bolts stand out, see [boltOutTints].
   static const List<Color> tints = [
-    Color(0xFF8C9BB0), // steel
-    Color(0xFFB98A6A), // copper
-    Color(0xFFB8A86E), // brass
-    Color(0xFF7FA3A0), // patina
-    Color(0xFF9A8CB4), // anodized violet
-    Color(0xFFA0A4A8), // aluminium
+    Color(0xFF566690), // blue
+    Color(0xFF7E5779), // plum
+    Color(0xFF7B72A8), // violet
+    Color(0xFF47757D), // teal
+    Color(0xFF8A6A72), // rose
+    Color(0xFF666A80), // slate
   ];
 
   static const Color _hole = Color(0xFF15131D);
@@ -31,9 +32,10 @@ class BoltOutPainter {
     ..isAntiAlias = true
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   void render(Canvas canvas, BoltOutGame game) {
+    _texts.scaler = game.setup.textScaler;
     _boxes(canvas, game);
     _tray(canvas, game);
     _board(canvas, game);
@@ -222,9 +224,9 @@ class BoltOutPainter {
     );
     _stroke
       ..strokeWidth = plate.glass ? 2 : 1.5
-      ..color =
-          (plate.glass ? const Color(0xFFE8F4FF) : const Color(0xFF000000))
-              .withValues(alpha: (plate.glass ? 0.7 : 0.35) * alpha);
+      ..color = AppColors.text.withValues(
+        alpha: (plate.glass ? 0.7 : 0.35) * alpha,
+      );
     canvas.drawRRect(rr, _stroke);
     if (plate.pivot) _pivotMark(canvas, rect, u, alpha);
     for (var i = 0; i < level.bolts.length; i++) {
@@ -347,21 +349,6 @@ class BoltOutPainter {
     canvas.drawCircle(body.center, r * 0.12, _fill);
   }
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    return _texts.putIfAbsent(
-      key,
-      () => TextPainter(
-        text: TextSpan(
-          text: value,
-          style: TextStyle(
-            fontSize: size,
-            fontWeight: FontWeight.w600,
-            color: color,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout(),
-    );
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 }
