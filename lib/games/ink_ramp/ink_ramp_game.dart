@@ -247,6 +247,7 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
   void reset() {
     if (phase.value == InkPhase.won) return;
     current = null;
+    lineStart = null;
     sim = null;
     puffs.clear();
     phase.value = InkPhase.drawing;
@@ -472,6 +473,9 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
           'Drawing',
           if (!setup.zen) 'ink $_inkPercent percent left',
           '${plural(strokes.length, 'line')} drawn',
+          lineStart == null
+              ? 'tap a spot to start a line'
+              : 'tap another spot to draw the line',
         ].join(', '),
         InkPhase.running => 'Balls rolling',
         InkPhase.won => 'Done',
@@ -492,13 +496,66 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
   Rect _screenRect(Rect world) =>
       Rect.fromPoints(toScreen(world.topLeft), toScreen(world.bottomRight));
 
-  /// The parts of the board, read only. Drawing lines stays a drag; Undo,
-  /// Clear and Go are Flutter buttons under the board.
+  // Drawing by taps: one tap on a spot starts a line, the next one ends
+  // it.
+  static const int spotCols = 10;
+  static const int spotRows = 16;
+  static const double _spotSize = worldWidth / spotCols;
+
+  /// The spot where a line by taps starts, or null.
+  (int, int)? lineStart;
+
+  static Offset spotCenter(int row, int col) =>
+      Offset((col + 0.5) * _spotSize, (row + 0.5) * _spotSize);
+
+  /// Starts a line at a spot, or draws it from the start to there.
+  void tapSpot(int row, int col) {
+    if (phase.value != InkPhase.drawing || result.value != null) return;
+    final from = lineStart;
+    final at = spotCenter(row, col);
+    if (from == null) {
+      if (!board.canDrawAt(at)) return _block(at);
+      lineStart = (row, col);
+      setup.sounds.tap();
+      return;
+    }
+    lineStart = null;
+    if (from == (row, col)) return;
+    if (beginStroke(spotCenter(from.$1, from.$2))) {
+      extendStroke(at);
+      endStroke();
+    }
+  }
+
+  String _spotLabel(int row, int col) => [
+    cellName(row, col),
+    if (!board.canDrawAt(spotCenter(row, col))) 'no ink here',
+    if (lineStart == (row, col)) 'line starts here',
+  ].join(', ');
+
+  List<ArcadeSemanticsNode> get _spotNodes => [
+    for (var row = 0; row < spotRows; row++)
+      for (var col = 0; col < spotCols; col++)
+        ArcadeSemanticsNode(
+          rect: _screenRect(
+            Rect.fromCircle(
+              center: spotCenter(row, col),
+              radius: _spotSize / 2,
+            ),
+          ),
+          label: _spotLabel(row, col),
+          onTap: () => tapSpot(row, col),
+        ),
+  ];
+
+  /// While drawing, spots for lines by taps; then the parts of the board,
+  /// read only. Undo, Clear and Go are Flutter buttons under the board.
   @override
   List<ArcadeSemanticsNode> get semanticsNodes {
     if (scale <= 0) return const [];
     final picked = sim?.pickedUp ?? const <int>{};
     return [
+      if (phase.value == InkPhase.drawing) ..._spotNodes,
       for (final s in board.spouts)
         ArcadeSemanticsNode(rect: _screenRect(s.area), label: _spoutLabel(s)),
       for (var i = 0; i < board.cups.length; i++)

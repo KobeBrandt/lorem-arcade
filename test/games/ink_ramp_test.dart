@@ -2,7 +2,7 @@ import 'dart:ui' show Canvas, Offset, PictureRecorder, Rect;
 
 import 'package:flame/game.dart';
 import 'package:flame_test/flame_test.dart';
-import 'package:flutter/widgets.dart' show Directionality, TextDirection;
+import 'package:material_ui/material_ui.dart' show MaterialApp, Scaffold;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
@@ -277,6 +277,34 @@ void main() {
       expect(game.result.value!.stars, lessThan(3));
     });
 
+    test('two taps on spots draw a line', () {
+      final game = _game(1)..onGameResize(Vector2(400, 700));
+      game.tapSpot(5, 1);
+      expect(game.strokes, isEmpty);
+      expect(
+        game.semanticsNodes.where((n) => n.label.contains('line starts here')),
+        hasLength(1),
+      );
+      game.tapSpot(6, 4);
+      expect(game.strokes, hasLength(1));
+      expect(game.strokes.single.first, InkRampGame.spotCenter(5, 1));
+      expect(game.strokes.single.last, InkRampGame.spotCenter(6, 4));
+      expect(game.lineStart, isNull);
+    });
+
+    test('lines by taps win a level', () {
+      final game = _game(1)..onGameResize(Vector2(400, 700));
+      const size = worldWidth / InkRampGame.spotCols;
+      for (final line in game.board.solution) {
+        for (final p in [line.first, line.last]) {
+          game.tapSpot(p.dy ~/ size, p.dx ~/ size);
+        }
+      }
+      game.go();
+      _play(game);
+      expect(game.result.value?.won, isTrue);
+    });
+
     testWithGame<InkRampGame>('renders without errors', () => _game(20), (
       game,
     ) async {
@@ -316,9 +344,8 @@ void main() {
   testWidgets('the controls switch between Go and Reset', (tester) async {
     final game = _game(1);
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: InkRampControls(game: game),
+      MaterialApp(
+        home: Scaffold(body: InkRampControls(game: game)),
       ),
     );
     expect(find.text('Go'), findsOneWidget);

@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart'
-    show TextPainter, TextSpan, TextStyle, TextDirection, FontWeight;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 import 'ink_ramp_game.dart';
@@ -17,7 +17,7 @@ class InkRampPainter {
   static const Color plainBall = Color(0xFFF4F1FF);
   static const Color popColor = AppColors.danger;
 
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
   final Paint _fill = Paint();
   final Paint _stroke = Paint()
@@ -30,26 +30,11 @@ class InkRampPainter {
     ..strokeJoin = StrokeJoin.round
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 60) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, InkRampGame game) {
+    _texts.scaler = game.setup.textScaler;
     final s = game.scale;
     final board = game.board;
     final time = game.sim?.time ?? 0;
@@ -420,11 +405,13 @@ class InkRampPainter {
         game.strokes.isNotEmpty) {
       return;
     }
-    final text = _text(hint, 14, AppColors.textMuted);
     final r = game.boardRect;
-    text.paint(
+    paintTip(
       canvas,
-      Offset(r.center.dx - text.width / 2, r.bottom - 22 - text.height),
+      _texts,
+      hint,
+      Offset(r.center.dx, r.bottom - 38),
+      r.width - 24,
     );
   }
 }

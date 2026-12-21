@@ -1,6 +1,7 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/tool_button.dart';
 import '../../ui/app_theme.dart';
 import 'ink_ramp_game.dart';
 
@@ -11,34 +12,27 @@ class InkRampControls extends StatelessWidget {
 
   final InkRampGame game;
 
+  static const double _gap = 20;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: toolRowPadding,
       child: ValueListenableBuilder<InkPhase>(
         valueListenable: game.phase,
         builder: (context, phase, _) {
           final drawing = phase == InkPhase.drawing;
           return Row(
             children: handed([
-              Expanded(
-                child: GlassButton(
-                  label: 'Undo',
-                  onPressed: game.undo,
-                  singleLine: true,
-                ),
+              ToolButton.undo(onPressed: game.undo),
+              const SizedBox(width: _gap),
+              ToolButton(
+                icon: Icons.delete_outline_rounded,
+                label: 'Clear',
+                onPressed: game.clear,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: _gap),
               Expanded(
-                child: GlassButton(
-                  label: 'Clear',
-                  onPressed: game.clear,
-                  singleLine: true,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
                 child: AccentButton(
                   label: drawing ? 'Go' : 'Reset',
                   onPressed: drawing ? game.go : game.reset,
