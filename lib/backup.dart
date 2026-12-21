@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Backup and restore of every saved value (progress, settings, unlocks).
@@ -204,7 +205,7 @@ Object _decodeValue(String key, Object? entry) {
   final value = entry['v'];
   final type = BackupType.values.where((t) => t.name == entry['t']);
   if (type.isEmpty) throw damaged;
-  return switch (type.single) {
+  final decoded = switch (type.single) {
     BackupType.bool when value is bool => value,
     BackupType.int when value is int => value,
     BackupType.double when value is num => value.toDouble(),
@@ -214,6 +215,81 @@ Object _decodeValue(String key, Object? entry) {
       List<String>.from(value),
     _ => throw damaged,
   };
+  if (!_fits(key, decoded)) throw damaged;
+  return decoded;
+}
+
+/// Saved keys with a fixed name, by the type the app reads them as.
+const Map<String, BackupType> _keyTypes = {
+  'setting_haptics': BackupType.bool,
+  'setting_sound': BackupType.bool,
+  'setting_color_blind': BackupType.bool,
+  'setting_left_handed': BackupType.bool,
+  'setting_theme': BackupType.string,
+  'setting_motion': BackupType.string,
+  'setting_background': BackupType.string,
+  'setting_celebration': BackupType.string,
+  'setting_sound_pack': BackupType.string,
+  'setting_music': BackupType.string,
+  'setting_music_volume': BackupType.double,
+  'hub_hidden': BackupType.stringList,
+  'hub_order': BackupType.stringList,
+  'hub_view': BackupType.string,
+  'hub_sort': BackupType.string,
+  'hub_favorites': BackupType.stringList,
+  'hub_filter': BackupType.string,
+  'hub_just_some': BackupType.bool,
+  'hub_picked': BackupType.stringList,
+  'level': BackupType.int,
+  'endless_best': BackupType.int,
+  'rush_best': BackupType.int,
+  'endless_points': BackupType.int,
+  'daily': BackupType.string,
+  'daily_longest': BackupType.int,
+  'moo_munch_unlocked': BackupType.bool,
+  'star_stitch_unlocked': BackupType.bool,
+  'achievements_seen': BackupType.stringList,
+};
+
+/// Types of the keys saved per game or mode, by prefix. The first match
+/// counts, so 'best_time_' stands before 'best_'.
+const List<(String, BackupType)> _prefixTypes = [
+  ('best_time_', BackupType.double),
+  ('best_', BackupType.int),
+  ('level_', BackupType.int),
+  (_starsPrefix, BackupType.int),
+  ('points_', BackupType.int),
+  ('played_', BackupType.int),
+  ('hint_seen_', BackupType.bool),
+  ('tutorial_seen_', BackupType.bool),
+  ('saved_', BackupType.string),
+];
+
+/// Whether the app can read [value] under [key]. A wrong type would make
+/// it crash at every start, and a level below 1 does not exist. Keys this
+/// build does not know are kept as they are.
+bool _fits(String key, Object value) {
+  final type =
+      _keyTypes[key] ??
+      _prefixTypes.where((p) => key.startsWith(p.$1)).firstOrNull?.$2;
+  return switch (type) {
+    null => true,
+    BackupType.bool => value is bool,
+    BackupType.int => value is int && _inRange(key, value),
+    BackupType.double => value is double && value.isFinite && value >= 0,
+    BackupType.string => value is String,
+    BackupType.stringList => value is List<String>,
+  };
+}
+
+/// Latest moment a [DateTime] can hold, in milliseconds.
+const int _maxDateMs = 8640000000000000;
+
+bool _inRange(String key, int value) {
+  if (key == 'level' || key.startsWith('level_')) return value >= 1;
+  if (key.startsWith(_starsPrefix)) return value >= 0 && value <= 3;
+  if (key.startsWith('played_')) return value >= 0 && value <= _maxDateMs;
+  return value >= 0;
 }
 
 /// Replaces every saved value in [prefs] with [backup]. When a write
@@ -224,17 +300,28 @@ Future<void> restoreBackup(SharedPreferences prefs, Backup backup) async {
   try {
     await _replaceAll(prefs, backup.data);
   } on Object {
-    await _replaceAll(prefs, before);
+    try {
+      await _replaceAll(prefs, before);
+    } on Object {
+      throw const BackupException(
+        'Could not restore, and some progress may have changed. '
+        'Restore the backup again.',
+      );
+    }
     throw const BackupException('Could not restore. Nothing was changed.');
   }
 }
 
+/// Makes [prefs] hold exactly [values]. New values are written before old
+/// keys go, so when the app is closed halfway no progress is lost that is
+/// in both.
 Future<void> _replaceAll(
   SharedPreferences prefs,
   Map<String, Object> values,
 ) async {
-  if (!await prefs.clear()) throw StateError('clear failed');
+  final current = snapshotPrefs(prefs);
   for (final MapEntry(:key, :value) in values.entries) {
+    if (_sameValue(current[key], value)) continue;
     final ok = switch (value) {
       bool() => await prefs.setBool(key, value),
       int() => await prefs.setInt(key, value),
@@ -245,4 +332,14 @@ Future<void> _replaceAll(
     };
     if (!ok) throw StateError('write failed for $key');
   }
+  for (final key in current.keys) {
+    if (values.containsKey(key)) continue;
+    if (!await prefs.remove(key)) throw StateError('remove failed for $key');
+  }
+}
+
+/// Whether [a] and [b] are the same value of the same type.
+bool _sameValue(Object? a, Object b) {
+  if (a is List<String> && b is List<String>) return listEquals(a, b);
+  return a.runtimeType == b.runtimeType && a == b;
 }

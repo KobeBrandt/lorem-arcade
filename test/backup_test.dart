@@ -42,6 +42,47 @@ Map<String, Object?> _json({
   'data': data,
 };
 
+/// Real preferences whose write number [failAt] fails, and every later
+/// one too with [keepFailing].
+class _FailingPrefs implements SharedPreferences {
+  _FailingPrefs(this._real, {required this.failAt, this.keepFailing = false});
+
+  final SharedPreferences _real;
+  final int failAt;
+  final bool keepFailing;
+  VoidCallback? onFail;
+  int _writes = 0;
+
+  Future<bool> _write(Future<bool> Function() write) {
+    _writes++;
+    if (_writes == failAt || (keepFailing && _writes > failAt)) {
+      onFail?.call();
+      return Future.value(false);
+    }
+    return write();
+  }
+
+  @override
+  Set<String> getKeys() => _real.getKeys();
+
+  @override
+  Object? get(String key) => _real.get(key);
+
+  @override
+  Future<bool> setInt(String key, int value) =>
+      _write(() => _real.setInt(key, value));
+
+  @override
+  Future<bool> setBool(String key, bool value) =>
+      _write(() => _real.setBool(key, value));
+
+  @override
+  Future<bool> remove(String key) => _write(() => _real.remove(key));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   group('export and import', () {
     test('round trip keeps every key and type', () async {
@@ -152,6 +193,34 @@ void main() {
       );
     });
 
+    test('values the app cannot read under their key', () {
+      for (final (key, type, value) in <(String, String, Object)>[
+        ('level_isleLink', 'int', -4),
+        ('level', 'int', 0),
+        ('played_kings', 'int', 9223372036854775807),
+        ('level', 'string', '7'),
+        ('setting_sound', 'int', 1),
+        ('setting_music_volume', 'int', 1),
+        ('stars_levels_1', 'int', 4),
+        ('best_time_levels', 'int', 12),
+        ('best_mooMunch', 'double', 12.0),
+        ('hub_hidden', 'string', 'colorFlow'),
+        ('saved_levels', 'bool', true),
+        ('hint_seen_douse', 'int', 1),
+      ]) {
+        rejects(
+          _code(
+            _json(
+              data: {
+                key: {'t': type, 'v': value},
+              },
+            ),
+          ),
+          'This backup is damaged.',
+        );
+      }
+    });
+
     test('codes that unzip to more than the size limit', () {
       final huge = 'x' * (backupMaxBytes + 10);
       final code =
@@ -173,6 +242,47 @@ void main() {
       );
       expect(() => parseBackup(bad), throwsA(isA<BackupException>()));
       expect(snapshotPrefs(prefs), _saved);
+    });
+  });
+
+  group('a restore that stops halfway', () {
+    const backup = {'level': 9, 'stars_levels_1': 3, 'setting_sound': true};
+
+    test('has removed nothing before every new value is saved', () async {
+      final prefs = _FailingPrefs(await _prefs(_saved), failAt: 3);
+      final before = Map.of(_saved);
+      Map<String, Object>? halfway;
+      prefs.onFail = () => halfway = snapshotPrefs(prefs);
+      await expectLater(
+        restoreBackup(
+          prefs,
+          Backup(createdAt: DateTime(2026), data: Map.of(backup)),
+        ),
+        throwsA(isA<BackupException>()),
+      );
+      expect(halfway!.keys, containsAll(before.keys));
+      expect(snapshotPrefs(prefs), before);
+    });
+
+    test('says so when the old values cannot be put back', () async {
+      final prefs = _FailingPrefs(
+        await _prefs(_saved),
+        failAt: 2,
+        keepFailing: true,
+      );
+      await expectLater(
+        restoreBackup(
+          prefs,
+          Backup(createdAt: DateTime(2026), data: Map.of(backup)),
+        ),
+        throwsA(
+          isA<BackupException>().having(
+            (e) => e.message,
+            'message',
+            contains('may have changed'),
+          ),
+        ),
+      );
     });
   });
 

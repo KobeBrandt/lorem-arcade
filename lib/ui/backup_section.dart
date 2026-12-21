@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -94,14 +95,47 @@ class BackupSection extends StatelessWidget {
       confirmLabel: 'Replace',
     );
     if (!confirmed) return;
-    try {
-      await restoreBackup(settings.prefs, backup);
-    } on BackupException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    if (!context.mounted) return;
+    final error = await _restoreBehindProgress(context, backup);
+    settings.reload();
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    settings.reload();
     messenger.showSnackBar(const SnackBar(content: Text('Backup restored.')));
+  }
+
+  /// Restores [backup] while a card that cannot be closed covers the app,
+  /// so nothing else writes progress meanwhile. Returns the message of an
+  /// error, or null when it worked.
+  Future<String?> _restoreBehindProgress(
+    BuildContext context,
+    Backup backup,
+  ) async {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final progress = DialogRoute<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: AppColors.bgDeep.withValues(alpha: 0.6),
+      builder: (_) => PopScope(
+        canPop: false,
+        child: Center(
+          child: Semantics(
+            label: 'Restoring',
+            child: const CircularProgressIndicator(color: AppColors.accentMint),
+          ),
+        ),
+      ),
+    );
+    unawaited(navigator.push(progress));
+    try {
+      await restoreBackup(settings.prefs, backup);
+      return null;
+    } on BackupException catch (e) {
+      return e.message;
+    } finally {
+      navigator.removeRoute(progress);
+    }
   }
 
   @override
@@ -139,6 +173,7 @@ class BackupSection extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$title. $subtitle',
+      onTap: onTap,
       excludeSemantics: true,
       child: ListTile(
         leading: Icon(icon, color: AppColors.text),
@@ -181,7 +216,7 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20) + MediaQuery.viewInsetsOf(context),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: GlassCard(
