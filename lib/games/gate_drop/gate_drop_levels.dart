@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../arcade/level_cache.dart';
 import 'gate_drop_layout.dart';
 import 'gate_drop_shaft.dart';
 
@@ -528,3 +529,16 @@ class _Board {
     );
   }
 }
+
+/// Built levels, shared by restarts and built ahead in the background.
+final LevelCache<int, GateDropLayout> gateDropLevels = LevelCache(
+  buildGateDropLevel,
+);
+
+/// Built endless waves by wave and run seed. The next wave is built ahead,
+/// so a beaten wave does not freeze the game.
+final LevelCache<(int, int), GateDropLayout> gateDropWaves = LevelCache(
+  _buildWave,
+);
+
+GateDropLayout _buildWave((int, int) key) => buildGateDropWave(key.$1, key.$2);

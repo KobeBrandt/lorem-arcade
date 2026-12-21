@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../arcade/level_cache.dart';
 import 'bank_shot_model.dart';
 
 /// The rules a level can use. Each one first shows up alone in its own
@@ -68,7 +69,7 @@ int bankStars(int used, int par) {
   return 1;
 }
 
-final Map<int, BankLevel> _cache = {};
+final LevelCache<int, BankLevel> bankLevels = LevelCache(_build);
 
 /// Builds [level] (1-based). The same level always gives the same layout.
 ///
@@ -78,10 +79,7 @@ final Map<int, BankLevel> _cache = {};
 /// grid of aims and powers; it is kept only when a plan clears it, and
 /// the plan's length is par. The player gets par + 2 shots (par + 3
 /// while the rules are new).
-BankLevel buildBankLevel(int level) {
-  final l = max(1, level);
-  return _cache[l] ??= _build(l);
-}
+BankLevel buildBankLevel(int level) => bankLevels.of(max(1, level));
 
 BankLevel _build(int l) {
   for (var attempt = 0; ; attempt++) {

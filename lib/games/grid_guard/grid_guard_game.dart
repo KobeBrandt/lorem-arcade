@@ -301,6 +301,9 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
   }
 
   @override
+  bool get isMoving => flashes.isNotEmpty;
+
+  @override
   void update(double dt) {
     super.update(dt);
     final step = min(dt, 0.1);

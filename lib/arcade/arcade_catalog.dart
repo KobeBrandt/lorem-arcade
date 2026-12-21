@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../games/arrow_out/arrow_out_game.dart';
 import '../games/bank_shot/bank_shot_game.dart';
+import '../games/bank_shot/bank_shot_levels.dart';
 import '../games/beam_bend/beam_bend_game.dart';
 import '../games/bead_belt/bead_belt_game.dart';
 import '../games/bolt_out/bolt_out_game.dart';
@@ -10,12 +11,18 @@ import '../games/dice_forge/dice_forge_game.dart';
 import '../games/dig_flow/dig_flow_game.dart';
 import '../games/douse/douse_game.dart';
 import '../games/gate_drop/gate_drop_game.dart';
+import '../games/gate_drop/gate_drop_levels.dart';
 import '../games/glow_town/glow_town_game.dart';
+import '../games/glow_town/town_levels.dart';
 import '../games/glyph_glow/glyph_glow_game.dart';
 import '../games/ice_push/ice_push_game.dart';
+import '../games/ice_push/ice_push_generator.dart';
 import '../games/isle_link/isle_link_game.dart';
+import '../games/isle_link/isle_link_generator.dart';
 import '../games/grid_guard/grid_guard_game.dart';
+import '../games/grid_guard/grid_guard_levels.dart';
 import '../games/ink_ramp/ink_ramp_game.dart';
+import '../games/ink_ramp/ink_ramp_levels.dart';
 import '../games/kings/kings_game.dart';
 import '../games/loop_turn/loop_turn_game.dart';
 import '../games/merge_muster/merge_muster_game.dart';
@@ -242,6 +249,19 @@ enum ArcadeGame {
   bool get hasSeededRuns => switch (this) {
     douse || gateDrop || spokeSpin || totterTower => true,
     _ => false,
+  };
+
+  /// Builds [level] in the background in a game whose levels take long to
+  /// make, or returns null when there is nothing to wait for.
+  Future<void>? prepare(int level) => switch (this) {
+    gridGuard => guardLevels.prepare(level),
+    bankShot => bankLevels.prepare(level),
+    glowTown => townLevels.prepare(level),
+    gateDrop => gateDropLevels.prepare(level),
+    inkRamp => inkLevels.prepare(level),
+    isleLink => isleLinkPuzzles.prepare(level),
+    icePush => icePushPuzzles.prepare(level),
+    _ => null,
   };
 
   /// True for the real-time games ([ArcadeLevelGame.isRealTime]), which

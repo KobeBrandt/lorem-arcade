@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 
 import '../achievements/achievement_book.dart';
 import '../game/game_feedback.dart';
@@ -21,6 +22,7 @@ import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
 import 'how_to_play_card.dart';
+import 'loading_game.dart';
 import 'share_code.dart';
 
 /// Plays the levels of one hub game: top bar (home, title with the level
@@ -50,6 +52,11 @@ import 'share_code.dart';
 /// In Zen ([zen]) the levels play without lives, a fail state or stars
 /// (see [ArcadeSetup.zen]): nothing is saved, a cleared level shows a
 /// calm card without stars, and a "Zen" marker sits next to the title.
+///
+/// A game whose level takes long to build ([ArcadeGame.prepare]) shows a
+/// [LoadingGame] first; the level after it is built while this one is
+/// played. A still turn-based game stops drawing, see
+/// [ArcadeLevelGame.wake].
 ///
 /// For screen readers it reads the game's [ArcadeLevelGame.semanticsSummary]
 /// and [ArcadeLevelGame.semanticsNodes] every [semanticsInterval] and
@@ -95,6 +102,9 @@ class ArcadeLevelScreen extends StatefulWidget {
   /// How long a finished game keeps drawing behind the result card.
   static const Duration endEffectsTime = Duration(seconds: 3);
 
+  /// How long a level may build before the spinner shows.
+  static const Duration spinnerDelay = Duration(milliseconds: 250);
+
   /// How often the screen reader summary and nodes are read again.
   static const Duration semanticsInterval = Duration(seconds: 2);
 
@@ -133,6 +143,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   String _achievementLine = '';
   bool _paused = false;
   bool _dialogOpen = false;
+  bool _pickerOpen = false;
 
   /// The open "How to play" card, or null.
   _OpenHint? _hint;
@@ -155,7 +166,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _game = _build();
+    HardwareKeyboard.instance.addHandler(_wakeOnKey);
+    _game = _open();
     _showDueHint();
     _semanticsTimer = Timer.periodic(
       ArcadeLevelScreen.semanticsInterval,
@@ -166,6 +178,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_wakeOnKey);
     _semanticsTimer?.cancel();
     _stopTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -174,23 +187,65 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     super.dispose();
   }
 
+  /// The game for [_level], or a [LoadingGame] while its level is built
+  /// in the background.
+  ArcadeLevelGame _open() {
+    final pending = widget.endless ? null : widget.game.prepare(_level);
+    if (pending == null) return _build();
+    final loading = LoadingGame(_setup());
+    pending.whenComplete(() {
+      if (mounted && identical(_game, loading)) _showBuilt();
+    });
+    return loading;
+  }
+
+  /// Swaps the built game in for the [LoadingGame]. An open card stays
+  /// open, with the new game paused behind it.
+  void _showBuilt() {
+    final loading = _game;
+    setState(() => _game = _build());
+    if (_paused || _hint != null || _dialogOpen || _pickerOpen) {
+      _game.pauseEngine();
+    }
+    _dropAfterFrame(loading);
+  }
+
+  /// Frees [old] once its widget is gone, after this frame.
+  void _dropAfterFrame(ArcadeLevelGame old) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      old.disposeNotifiers();
+      _refreshSemantics();
+    });
+  }
+
+  bool _wakeOnKey(KeyEvent event) {
+    _game.wake();
+    return false;
+  }
+
+  ArcadeSetup _setup() => ArcadeSetup(
+    level: _level,
+    style: widget.settings.blockStyle(widget.progress.totalStars),
+    sounds: widget.sounds,
+    haptics: widget.settings.haptics,
+    reduceMotion: reduceMotionAt(context, widget.settings),
+    leftHanded: widget.settings.leftHanded,
+    runSeed: widget.runSeed,
+    zen: widget.zen,
+  );
+
   ArcadeLevelGame _build() {
     final create = widget.endless
         ? widget.game.createEndless!
         : widget.game.create;
-    final game = create(
-      ArcadeSetup(
-        level: _level,
-        style: widget.settings.blockStyle(widget.progress.totalStars),
-        sounds: widget.sounds,
-        haptics: widget.settings.haptics,
-        reduceMotion: reduceMotionAt(context, widget.settings),
-        leftHanded: widget.settings.leftHanded,
-        runSeed: widget.runSeed,
-        zen: widget.zen,
-      ),
-    );
+    final game = create(_setup());
+    // A screen reader acts without touches, so the game keeps drawing.
+    game.mayRest = !SemanticsBinding.instance.semanticsEnabled;
     game.result.addListener(_onResult);
+    if (!widget.endless) {
+      // The next level is ready by the time this one is won.
+      unawaited(widget.game.prepare(_level + 1) ?? Future.value());
+    }
     return game;
   }
 
@@ -208,14 +263,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       _summary = '';
       _nodes = const [];
       _nodesKey = '';
-      _game = _build();
+      _game = _open();
       _showDueHint();
     });
-    // The old game widget is gone after this frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      old.disposeNotifiers();
-      _refreshSemantics();
-    });
+    _dropAfterFrame(old);
   }
 
   /// Opens the hint card due for [_level], if any, and marks it seen.
@@ -254,6 +305,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// other semantics client) is on.
   void _refreshSemantics() {
     if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
+    // The screen reader may have been turned on during the level.
+    _game
+      ..mayRest = false
+      ..wake();
     final summary = _game.semanticsSummary;
     final nodes = _game.semanticsNodes;
     final key = [for (final n in nodes) '${n.rect}|${n.label}'].join(';');
@@ -378,6 +433,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     final running = !_paused && _result == null;
     if (running) _game.pauseEngine();
     final id = widget.game.id;
+    _pickerOpen = true;
     final picked = await showLevelPicker(
       context,
       title: widget.game.title,
@@ -385,6 +441,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       current: _level,
       starsOf: (level) => widget.progress.gameLevelStars(id, level),
     );
+    _pickerOpen = false;
     if (!mounted) return;
     if (picked == null) {
       // The app may have gone to the background (and paused) meanwhile.
@@ -538,8 +595,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
               child: Column(
                 children: [
                   _topBar(),
-                  Expanded(child: _gameArea()),
-                  ?_game.buildControls(context),
+                  Expanded(child: _wakeOnTouch(_gameArea())),
+                  if (_game.buildControls(context) case final controls?)
+                    _wakeOnTouch(controls),
                 ],
               ),
             ),
@@ -749,6 +807,15 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     );
   }
 
+  /// Any touch on [child] wakes a resting game before it gets the touch.
+  Widget _wakeOnTouch(Widget child) => Listener(
+    onPointerDown: (_) => _game.wake(),
+    onPointerMove: (_) => _game.wake(),
+    onPointerUp: (_) => _game.wake(),
+    onPointerCancel: (_) => _game.wake(),
+    child: child,
+  );
+
   /// The game, with a screen reader description of it and its nodes on
   /// top. The nodes take no pointer events, so touches reach the game.
   Widget _gameArea() => Semantics(
@@ -759,6 +826,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       fit: StackFit.expand,
       children: [
         GameWidget<ArcadeLevelGame>(key: ObjectKey(_game), game: _game),
+        if (_game is LoadingGame) const _LevelSpinner(),
         for (final node in _nodes)
           Positioned.fromRect(
             rect: node.rect,
@@ -936,6 +1004,29 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// The spinner of a level that is being built. It fades in late, so a
+/// level that is ready soon shows none.
+class _LevelSpinner extends StatelessWidget {
+  const _LevelSpinner();
+
+  static const Duration _fade = Duration(milliseconds: 500);
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: _fade,
+    curve: Interval(
+      ArcadeLevelScreen.spinnerDelay.inMilliseconds / _fade.inMilliseconds,
+      1,
+    ),
+    builder: (context, opacity, child) =>
+        Opacity(opacity: opacity, child: child),
+    child: const Center(
+      child: CircularProgressIndicator(color: AppColors.accentMint),
     ),
   );
 }

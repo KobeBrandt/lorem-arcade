@@ -50,7 +50,7 @@ class InkPuff {
 /// A run that misses never loses the level, so the only limit is the
 /// ink; in Zen ([ArcadeSetup.zen]) the ink never runs out.
 class InkRampGame extends ArcadeLevelGame with DragCallbacks {
-  InkRampGame(super.setup) : board = buildInkLevel(setup.level) {
+  InkRampGame(super.setup) : board = inkLevels.of(setup.level) {
     _updateStatus();
   }
 

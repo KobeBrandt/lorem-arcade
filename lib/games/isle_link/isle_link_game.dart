@@ -25,7 +25,7 @@ import 'isle_link_painter.dart';
 /// level number, so the same level is always the same puzzle.
 class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   IsleLinkGame(ArcadeSetup setup)
-    : this.withPuzzle(setup, generateIsleLinkPuzzle(setup.level));
+    : this.withPuzzle(setup, isleLinkPuzzles.of(setup.level));
 
   /// A game on a given [puzzle] instead of the level's. For tests.
   IsleLinkGame.withPuzzle(super.setup, IsleLinkPuzzle puzzle)
@@ -310,6 +310,9 @@ class IsleLinkGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
       onTap: () => cycleEdge(e),
     );
   }
+
+  @override
+  bool get isMoving => flash > 0;
 
   @override
   void update(double dt) {

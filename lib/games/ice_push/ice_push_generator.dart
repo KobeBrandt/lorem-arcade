@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../arcade/level_cache.dart';
 import '../../arcade/remix.dart';
 import 'ice_push_board.dart';
 import 'ice_push_solver.dart';
@@ -273,3 +274,8 @@ IcePushPuzzle? _tryBoard(IceRecipe recipe, int minPar, Random random) {
     colors: recipe.colors,
   );
 }
+
+/// Built levels, shared by restarts and built ahead in the background.
+final LevelCache<int, IcePushPuzzle> icePushPuzzles = LevelCache(
+  generateIcePush,
+);

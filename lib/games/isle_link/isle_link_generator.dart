@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../arcade/level_cache.dart';
 import 'isle_link_board.dart';
 import 'isle_link_solver.dart';
 
@@ -185,3 +186,8 @@ IsleLinkPuzzle? _grow(
   ];
   return IsleLinkPuzzle(size: n, islands: islands, solution: bridges);
 }
+
+/// Built levels, shared by restarts and built ahead in the background.
+final LevelCache<int, IsleLinkPuzzle> isleLinkPuzzles = LevelCache(
+  generateIsleLinkPuzzle,
+);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -47,7 +48,7 @@ part 'gate_drop_semantics.dart';
 class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   /// One level of the level list.
   GateDropGame(super.setup) : endless = false, runSeed = 0 {
-    _load(buildGateDropLevel(setup.level));
+    _load(gateDropLevels.of(setup.level));
     cupBalls = startBalls;
     _updateStatus();
   }
@@ -57,7 +58,7 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   GateDropGame.endless(super.setup, {int? runSeed})
     : endless = true,
       runSeed = runSeed ?? setup.runSeed ?? Random().nextInt(1 << 20) {
-    _load(buildGateDropWave(1, this.runSeed));
+    _loadWave();
     cupBalls = startBalls;
     _updateStatus();
   }
@@ -287,6 +288,12 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
       hordeStartX + (wallX - 10 - hordeStartX) * hordeProgress;
 
   /// Sets up [next] as the current shaft.
+  /// Loads the shaft of [wave] and builds the next one ahead.
+  void _loadWave() {
+    _load(gateDropWaves.of((wave, runSeed)));
+    unawaited(gateDropWaves.prepare((wave + 1, runSeed)) ?? Future.value());
+  }
+
   void _load(GateDropLayout next) {
     layout = next;
     shaft = GateDropShaft(layout, seed: setup.level + wave * 13);
@@ -737,7 +744,7 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   void _nextWave() {
     wavesCleared++;
     wave++;
-    _load(buildGateDropWave(wave, runSeed));
+    _loadWave();
     cupBalls = max(cupBalls, startBalls);
     feverLeft = 0;
     _showBanner('Wave $wave');

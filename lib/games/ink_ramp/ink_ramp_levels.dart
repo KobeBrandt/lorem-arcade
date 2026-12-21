@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
+import '../../arcade/level_cache.dart';
 import 'ink_ramp_model.dart';
 
 /// What goes into a level.
@@ -523,3 +524,6 @@ InkLevel buildInkLevel(int number) {
     if (made != null) return _cache[level] = made;
   }
 }
+
+/// Built levels, shared by restarts and built ahead in the background.
+final LevelCache<int, InkLevel> inkLevels = LevelCache(buildInkLevel);

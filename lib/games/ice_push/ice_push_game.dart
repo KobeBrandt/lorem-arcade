@@ -29,7 +29,7 @@ import 'ice_push_painter.dart';
 /// lose.
 class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   IcePushGame(super.setup)
-    : board = IcePushBoard(generateIcePush(setup.level)) {
+    : board = IcePushBoard(icePushPuzzles.of(setup.level)) {
     _updateStatus();
   }
 
@@ -209,6 +209,12 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
       finish(ArcadeResult.won(icePushStars(board.moves, board.puzzle.par)));
     }
   }
+
+  @override
+  bool get isMoving => animating != null;
+
+  @override
+  bool get hasGlow => false;
 
   @override
   void update(double dt) {

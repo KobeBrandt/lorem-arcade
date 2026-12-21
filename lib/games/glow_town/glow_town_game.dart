@@ -35,7 +35,7 @@ class TownPop {
 class GlowTownGame extends ArcadeLevelGame
     with TapCallbacks
     implements TurnGame {
-  GlowTownGame(super.setup) : level = generateTownLevel(setup.level) {
+  GlowTownGame(super.setup) : level = townLevels.of(setup.level) {
     state = level.start();
     kinds = [
       for (final p in TownPiece.values)
@@ -309,6 +309,9 @@ class GlowTownGame extends ArcadeLevelGame
         'Score ${state.score} · Goal ${level.goal} · '
         'Left ${state.piecesLeft}';
   }
+
+  @override
+  bool get isMoving => pops.isNotEmpty;
 
   @override
   void update(double dt) {

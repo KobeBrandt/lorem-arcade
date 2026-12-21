@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../arcade/level_cache.dart';
 import 'grid_guard_model.dart';
 
 /// One Grid Guard level: the board, where everyone starts, a winning
@@ -160,18 +161,10 @@ List<GuardMove>? solveGuard(
 /// Builds [level]. The same level number always gives the same level, and
 /// every level has a winning plan the solver checked.
 ///
-/// The search is slow on high levels, so the last levels are kept: a
-/// restart does not search again.
-GuardLevel generateGuardLevel(int level) {
-  final lvl = max(1, level);
-  final cached = _cache[lvl];
-  if (cached != null) return cached;
-  if (_cache.length >= _cacheSize) _cache.clear();
-  return _cache[lvl] = _searchGuardLevel(lvl);
-}
+/// The search is slow on high levels, see [guardLevels].
+GuardLevel generateGuardLevel(int level) => guardLevels.of(max(1, level));
 
-const int _cacheSize = 8;
-final Map<int, GuardLevel> _cache = {};
+final LevelCache<int, GuardLevel> guardLevels = LevelCache(_searchGuardLevel);
 
 GuardLevel _searchGuardLevel(int lvl) {
   final minPar = guardMinPar(lvl);

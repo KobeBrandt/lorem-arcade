@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../arcade/level_cache.dart';
 import 'town_model.dart';
 
 /// First level with rocks.
@@ -226,3 +227,6 @@ List<int> _trayFor(int level, int total, Random rng) {
 
 bool _isIntroLevel(int level) =>
     const {lampFrom, parkFrom, marketFrom, millFrom, towerFrom}.contains(level);
+
+/// Built levels, shared by restarts and built ahead in the background.
+final LevelCache<int, TownLevel> townLevels = LevelCache(generateTownLevel);

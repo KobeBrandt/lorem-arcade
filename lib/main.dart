@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'achievements/achievement_book.dart';
+import 'arcade/level_cache.dart';
 import 'audio/music_player.dart';
 import 'audio/sound_player.dart';
 import 'game/game_feedback.dart';
@@ -18,6 +19,7 @@ import 'ui/motion_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LevelCache.background = true;
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   final prefs = await SharedPreferences.getInstance();
   final settings = Settings(prefs);
