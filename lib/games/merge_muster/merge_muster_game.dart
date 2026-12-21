@@ -507,6 +507,7 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   void render(Canvas canvas) {
     super.render(canvas);
     if (!_layoutReady) return;
+    _text.scaler = setup.textScaler;
     _renderField(canvas);
     if (run.phase == MusterPhase.battle) {
       _renderBattle(canvas, run.battle!);
@@ -701,7 +702,8 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
       _caption.center,
       size: 13,
       color: AppColors.textMuted,
-      weight: FontWeight.w500,
+      weight: FontWeight.w600,
+      maxWidth: _caption.width,
     );
     final selling = _dragCell != null && run.grid[_dragCell!] != null;
     if (selling) {
