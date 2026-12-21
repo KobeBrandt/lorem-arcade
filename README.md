@@ -371,8 +371,14 @@ the same tray, one after the other; the higher score wins.
   wrong starts over, a lost battle goes back to planning. Zen saves
   nothing (no stars, levels, achievements or mastery) and shows a small
   "Zen" pill in the top bar. Pick it from the game's mode list.
-- Progress is saved per game and per mode; an unfinished Color Flow level is
-  restored after the app is closed.
+- Progress is saved per game and per mode. An unfinished level of Color Flow
+  or of a turn-based game goes on where you left it, also after the app is
+  closed. A level of a real-time game starts over.
+- **Undo** and **hints** in the logic puzzles (Shikaku, Kings, Isle Link,
+  Loop Turn and Beam Bend). Undo puts the board back but keeps your mistakes
+  counted; in Loop Turn and Beam Bend you get the taps and moves back. A hint
+  plays one right move and lights it up. Hints never run out, but a level won
+  with one gives at most 2 stars.
 - Leave an endless run halfway and its score still counts.
 - Back up your progress from Settings: share a backup file or copy a code,
   and paste it back on a new phone.
