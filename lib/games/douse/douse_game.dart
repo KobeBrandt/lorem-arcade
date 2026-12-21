@@ -201,6 +201,9 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   bool get hasProgress => started;
 
   @override
+  int get endlessScore => wavesCleared;
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   /// The fort of a level, or null in an endless run.

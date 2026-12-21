@@ -479,8 +479,16 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   }
 
   String get _lostMessage => widget.endless
-      ? 'This run will end.'
+      ? _game.endlessScore > 0
+            ? 'This run will end. Your score is saved.'
+            : 'This run will end.'
       : 'Your progress in this level will be lost.';
+
+  /// Saves the score of an endless run the player ends early.
+  Future<void> _saveUnfinishedRun() async {
+    if (!widget.endless || _result != null) return;
+    await widget.progress.reportGameRun(widget.game.id, _game.endlessScore);
+  }
 
   Future<void> _requestLeave() async {
     if (_needsConfirm &&
@@ -491,6 +499,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         )) {
       return;
     }
+    await _saveUnfinishedRun();
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -503,6 +512,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         )) {
       return;
     }
+    await _saveUnfinishedRun();
     if (mounted) _restartLevel();
   }
 

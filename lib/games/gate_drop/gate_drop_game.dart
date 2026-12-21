@@ -250,6 +250,9 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   bool get hasProgress => _poured;
 
   @override
+  int get endlessScore => wavesCleared;
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   bool get isBonus => layout.kind == LevelKind.bonus;

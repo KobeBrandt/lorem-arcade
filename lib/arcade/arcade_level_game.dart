@@ -179,6 +179,10 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// reads it only in an endless run.
   int? get runSeed => null;
 
+  /// Score of the endless run so far, saved when the player leaves it or
+  /// starts a new one. The shell reads it only in an endless run.
+  int get endlessScore => 0;
+
   /// Failed tries inside this level, in a game where a miss does not end
   /// the level. They count toward the offer to skip it.
   int get failedTries => 0;

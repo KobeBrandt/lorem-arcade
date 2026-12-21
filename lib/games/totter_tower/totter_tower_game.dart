@@ -108,6 +108,9 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   bool get hasProgress => play.used > 0;
 
   @override
+  int get endlessScore => play.score;
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   /// A line for the first levels, each bringing one new thing.

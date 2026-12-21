@@ -152,6 +152,9 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   bool get hasProgress => _placed || battle.hasStarted;
 
   @override
+  int get endlessScore => battle.wavesCleared;
+
+  @override
   String get semanticsSummary => _semanticsSummaryText();
 
   /// The arena, every socket, the offers with their locks, reroll and the

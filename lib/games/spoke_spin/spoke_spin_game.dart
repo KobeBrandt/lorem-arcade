@@ -158,6 +158,9 @@ class SpokeSpinGame extends ArcadeLevelGame
   bool get hasProgress => play.fired > 0;
 
   @override
+  int get endlessScore => play.score;
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   /// A line for the first levels, until the first shot. In a duel: whose

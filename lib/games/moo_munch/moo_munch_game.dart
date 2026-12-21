@@ -74,6 +74,9 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   bool get hasProgress => board.moving || carrots > 0;
 
   @override
+  int get endlessScore => carrots;
+
+  @override
   Color backgroundColor() => const Color(0x00000000);
 
   double get stepSeconds =>

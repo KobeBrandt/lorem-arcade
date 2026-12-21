@@ -90,6 +90,36 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('leaving an endless run saves its score once', (tester) async {
+    final prefs = await _prefs({'hint_seen_cogClash': true});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ArcadeLevelScreen(
+          game: ArcadeGame.cogClash,
+          progress: Progress(prefs),
+          settings: Settings(prefs),
+          endless: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    if (find.text('Got it').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+    }
+    final game = _game(tester) as CogClashGame;
+    game.battle.waveIndex = 1;
+    game.battle.wavesCleared = 7;
+    await tester.tap(byTooltip('Home'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Your score is saved'), findsOneWidget);
+    await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+    final progress = Progress(prefs);
+    expect(progress.gameBest('cogClash'), 7);
+    expect(progress.gamePoints('cogClash'), 7);
+  });
+
   testWidgets('the game stops drawing behind the result card', (tester) async {
     final prefs = await _prefs({'hint_seen_kings': true});
     final game = await _pumpLevel(tester, prefs, ArcadeGame.kings);
