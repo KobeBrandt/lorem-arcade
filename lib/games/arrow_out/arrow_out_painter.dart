@@ -1,8 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
+import 'package:flutter/painting.dart' show TextPainter;
 
+import '../../arcade/canvas_kit.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
 import 'arrow_out_board.dart';
@@ -41,28 +42,13 @@ class ArrowOutPainter {
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
-  final Map<String, TextPainter> _texts = {};
+  final CanvasTexts _texts = CanvasTexts();
 
-  TextPainter _text(String value, double size, Color color) {
-    final key = '$value|$size|${color.toARGB32()}';
-    final cached = _texts[key];
-    if (cached != null) return cached;
-    if (_texts.length > 60) _texts.clear();
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    return _texts[key] = painter;
-  }
+  TextPainter _text(String value, double size, Color color) =>
+      _texts.get(value, size, color);
 
   void render(Canvas canvas, ArrowOutGame game) {
+    _texts.scaler = game.setup.textScaler;
     final grid = game.gridRect;
     final cell = game.cell;
     final board = game.board;
@@ -378,50 +364,15 @@ class ArrowOutPainter {
     }
   }
 
-  /// Three hearts centered above the grid, when there is room.
+  /// The hearts centered above the grid, when there is room.
   void _drawHearts(Canvas canvas, ArrowOutGame game) {
-    final size = min(26.0, game.cell * 0.5);
-    final top = game.gridRect.top - 20 - size;
-    if (top < 4) return;
-    final left = game.gridRect.center.dx - size * 1.7;
-    for (var i = 0; i < arrowOutHearts; i++) {
-      final full = i < game.board.heartsLeft;
-      _drawHeart(
-        canvas,
-        Rect.fromLTWH(left + i * size * 1.2, top, size, size),
-        full,
-      );
-    }
-  }
-
-  void _drawHeart(Canvas canvas, Rect r, bool full) {
-    final w = r.width, h = r.height;
-    final path = Path()
-      ..moveTo(r.left + w / 2, r.top + h * 0.9)
-      ..cubicTo(
-        r.left - w * 0.1,
-        r.top + h * 0.45,
-        r.left + w * 0.15,
-        r.top - h * 0.05,
-        r.left + w / 2,
-        r.top + h * 0.25,
-      )
-      ..cubicTo(
-        r.left + w * 0.85,
-        r.top - h * 0.05,
-        r.left + w * 1.1,
-        r.top + h * 0.45,
-        r.left + w / 2,
-        r.top + h * 0.9,
-      )
-      ..close();
-    if (full) {
-      canvas.drawPath(path, _fill..color = AppColors.danger);
-    } else {
-      _stroke
-        ..color = AppColors.textMuted
-        ..strokeWidth = 1.5;
-      canvas.drawPath(path, _stroke);
-    }
+    final y = game.gridRect.top - 20 - heartSize / 2;
+    if (y < heartSize) return;
+    paintHearts(
+      canvas,
+      Offset(game.gridRect.center.dx, y),
+      game.board.heartsLeft,
+      arrowOutHearts,
+    );
   }
 }
