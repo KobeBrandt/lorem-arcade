@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'dart:io' show gzip;
 
+import 'package:archive/archive.dart'
+    show ArchiveLimitException, GZipDecoder, GZipEncoder;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,19 +82,22 @@ String exportBackupJson(SharedPreferences prefs, {DateTime? now}) {
     'app': backupAppId,
     'version': backupVersion,
     'createdAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
-    'data': {for (final key in keys) key: _encodeValue(data[key]!)},
+    'data': {for (final key in keys) key: _encodeValue(key, data[key]!)},
   });
 }
 
 /// Compact share code of every saved value in [prefs].
 String exportBackupCode(SharedPreferences prefs, {DateTime? now}) {
   final json = exportBackupJson(prefs, now: now);
-  final zipped = gzip.encode(utf8.encode(json));
+  final zipped = const GZipEncoder().encodeBytes(utf8.encode(json));
   return backupCodePrefix + base64Url.encode(zipped).replaceAll('=', '');
 }
 
-Map<String, Object> _encodeValue(Object value) {
+/// In a browser a whole double such as 1.0 also counts as an int, so a
+/// key that is known to hold a double is always written as one.
+Map<String, Object> _encodeValue(String key, Object value) {
   final type = switch (value) {
+    num() when _typeOf(key) == BackupType.double => BackupType.double,
     bool() => BackupType.bool,
     int() => BackupType.int,
     double() => BackupType.double,
@@ -138,35 +142,17 @@ String _unzipCode(String code) {
 }
 
 /// Unzips [zipped], stopping as soon as the output passes
-/// [backupMaxBytes].
+/// [backupMaxBytes]. Works in the browser too, unlike `dart:io`.
 List<int> _gunzipLimited(List<int> zipped) {
-  final sink = _LimitedSink(backupMaxBytes);
-  final input = gzip.decoder.startChunkedConversion(sink);
-  const chunk = 64 * 1024;
-  for (var i = 0; i < zipped.length; i += chunk) {
-    final end = i + chunk < zipped.length ? i + chunk : zipped.length;
-    input.add(zipped.sublist(i, end));
+  try {
+    return const GZipDecoder().decodeBytes(
+      zipped,
+      throwOnError: true,
+      maxOutputSize: backupMaxBytes,
+    );
+  } on ArchiveLimitException {
+    throw const BackupException('This backup is too large.');
   }
-  input.close();
-  return sink.bytes;
-}
-
-class _LimitedSink implements Sink<List<int>> {
-  _LimitedSink(this.limit);
-
-  final int limit;
-  final List<int> bytes = [];
-
-  @override
-  void add(List<int> data) {
-    if (bytes.length + data.length > limit) {
-      throw const BackupException('This backup is too large.');
-    }
-    bytes.addAll(data);
-  }
-
-  @override
-  void close() {}
 }
 
 Backup _readBackup(Object? decoded) {
@@ -265,14 +251,16 @@ const List<(String, BackupType)> _prefixTypes = [
   ('saved_', BackupType.string),
 ];
 
+/// The type the app reads [key] as, or null for a key it does not know.
+BackupType? _typeOf(String key) =>
+    _keyTypes[key] ??
+    _prefixTypes.where((p) => key.startsWith(p.$1)).firstOrNull?.$2;
+
 /// Whether the app can read [value] under [key]. A wrong type would make
 /// it crash at every start, and a level below 1 does not exist. Keys this
 /// build does not know are kept as they are.
 bool _fits(String key, Object value) {
-  final type =
-      _keyTypes[key] ??
-      _prefixTypes.where((p) => key.startsWith(p.$1)).firstOrNull?.$2;
-  return switch (type) {
+  return switch (_typeOf(key)) {
     null => true,
     BackupType.bool => value is bool,
     BackupType.int => value is int && _inRange(key, value),

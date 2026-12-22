@@ -132,6 +132,13 @@ void main() {
     });
   });
 
+  test('a key that holds a double is written as one, also when whole', () async {
+    final prefs = await _prefs({'setting_music_volume': 1.0});
+    final json = jsonDecode(exportBackupJson(prefs)) as Map<String, Object?>;
+    final data = json['data']! as Map<String, Object?>;
+    expect(data['setting_music_volume'], {'t': 'double', 'v': 1.0});
+  });
+
   group('rejects', () {
     void rejects(String text, String message) => expect(
       () => parseBackup(text),
