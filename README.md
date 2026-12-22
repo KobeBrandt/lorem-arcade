@@ -525,6 +525,9 @@ Run `npm run build:app` again after a change to the app. `npm test` and
 own HTML file, so no rewrite rules are needed. `/app/?game=kings` opens a game
 directly.
 
+The Website workflow (`.github/workflows/website.yml`) builds the site for every
+pushed branch and publishes `main` to GitHub Pages.
+
 ## Project layout
 
 | Path | What |
