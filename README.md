@@ -423,6 +423,22 @@ the same tray, one after the other; the higher score wins.
   best runs or achievements.
 - Works offline. No ads, no tracking, no accounts.
 
+### On a PC or a tablet
+
+A window at least 840 wide and 480 high, in landscape, shows the board at full
+height with the title, buttons and shortcuts in a panel beside it (on the left
+for left-handed players). These keys work on every device with a keyboard:
+
+| Key | What it does |
+| --- | --- |
+| Esc | Pause or go back |
+| R | Restart (skips the board in Color Flow Endless) |
+| Z | Undo, in games with undo |
+| H | Hint, in games with hints |
+| ? | How to play |
+| Arrows | Steer in Douse, slide in Ice Push, move the cup in Gate Drop, move (left, right), turn (up) and drop (down) in Totter Tower |
+| Space | Fire in Spoke Spin, drop in Totter Tower, pour in Gate Drop while held |
+
 ## Install
 
 Download the latest APK from the
