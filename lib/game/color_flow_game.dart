@@ -1,4 +1,3 @@
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -6,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -32,13 +32,16 @@ enum GameStatus { loading, playing, stuck, failed, won }
 typedef LevelSource = Future<Puzzle> Function(LevelConfig config, int? seed);
 
 /// Default level source: runs the generator and solver on a background
-/// isolate so a slow search never freezes a frame.
+/// isolate so a slow search never freezes a frame. Browsers have no
+/// isolates; there [compute] runs it on the main thread.
 Future<Puzzle> generateInBackground(LevelConfig config, int? seed) =>
-    Isolate.run(
-      () =>
-          LevelGenerator(random: seed == null ? null : Random(seed))
-              .generate(config),
-    );
+    compute(_generate, (config, seed));
+
+Puzzle _generate((LevelConfig, int?) request) {
+  final (config, seed) = request;
+  return LevelGenerator(random: seed == null ? null : Random(seed))
+      .generate(config);
+}
 
 /// Default rush source: a fresh random start board.
 Future<Puzzle> rushInBackground(LevelConfig config, int? seed) async =>
