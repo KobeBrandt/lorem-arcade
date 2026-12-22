@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { contactEmail, repositoryUrl } from '../data/links'
+import { contactEmail, githubPrivacyUrl, repositoryUrl } from '../data/links'
 </script>
 
 <template>
@@ -44,8 +44,10 @@ import { contactEmail, repositoryUrl } from '../data/links'
 
     <h2>Visiting this website</h2>
     <p>
-      To show you a page, the server that hosts this website receives your IP address and technical details
-      such as your browser type and the page you ask for. This is needed to deliver the page. The fonts,
+      This website is hosted on GitHub Pages, a service of GitHub. To show you a page, GitHub receives your
+      IP address and technical details such as your browser type and the page you ask for. GitHub logs and
+      stores visitors' IP addresses for security purposes, as described in the
+      <a :href="githubPrivacyUrl">GitHub privacy statement</a>. I do not get to see those logs. The fonts,
       images and games all come from this website itself, not from other companies.
     </p>
 
@@ -61,7 +63,7 @@ import { contactEmail, repositoryUrl } from '../data/links'
     <p>
       The app is downloaded from <a :href="`${repositoryUrl}/releases`">GitHub</a>. GitHub may collect data
       when you visit it or download a file, as described in the
-      <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.
+      <a :href="githubPrivacyUrl">GitHub privacy statement</a>.
     </p>
 
     <h2>Children</h2>
