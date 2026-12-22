@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show FlutterView;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,8 @@ import 'arcade/level_cache.dart';
 import 'audio/music_player.dart';
 import 'audio/sound_player.dart';
 import 'game/game_feedback.dart';
+import 'hub/hub_game.dart';
+import 'hub/start_game.dart';
 import 'progress.dart';
 import 'settings.dart';
 import 'ui/app_theme.dart';
@@ -43,7 +46,14 @@ Future<void> main() async {
   if (sizeKnown) {
     await SystemChrome.setPreferredOrientations(_orientationsFor(view));
   }
-  runApp(ColorFlowApp(progress: progress, settings: settings, sounds: sounds));
+  runApp(
+    ColorFlowApp(
+      progress: progress,
+      settings: settings,
+      sounds: sounds,
+      startGame: kIsWeb ? startGameFrom(Uri.base, progress) : null,
+    ),
+  );
   if (!sizeKnown) {
     // Fallback: the screen size is known for sure once the first frame
     // is drawn.
@@ -86,11 +96,15 @@ class ColorFlowApp extends StatelessWidget {
     required this.progress,
     required this.settings,
     required this.sounds,
+    this.startGame,
   });
 
   final Progress progress;
   final Settings settings;
   final GameSounds sounds;
+
+  /// Game to open on top of the hub right away, or null for just the hub.
+  final HubGame? startGame;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +121,12 @@ class ColorFlowApp extends StatelessWidget {
           child: child!,
         ),
       ),
-      home: HubScreen(progress: progress, settings: settings, sounds: sounds),
+      home: HubScreen(
+        progress: progress,
+        settings: settings,
+        sounds: sounds,
+        startGame: startGame,
+      ),
     );
   }
 }

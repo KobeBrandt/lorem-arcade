@@ -49,11 +49,15 @@ class HubScreen extends StatefulWidget {
     required this.progress,
     required this.settings,
     this.sounds = const SilentSounds(),
+    this.startGame,
   });
 
   final Progress progress;
   final Settings settings;
   final GameSounds sounds;
+
+  /// Game to open right after the first frame, or null for just the hub.
+  final HubGame? startGame;
 
   @override
   State<HubScreen> createState() => _HubScreenState();
@@ -95,6 +99,16 @@ class _HubScreenState extends State<HubScreen> {
   /// columns.
   static const double mediumGrid = 480;
   static const double wideGrid = 720;
+
+  @override
+  void initState() {
+    super.initState();
+    final game = widget.startGame;
+    if (game == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_onTop) unawaited(_open(game));
+    });
+  }
 
   @override
   void dispose() {
