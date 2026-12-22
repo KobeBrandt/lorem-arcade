@@ -9,6 +9,7 @@ const site = path.resolve(import.meta.dirname, '..')
 const source = path.join(repo, 'docs/screenshots')
 const target = path.join(site, 'src/assets/screenshots')
 const icon = path.join(repo, 'assets/icon/icon.png')
+const iconTarget = path.join(site, 'public')
 
 const SCREENSHOT = { width: 540, height: 1200 }
 const ICONS = { 'favicon.png': 48, 'icon-192.png': 192 }
@@ -21,11 +22,12 @@ async function makeScreenshot(file) {
 }
 
 await mkdir(target, { recursive: true })
+await mkdir(iconTarget, { recursive: true })
 const files = (await readdir(source)).filter((file) => file.endsWith('.png') && !SKIPPED.has(file))
 await Promise.all(files.map(makeScreenshot))
 await Promise.all(
   Object.entries(ICONS).map(([name, size]) =>
-    sharp(icon).resize(size, size).png().toFile(path.join(site, 'public', name)),
+    sharp(icon).resize(size, size).png().toFile(path.join(iconTarget, name)),
   ),
 )
 console.log(`Made ${files.length} screenshots.`)
