@@ -194,6 +194,13 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   /// rectangle is in the unscaled layout.
   double _scale = 1;
 
+  /// The board with its largest sockets.
+  static const double _fullWidth = 492;
+  static const double _fullHeight = 792;
+
+  @override
+  Size get fullSize => const Size(_fullWidth, _fullHeight);
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);

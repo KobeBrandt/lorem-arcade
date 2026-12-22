@@ -133,6 +133,12 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// Smallest part that still holds its texts and dice wells.
   static const double minSlotHeight = 76;
 
+  /// A machine of three rows with parts at their full height.
+  static const double _fullHeight = 760;
+
+  @override
+  Size get fullSize => const Size(maxWidth, _fullHeight);
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);

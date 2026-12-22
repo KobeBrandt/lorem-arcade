@@ -105,6 +105,10 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
   VaultEnd get ending => _ending;
 
   @override
+  Size get fullSize =>
+      Size(maxWidth, (maxWidth - 2 * 10) / vault.cols * vault.rows + 2 * 10);
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 10.0;

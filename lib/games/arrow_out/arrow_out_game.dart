@@ -120,6 +120,9 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  Size get fullSize => const Size.square(maxGridSize + 2 * 16);
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 16.0;

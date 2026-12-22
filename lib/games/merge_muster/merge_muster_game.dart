@@ -84,6 +84,20 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   static const double _minCell = 36;
   static const double _gap = 10;
 
+  /// The field at its full width, with the shop and the button.
+  static const double _fullWidth = 460 + 24;
+  static const double _fullHeight =
+      _top +
+      460 / MusterField.width * MusterField.height +
+      _captionHeight +
+      _shopHeight +
+      _gap +
+      _buttonHeight +
+      12;
+
+  @override
+  Size get fullSize => const Size(_fullWidth, _fullHeight);
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);

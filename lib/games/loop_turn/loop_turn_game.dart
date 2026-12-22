@@ -124,6 +124,10 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  Size get fullSize =>
+      Size(board.cols * maxCell + 2 * 16, board.rows * maxCell + 2 * 16);
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 16.0;

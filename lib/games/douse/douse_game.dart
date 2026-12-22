@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/game_keys.dart';
+import '../../arcade/side_keys.dart';
 import '../../ui/app_theme.dart';
 import 'douse_levels.dart';
 import 'douse_model.dart';
@@ -56,7 +58,7 @@ class RushSpark {
 ///
 /// In Zen ([ArcadeSetup.zen]) the water never runs out: at 0 it refills
 /// to [startSquad], and a fight goes on against the foes still left.
-class DouseGame extends ArcadeLevelGame with DragCallbacks {
+class DouseGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
   /// One level of the level list.
   DouseGame(super.setup) : endless = false, runSeed = 0 {
     final track = buildDouseLevel(setup.level);
@@ -217,6 +219,12 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   /// Screen y of the spot [at] along the track.
   double toScreenY(double at) => squadY - (at - distance) * scale;
 
+  /// Shows as much of the track ahead as a phone does.
+  static const double _fullHeight = 760;
+
+  @override
+  Size get fullSize => const Size(maxWidth, _fullHeight);
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
@@ -279,6 +287,18 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   }
 
   @override
+  List<KeyHelp> get keyHelp => const [KeyHelp('← →', 'Steer')];
+
+  /// Track units a second the arrow keys steer.
+  static const double keySpeed = 130;
+
+  void _steerWithKeys(double frame) {
+    if (sideways == 0 || result.value != null) return;
+    start();
+    _aim(steerX + sideways * keySpeed * frame);
+  }
+
+  @override
   void pauseEngine() {
     super.pauseEngine();
     _pointer = null;
@@ -322,6 +342,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks {
   void tick(double dt) {
     final frame = min(dt, 0.05);
     clock += frame;
+    _steerWithKeys(frame);
     _updateEffects(frame);
     if (result.value == null && started) {
       if (fighting) {

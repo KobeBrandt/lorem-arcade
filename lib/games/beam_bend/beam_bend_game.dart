@@ -143,6 +143,15 @@ class BeamBendGame extends ArcadeLevelGame
   @override
   Color backgroundColor() => const Color(0x00000000);
 
+  /// Height of the largest tray.
+  static const double _fullTray = 112;
+
+  @override
+  Size get fullSize => Size(
+    puzzle.size * maxCell + 2 * 16,
+    puzzle.size * maxCell + 3 * 16 + _fullTray,
+  );
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);

@@ -146,13 +146,26 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  Size get fullSize => Size(
+    maxWidth,
+    _roomWidth(maxWidth - 2 * 16) * 0.95 * level.floors + 2 * 16 + 76 + 30,
+  );
+
+  double _gapFor(double width) =>
+      level.towers > 1 ? min(26.0, width * 0.06) : 0;
+
+  /// Width of a room when the towers share [width].
+  double _roomWidth(double width) =>
+      min(130.0, (width - _gapFor(width) * (level.towers - 1)) / level.towers);
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 16.0;
     final width = min(size.x, maxWidth) - pad * 2;
     final towers = level.towers;
-    towerGap = towers > 1 ? min(26.0, width * 0.06) : 0;
-    roomW = min(130.0, (width - towerGap * (towers - 1)) / towers);
+    towerGap = _gapFor(width);
+    roomW = _roomWidth(width);
     const groundH = 76.0;
     final tall = (size.y - pad * 2 - groundH - 30) / level.floors;
     roomH = max(1.0, min(roomW * 0.95, tall));

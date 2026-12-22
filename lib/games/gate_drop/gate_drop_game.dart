@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/game_keys.dart';
+import '../../arcade/side_keys.dart';
 import 'gate_drop_layout.dart';
 import 'gate_drop_levels.dart';
 import 'gate_drop_painter.dart';
@@ -45,7 +47,7 @@ part 'gate_drop_semantics.dart';
 /// The endless run ([GateDropGame.endless]) plays wave after wave on new
 /// shafts. A beaten horde tops the cup up to full. The run ends like a
 /// lost level; its score is the waves cleared.
-class GateDropGame extends ArcadeLevelGame with DragCallbacks {
+class GateDropGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
   /// One level of the level list.
   GateDropGame(super.setup) : endless = false, runSeed = 0 {
     _load(gateDropLevels.of(setup.level));
@@ -320,6 +322,12 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
     _updateStatus();
   }
 
+  /// The horde strip over the shaft at its full width.
+  static const double _fullHeight = 860;
+
+  @override
+  Size get fullSize => const Size(maxWidth, _fullHeight);
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
@@ -347,6 +355,11 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   void startPour(double screenX) {
     if (result.value != null) return;
     moveCup(screenX);
+    _pour();
+  }
+
+  /// Pours from where the cup is, or buzzes when it is empty.
+  void _pour() {
     if (cupBalls <= 0) {
       if (clock - _lastBlocked > 0.4) {
         _lastBlocked = clock;
@@ -366,12 +379,41 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
   void moveCup(double screenX) {
     if (scale <= 0) return;
     final sx = (screenX - shaftRect.left) / scale;
-    cupX = sx.clamp(7.0, shaftWidth - 7);
+    cupX = _onShaft(sx);
   }
 
   /// Stops pouring.
   @visibleForTesting
   void stopPour() => pouring = false;
+
+  @override
+  List<KeyHelp> get keyHelp => const [
+    KeyHelp('← →', 'Move the cup'),
+    KeyHelp('Space', 'Pour while held'),
+  ];
+
+  @override
+  bool handleKey(LogicalKeyboardKey key, {required bool down}) {
+    if (key != LogicalKeyboardKey.space) {
+      return super.handleKey(key, down: down);
+    }
+    if (!down) {
+      stopPour();
+    } else if (result.value == null) {
+      _pour();
+    }
+    return true;
+  }
+
+  /// Shaft units a second the arrow keys move the cup.
+  static const double keySpeed = 90;
+
+  void _moveWithKeys(double frame) {
+    if (sideways == 0) return;
+    cupX = _onShaft(cupX + sideways * keySpeed * frame);
+  }
+
+  static double _onShaft(double x) => x.clamp(7.0, shaftWidth - 7);
 
   /// A pause ends the pour: the finger may leave the screen while the
   /// pause card is up, and the drag end would then never arrive.
@@ -425,6 +467,7 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks {
     clock += frame;
     _updateEffects(frame);
     if (result.value != null) return;
+    _moveWithKeys(frame);
     _accumulator += frame;
     while (_accumulator >= GateDropShaft.step && result.value == null) {
       _accumulator -= GateDropShaft.step;

@@ -5,9 +5,10 @@ import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show BuildContext, KeyEventResult, Widget;
+import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/game_keys.dart';
 import 'moo_munch_arrows.dart';
 import 'moo_munch_board.dart';
 import 'moo_munch_level.dart';
@@ -24,7 +25,7 @@ import 'moo_munch_painter.dart';
 ///
 /// Turn by swiping on the field, with the arrow buttons under it, or
 /// with the arrow keys.
-class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
+class MooMunchGame extends ArcadeLevelGame with DragCallbacks {
   MooMunchGame.levels(super.setup) : endless = false {
     level = buildMooMunchLevel(setup.level);
     board = MooMunchBoard(
@@ -123,21 +124,20 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   }
 
   @override
-  KeyEventResult onKeyEvent(
-    KeyEvent event,
-    Set<LogicalKeyboardKey> keysPressed,
-  ) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final heading = switch (event.logicalKey) {
+  List<KeyHelp> get keyHelp => const [KeyHelp('← ↑ ↓ →', 'Steer')];
+
+  @override
+  bool handleKey(LogicalKeyboardKey key, {required bool down}) {
+    final heading = switch (key) {
       LogicalKeyboardKey.arrowUp => Heading.up,
       LogicalKeyboardKey.arrowDown => Heading.down,
       LogicalKeyboardKey.arrowLeft => Heading.left,
       LogicalKeyboardKey.arrowRight => Heading.right,
       _ => null,
     };
-    if (heading == null) return KeyEventResult.ignored;
-    steer(heading);
-    return KeyEventResult.handled;
+    if (heading == null) return false;
+    if (down) steer(heading);
+    return true;
   }
 
   @override

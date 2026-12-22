@@ -5,9 +5,10 @@ import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show BuildContext, KeyEventResult, Widget;
+import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/game_keys.dart';
 import '../../ui/color_symbol.dart';
 import 'ice_push_board.dart';
 import 'ice_push_controls.dart';
@@ -27,7 +28,7 @@ import 'ice_push_painter.dart';
 /// the count; the shell's restart starts over at zero. Stars compare the
 /// moves with the level's par, see [icePushStars]. There is no way to
 /// lose.
-class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
+class IcePushGame extends ArcadeLevelGame with DragCallbacks {
   IcePushGame(super.setup)
     : board = IcePushBoard(icePushPuzzles.of(setup.level)) {
     _updateStatus();
@@ -78,10 +79,19 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  VoidCallback? get undoAction => undo;
+
+  @override
   Widget? buildControls(BuildContext context) => IcePushControls(
     onSlide: slide,
     onUndo: undo,
     leftHanded: setup.leftHanded,
+  );
+
+  @override
+  Size get fullSize => Size(
+    maxGridWidth,
+    (maxGridWidth - 2 * 20) / board.puzzle.cols * board.puzzle.rows + 2 * 20,
   );
 
   @override
@@ -339,15 +349,13 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
   }
 
   @override
-  KeyEventResult onKeyEvent(
-    KeyEvent event,
-    Set<LogicalKeyboardKey> keysPressed,
-  ) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.keyZ || key == LogicalKeyboardKey.backspace) {
-      undo();
-      return KeyEventResult.handled;
+  List<KeyHelp> get keyHelp => const [KeyHelp('← ↑ ↓ →', 'Slide')];
+
+  @override
+  bool handleKey(LogicalKeyboardKey key, {required bool down}) {
+    if (key == LogicalKeyboardKey.backspace) {
+      if (down) undo();
+      return true;
     }
     final direction = switch (key) {
       LogicalKeyboardKey.arrowUp => Slide.up,
@@ -356,9 +364,9 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks, KeyboardEvents {
       LogicalKeyboardKey.arrowRight => Slide.right,
       _ => null,
     };
-    if (direction == null) return KeyEventResult.ignored;
-    slide(direction);
-    return KeyEventResult.handled;
+    if (direction == null) return false;
+    if (down) slide(direction);
+    return true;
   }
 
   @override

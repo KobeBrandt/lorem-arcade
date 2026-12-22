@@ -143,6 +143,15 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
   @override
   Color backgroundColor() => const Color(0x00000000);
 
+  /// Boxes, tray and gaps around the largest board.
+  static const double _fullChrome = 2 * 12 + 96 + 10 + 64 + 16;
+
+  @override
+  Size get fullSize => Size(
+    maxWidth,
+    min(90.0, (maxWidth - 2 * 12) / level.cols) * level.rows + _fullChrome,
+  );
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);

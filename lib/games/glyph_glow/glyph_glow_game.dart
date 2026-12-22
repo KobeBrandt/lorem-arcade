@@ -133,6 +133,14 @@ class GlyphGlowGame extends ArcadeLevelGame
   double get _rowClueScale => puzzle.inks == 1 ? rowClueScale : clueScale;
 
   @override
+  Size get fullSize => Size(
+    maxCell * (puzzle.cols + puzzle.widestRowClue * _rowClueScale + clueGap) +
+        pad * 2,
+    maxCell * (puzzle.rows + puzzle.tallestColClue * clueScale + clueGap) +
+        pad * 2,
+  );
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     final across = puzzle.cols + puzzle.widestRowClue * _rowClueScale + clueGap;

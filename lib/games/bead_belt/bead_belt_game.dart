@@ -209,6 +209,13 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   /// Tap area of [lane] (for tests and accessibility).
   Rect laneTapRect(int lane) => _laneRects[lane];
 
+  /// The belt at its largest over lanes of a comfortable length.
+  static const double _fullWidth = 484;
+  static const double _fullHeight = 700;
+
+  @override
+  Size get fullSize => const Size(_fullWidth, _fullHeight);
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);

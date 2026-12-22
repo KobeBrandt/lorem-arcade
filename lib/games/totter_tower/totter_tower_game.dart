@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/game_keys.dart';
+import '../../arcade/side_keys.dart';
 import 'totter_controls.dart';
 import 'totter_levels.dart';
 import 'totter_model.dart';
@@ -41,7 +43,8 @@ class TotterWobble {
 ///
 /// In Zen ([ArcadeSetup.zen]) fallen blocks cost nothing and the blocks
 /// keep coming, see [TotterPlay.zen].
-class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
+class TotterTowerGame extends ArcadeLevelGame
+    with DragCallbacks, TapCallbacks, SideKeys {
   /// One level of the level list.
   TotterTowerGame(super.setup)
     : endless = false,
@@ -139,6 +142,12 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     leftHanded: setup.leftHanded,
   );
 
+  /// Shows as much of the tower as a phone does.
+  static const double _fullHeight = 760;
+
+  @override
+  Size get fullSize => const Size(maxWidth, _fullHeight);
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
@@ -170,6 +179,34 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     if (result.value != null) return;
     _touched = true;
     play.drop();
+  }
+
+  @override
+  List<KeyHelp> get keyHelp => const [
+    KeyHelp('← →', 'Move the block'),
+    KeyHelp('↑', 'Turn'),
+    KeyHelp('↓ Space', 'Drop'),
+  ];
+
+  @override
+  bool handleKey(LogicalKeyboardKey key, {required bool down}) {
+    final action = switch (key) {
+      LogicalKeyboardKey.arrowUp => rotate,
+      LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.space => drop,
+      _ => null,
+    };
+    if (action == null) return super.handleKey(key, down: down);
+    if (down) action();
+    return true;
+  }
+
+  /// Blocks a second the arrow keys move the hanging block.
+  static const double keySpeed = 4;
+
+  void _moveWithKeys(double frame) {
+    if (sideways == 0 || result.value != null) return;
+    _touched = true;
+    play.moveTo(play.hangX + sideways * keySpeed * frame);
   }
 
   @override
@@ -230,6 +267,7 @@ class TotterTowerGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     final frame = min(dt, 0.05);
     clock += frame;
     shake = max(0, shake - frame * 3);
+    _moveWithKeys(frame);
     play.tick(frame);
     _handleEvents();
     _updateWobbles(frame);

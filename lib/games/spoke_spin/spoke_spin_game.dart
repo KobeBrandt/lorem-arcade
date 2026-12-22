@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/game_keys.dart';
 import '../../arcade/pass_and_play.dart';
 import 'spoke_controls.dart';
 import 'spoke_duel.dart';
@@ -178,6 +179,17 @@ class SpokeSpinGame extends ArcadeLevelGame
   @override
   Widget? buildControls(BuildContext context) => SpokeControls(onFire: fire);
 
+  /// Room for the lives and the quiver count around the launcher.
+  static const double _launcherRoom = 70;
+
+  @override
+  Size get fullSize => const Size(
+    maxWidth,
+    (maxWidth - pad * 2) / viewWidth * (viewBottom - viewTop) +
+        pad * 2 +
+        _launcherRoom,
+  );
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
@@ -189,7 +201,10 @@ class SpokeSpinGame extends ArcadeLevelGame
       max(1, size.y - pad * 2),
     );
     const height = viewBottom - viewTop;
-    scale = min(viewRect.width / viewWidth, viewRect.height / height);
+    scale = min(
+      viewRect.width / viewWidth,
+      max(1, viewRect.height - _launcherRoom) / height,
+    );
     center = Offset(
       viewRect.center.dx,
       viewRect.center.dy - (viewBottom + viewTop) / 2 * scale,
@@ -207,6 +222,16 @@ class SpokeSpinGame extends ArcadeLevelGame
   void fire() {
     if (result.value != null) return;
     play.fire();
+  }
+
+  @override
+  List<KeyHelp> get keyHelp => const [KeyHelp('Space', 'Fire')];
+
+  @override
+  bool handleKey(LogicalKeyboardKey key, {required bool down}) {
+    if (key != LogicalKeyboardKey.space) return false;
+    if (down) fire();
+    return true;
   }
 
   @override

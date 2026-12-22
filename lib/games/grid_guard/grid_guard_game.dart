@@ -69,6 +69,9 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
   bool get canUndo => _history.isNotEmpty && result.value == null;
 
   @override
+  VoidCallback? get undoAction => undo;
+
+  @override
   Widget? buildControls(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([status, result]),
     builder: (context, _) => ToolRow(
@@ -122,6 +125,13 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
 
   @override
   Color backgroundColor() => const Color(0x00000000);
+
+  /// Hint line, cards and gaps around the largest board.
+  static const double _fullChrome = 2 * 16 + 44 + 140 + 2 * 12;
+
+  @override
+  Size get fullSize =>
+      const Size(maxBoardSize + 2 * 16, maxBoardSize + _fullChrome);
 
   @override
   void onGameResize(Vector2 size) {

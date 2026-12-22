@@ -116,6 +116,10 @@ class ShikakuGame extends ArcadeLevelGame
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  Size get fullSize =>
+      Size(puzzle.cols * maxCell + 2 * 16, puzzle.rows * maxCell + 2 * 16);
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 16.0;

@@ -91,6 +91,9 @@ class GlowTownGame extends ArcadeLevelGame
   bool get canUndo => _history.isNotEmpty && result.value == null;
 
   @override
+  VoidCallback? get undoAction => undo;
+
+  @override
   Widget? buildControls(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([status, result]),
     builder: (context, _) => ToolRow(
@@ -122,6 +125,12 @@ class GlowTownGame extends ArcadeLevelGame
 
   @override
   Color backgroundColor() => const Color(0x00000000);
+
+  @override
+  Size get fullSize => const Size(
+    maxBoardSize + _pad * 2,
+    maxBoardSize + _pad * 2 + _hintHeight + _barHeight + _trayHeight + _gap * 3,
+  );
 
   @override
   void onGameResize(Vector2 size) {

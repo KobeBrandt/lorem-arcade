@@ -70,6 +70,12 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  Size get fullSize => Size(
+    max(board.level.width / 2 * maxCell, trayCapacity * 64 + 16) + 2 * 16,
+    board.level.height / 2 * maxCell + 2 * 16 + 20 + 64 + 16,
+  );
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 16.0;
@@ -261,6 +267,9 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
           'Tiles ${board.tilesLeft} · Tray ${board.tray.length}/$trayCapacity';
     }
   }
+
+  @override
+  VoidCallback? get undoAction => board.level.undo ? useUndo : null;
 
   @override
   Widget? buildControls(BuildContext context) {

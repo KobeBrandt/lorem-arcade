@@ -114,6 +114,9 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  VoidCallback? get undoAction => undo;
+
+  @override
   Widget? buildControls(BuildContext context) => InkRampControls(game: this);
 
   /// Ink used by all lines, the current one too.

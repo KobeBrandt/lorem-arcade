@@ -75,6 +75,10 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
   Color backgroundColor() => const Color(0x00000000);
 
   @override
+  Size get fullSize =>
+      const Size(maxGridSize + 2 * 20, maxGridSize + 3 * 20 + 96);
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 20.0;

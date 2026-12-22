@@ -150,6 +150,12 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
   double get fullPull => max(70.0, arenaRect.width * 0.25);
 
   @override
+  Size get fullSize => const Size(
+    maxWidth,
+    (maxWidth - 2 * 12) / arenaWidth * arenaHeight + 2 * 12,
+  );
+
+  @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     const pad = 12.0;
