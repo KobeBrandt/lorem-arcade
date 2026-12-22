@@ -490,6 +490,25 @@ flutter run -d flutter-tester --show-test-device -t tool/make_screenshots_test.d
 
 It keeps pictures that already exist; delete one to draw it again.
 
+## Website
+
+`website/` holds the site for lorem-arcade.kbrandt.dev, made with Vue: a page
+per game, the privacy statement and the app itself, playable in the browser.
+Needs Node.js 22.12 or newer next to Flutter.
+
+```bash
+cd website
+npm install
+npm run build:app   # builds the Flutter app into public/app
+npm run dev         # local site
+npm run build       # static site in dist/
+```
+
+Run `npm run build:app` again after a change to the app. `npm test` and
+`npm run lint` check the site. Host the contents of `dist/`; every page has its
+own HTML file, so no rewrite rules are needed. `/app/?game=kings` opens a game
+directly.
+
 ## Project layout
 
 | Path | What |
@@ -507,6 +526,8 @@ It keeps pictures that already exist; delete one to draw it again.
 | `lib/settings.dart` | Settings, block themes and backgrounds |
 | `tool/` | Makes the sounds, the app icon and the README screenshots |
 | `test/` | Unit, game and widget tests |
+| `web/` | Web shell of the app, with its fallback fonts |
+| `website/` | The Vue website |
 
 ## License
 

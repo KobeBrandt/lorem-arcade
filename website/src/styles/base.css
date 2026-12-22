@@ -1,0 +1,156 @@
+/* Colors and radii come from lib/ui/app_theme.dart in the app. */
+:root {
+  --bg-deep: #07070b;
+  --bg-mid: #12101c;
+  --bg-glow: #2b2350;
+  --glass-fill: rgb(255 255 255 / 8%);
+  --glass-fill-low: rgb(255 255 255 / 3%);
+  --glass-border: rgb(255 255 255 / 12%);
+  --text: #fff;
+  --text-muted: rgb(255 255 255 / 66%);
+  --text-on-accent: #14121f;
+  --mint: #b8f5d6;
+  --lavender: #c9b8ff;
+  --accent: linear-gradient(90deg, var(--mint), var(--lavender));
+  --radius-card: 28px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --page: min(1180px, 100% - 2.5rem);
+
+  color-scheme: dark;
+  font-family: 'Roboto Variable', Roboto, sans-serif;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg-deep);
+  accent-color: var(--mint);
+  scrollbar-color: #4a4163 var(--bg-deep);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The app's background: dark, with a soft glow from the bottom. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(120% 60% at 50% 110%, var(--bg-glow), var(--bg-mid) 55%, var(--bg-deep));
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(1.9rem, 4vw, 2.75rem);
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--lavender);
+}
+
+::selection {
+  color: var(--text-on-accent);
+  background: var(--mint);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.page {
+  width: var(--page);
+  margin-inline: auto;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0.6rem 1.6rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--glass-fill);
+  cursor: pointer;
+  transition: background-color 0.2s, filter 0.2s, scale 0.2s var(--ease-out);
+}
+
+.button:hover {
+  background-color: rgb(255 255 255 / 14%);
+}
+
+.button:active {
+  scale: 0.97;
+}
+
+.button.primary {
+  border-color: transparent;
+  color: var(--text-on-accent);
+  background: var(--accent);
+}
+
+.button.primary:hover {
+  filter: brightness(1.08);
+}
+
+.button svg {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

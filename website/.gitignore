@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# Made by `npm run build:app` and `npm run images`.
+public/app/
+public/favicon.png
+public/icon-192.png
+src/assets/screenshots/
