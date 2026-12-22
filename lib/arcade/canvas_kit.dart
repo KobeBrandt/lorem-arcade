@@ -15,6 +15,16 @@ TextScaler canvasTextScaler(BuildContext context) {
   return scaler.clamp(minScaleFactor: 1, maxScaleFactor: maxCanvasTextScale);
 }
 
+/// Counts the fonts that arrive while the app runs. In a browser a font
+/// for a rare character, such as an arrow, loads only once it is drawn.
+abstract final class CanvasFonts {
+  static int _arrived = 0;
+
+  /// Starts counting. Call it once, when the app starts.
+  static void watch() =>
+      PaintingBinding.instance.systemFonts.addListener(() => _arrived++);
+}
+
 /// Laid out text for the canvas of a game, in the app's style and in the
 /// player's text size. Keeps the last texts, so a frame lays out little.
 class CanvasTexts {
@@ -25,6 +35,7 @@ class CanvasTexts {
   TextScaler scaler = TextScaler.noScaling;
 
   final Map<Object, TextPainter> _cache = {};
+  int _fonts = CanvasFonts._arrived;
 
   int get length => _cache.length;
 
@@ -39,6 +50,7 @@ class CanvasTexts {
     int maxLines = 1,
     FontWeight weight = FontWeight.w700,
   }) {
+    _dropOldFonts();
     final key = (value, size, color, maxWidth, maxHeight, maxLines, weight);
     final cached = _cache[(key, scaler)];
     if (cached != null) return cached;
@@ -65,6 +77,14 @@ class CanvasTexts {
       fontSize = max(_minSize, fontSize * 0.94);
     }
     return _cache[(key, scaler)] = painter;
+  }
+
+  /// Text laid out before its font arrived shows an empty box.
+  void _dropOldFonts() {
+    final fonts = CanvasFonts._arrived;
+    if (fonts == _fonts) return;
+    _fonts = fonts;
+    _cache.clear();
   }
 }
 
