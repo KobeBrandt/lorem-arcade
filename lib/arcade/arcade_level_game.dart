@@ -1,8 +1,10 @@
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../game/game_feedback.dart';
+import 'game_keys.dart';
 
 /// What the shell gives a level game when it builds one.
 class ArcadeSetup {
@@ -177,6 +179,23 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// Optional Flutter controls the shell shows under the game, for
   /// example arrow buttons. Null (the default) shows none.
   Widget? buildControls(BuildContext context) => null;
+
+  /// The area in which the whole board is drawn at its largest. A wide
+  /// window zooms the game to fill more than that. Null (the default)
+  /// for a board that fills any area by itself.
+  Size? get fullSize => null;
+
+  /// Takes the last move back, for the undo key, or null (the default)
+  /// when the game has no undo.
+  VoidCallback? get undoAction => null;
+
+  /// The keys of this game itself, for the shortcut list.
+  List<KeyHelp> get keyHelp => const [];
+
+  /// Handles a key of the game itself, pressed ([down]) or let go. The
+  /// shell sends presses only while the game runs. Returns whether the
+  /// game uses the key.
+  bool handleKey(LogicalKeyboardKey key, {required bool down}) => false;
 
   /// A short spoken description of the game right now, for screen
   /// readers, for example '12 beads on the belt, 2 of 3 docks used'. The

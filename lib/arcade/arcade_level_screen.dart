@@ -21,9 +21,13 @@ import '../ui/play_code_dialog.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
+import 'board_scaler.dart';
 import 'canvas_kit.dart';
+import 'game_frame.dart';
+import 'game_keys.dart';
 import 'how_to_play_card.dart';
 import 'loading_game.dart';
+import 'puzzle_tools.dart';
 import 'share_code.dart';
 
 /// Plays the levels of one hub game: top bar (home, title with the level
@@ -37,6 +41,9 @@ import 'share_code.dart';
 ///
 /// The first time a game opens, and when a level brings in a new rule, a
 /// "How to play" card shows over the paused game (see [ArcadeHintBook]).
+///
+/// In a wide window the bar, the controls and the keyboard shortcuts sit
+/// in a panel beside the board, see [GameFrame].
 ///
 /// Tapping the level pill (or Levels on the Paused card) opens the level
 /// picker, so any level reached can be played again for more stars.
@@ -173,6 +180,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_wakeOnKey);
+    PaintingBinding.instance.systemFonts.addListener(_wakeOnFont);
     _game = _open();
     _showDueHint();
     _semanticsTimer = Timer.periodic(
@@ -185,6 +193,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_wakeOnKey);
+    PaintingBinding.instance.systemFonts.removeListener(_wakeOnFont);
     _semanticsTimer?.cancel();
     _stopTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -232,6 +241,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       .platformDispatcher
       .accessibilityFeatures
       .accessibleNavigation;
+
+  /// Text drawn before its font arrived shows an empty box.
+  void _wakeOnFont() => _game.wake();
 
   bool _wakeOnKey(KeyEvent event) {
     _game.wake();
@@ -379,7 +391,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   }
 
   Future<void> _onResult() async {
-    final result = _game.result.value;
+    final game = _game;
+    final result = game.result.value;
     if (result == null || !mounted) return;
     await _clearLevel();
     if (!mounted) return;
@@ -395,7 +408,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       _fails++;
       widget.sounds.fail();
     }
-    if (!mounted) return;
+    // The level may have been started over meanwhile.
+    if (!mounted || !identical(game, _game)) return;
     setState(() => _result = result);
     // The card blurs the game behind it, so every drawn frame costs a lot.
     _stopTimer?.cancel();
@@ -630,7 +644,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     }
     await _saveUnfinishedRun();
     await _saveLevel();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) _home();
   }
 
   Future<void> _requestRestart() async {
@@ -649,6 +663,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   @override
   Widget build(BuildContext context) {
+    final controls = _game.buildControls(context);
+    final commands = _commands;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -662,32 +678,76 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       },
       child: Scaffold(
         backgroundColor: AppColors.bgDeep,
-        body: Stack(
-          children: [
-            const GlowBackground(),
-            SafeArea(
-              child: Column(
-                children: [
-                  _topBar(),
-                  Expanded(child: _wakeOnTouch(_gameArea())),
-                  if (_game.buildControls(context) case final controls?)
-                    _wakeOnTouch(controls),
-                ],
+        body: GameKeys(
+          session: _game,
+          commands: commands,
+          onGameKey: _onGameKey,
+          cardOpen: _cardOpen,
+          child: Stack(
+            children: [
+              const GlowBackground(),
+              SafeArea(
+                child: GameFrame(
+                  header: _topBar(),
+                  board: _wakeOnTouch(_gameArea()),
+                  controls: controls == null ? null : _wakeOnTouch(controls),
+                  keys: [..._game.keyHelp, ...commands.keys.map((c) => c.help)],
+                  leftHanded: widget.settings.leftHanded,
+                  cardOpen: _cardOpen,
+                ),
               ),
-            ),
-            if (_paused && _result == null)
-              ModalCard(label: 'Paused', child: _pausedCard()),
-            if (_result != null)
-              ModalCard(
-                label: _resultLabel(_result!),
-                child: _resultCard(_result!),
-              ),
-            if (_hint != null && _result == null) _hintCard(_hint!),
-          ],
+              if (_paused && _result == null)
+                ModalCard(label: 'Paused', child: _pausedCard()),
+              if (_result != null)
+                ModalCard(
+                  label: _resultLabel(_result!),
+                  child: _resultCard(_result!),
+                ),
+              if (_hint != null && _result == null) _hintCard(_hint!),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  /// True while the player can act on the board: no card covers it.
+  bool get _live => !_cardOpen && !_dialogOpen;
+
+  bool get _cardOpen => _paused || _hint != null || _result != null;
+
+  /// True from the end of a level until its result is saved and shown.
+  bool get _savingResult => _game.result.value != null && _result == null;
+
+  /// The shared shortcuts this game has.
+  Map<GameCommand, VoidCallback> get _commands => {
+    if (_game case final PuzzleTools game)
+      GameCommand.hint: () => _whenLive(() => playHint(context, game)),
+    if (_game.undoAction case final undo?)
+      GameCommand.undo: () => _whenLive(undo),
+    GameCommand.restart: () {
+      if (_hint == null && !_savingResult) _requestRestart();
+    },
+    GameCommand.rules: _openHowToPlay,
+    GameCommand.back: _backKey,
+  };
+
+  void _whenLive(VoidCallback action) {
+    if (_live) action();
+  }
+
+  /// Escape closes the open card, else pauses a real-time game and leaves
+  /// the others.
+  void _backKey() {
+    if (_hint != null) return _closeHint();
+    if (_result == null && _paused) return _resume();
+    if (_result == null && _game.isRealTime) return _pauseFromButton();
+    _requestLeave();
+  }
+
+  /// A key that is let go always reaches the game, so none sticks.
+  bool _onGameKey(LogicalKeyboardKey key, {required bool down}) =>
+      (_live || !down) && _game.handleKey(key, down: down);
 
   /// 'Bead Belt, level 4', 'Bead Belt, shared level 4' or 'Gate Drop,
   /// endless run', for screen readers.
@@ -879,26 +939,32 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     container: true,
     label: '$_spokenTitle, game',
     value: _summary,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        GameWidget<ArcadeLevelGame>(key: ObjectKey(_game), game: _game),
-        if (_game is LoadingGame) const _LevelSpinner(),
-        for (final node in _nodes)
-          Positioned.fromRect(
-            rect: node.rect,
-            child: Semantics(
-              container: true,
-              button: node.onTap != null,
-              label: node.label,
-              onTap: node.onTap == null ? null : () => _act(node.onTap!),
-              onLongPress: node.onLongPress == null
-                  ? null
-                  : () => _act(node.onLongPress!),
-              child: const SizedBox.expand(),
-            ),
+    child: BoardScaler(
+      fullSize: _game.fullSize,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
+            key: ObjectKey(_game),
+            child: GameWidget<ArcadeLevelGame>(game: _game, autofocus: false),
           ),
-      ],
+          if (_game is LoadingGame) const _LevelSpinner(),
+          for (final node in _nodes)
+            Positioned.fromRect(
+              rect: node.rect,
+              child: Semantics(
+                container: true,
+                button: node.onTap != null,
+                label: node.label,
+                onTap: node.onTap == null ? null : () => _act(node.onTap!),
+                onLongPress: node.onLongPress == null
+                    ? null
+                    : () => _act(node.onLongPress!),
+                child: const SizedBox.expand(),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 
@@ -982,7 +1048,14 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     );
   }
 
-  void _home() => Navigator.of(context).pop();
+  bool _left = false;
+
+  /// Leaves once: a second key press would close the hub as well.
+  void _home() {
+    if (_left) return;
+    _left = true;
+    Navigator.of(context).pop();
+  }
 
   /// The card of a level cleared in Zen: no stars, nothing saved.
   Widget _zenCard() => LevelCompleteScreen(

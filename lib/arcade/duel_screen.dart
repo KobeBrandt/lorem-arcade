@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flame/game.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/game_feedback.dart';
@@ -16,11 +17,15 @@ import '../ui/seat_style.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
+import 'board_scaler.dart';
 import 'canvas_kit.dart';
 import 'arcade_level_screen.dart';
 import 'duel_catalog.dart';
+import 'game_frame.dart';
+import 'game_keys.dart';
 import 'how_to_play_card.dart';
 import 'pass_and_play.dart';
+import 'puzzle_tools.dart';
 
 /// Where a two-player match is.
 enum DuelPhase {
@@ -260,8 +265,13 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   Future<void> _requestLeave() async {
     if (_needsConfirm && !await _confirmLeave()) return;
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted || _left) return;
+    _left = true;
+    Navigator.of(context).pop();
   }
+
+  /// Leaves once: a second key press would close the hub as well.
+  bool _left = false;
 
   Future<bool> _confirmLeave() async {
     if (_dialogOpen) return false;
@@ -357,6 +367,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final commands = _commands;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -369,38 +380,87 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       },
       child: Scaffold(
         backgroundColor: AppColors.bgDeep,
-        body: Stack(
-          children: [
-            const GlowBackground(),
-            SafeArea(
-              child: Column(
-                children: [
-                  _topBar(),
-                  Expanded(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ExcludeSemantics(
-                          excluding: _phase != DuelPhase.playing,
-                          child: _gameArea(),
-                        ),
-                        if (_phase == DuelPhase.handOver) _handOverCard(),
-                      ],
-                    ),
-                  ),
-                  if (_phase == DuelPhase.playing)
-                    ?_game?.buildControls(context),
-                ],
+        body: GameKeys(
+          session: _game,
+          commands: commands,
+          onGameKey: _onGameKey,
+          cardOpen: _cardOpen,
+          child: Stack(
+            children: [
+              const GlowBackground(),
+              SafeArea(
+                child: GameFrame(
+                  header: _topBar(),
+                  board: _board(),
+                  controls: _phase == DuelPhase.playing
+                      ? _game?.buildControls(context)
+                      : null,
+                  keys: [
+                    ...?_game?.keyHelp,
+                    ...commands.keys.map((c) => c.help),
+                  ],
+                  leftHanded: widget.settings.leftHanded,
+                  cardOpen: _cardOpen,
+                ),
               ),
-            ),
-            if (_phase == DuelPhase.over) _resultCard(),
-            if (_paused && _phase == DuelPhase.playing) _pausedCard(),
-            if (_howToPlay) _howToPlayCard(),
-          ],
+              if (_phase == DuelPhase.over) _resultCard(),
+              if (_paused && _phase == DuelPhase.playing) _pausedCard(),
+              if (_howToPlay) _howToPlayCard(),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  /// The game with the hand-over card on top.
+  Widget _board() => Stack(
+    fit: StackFit.expand,
+    children: [
+      ExcludeSemantics(
+        excluding: _phase != DuelPhase.playing,
+        child: _gameArea(),
+      ),
+      if (_phase == DuelPhase.handOver) _handOverCard(),
+    ],
+  );
+
+  /// The shared shortcuts of a match. It has no restart: that would throw
+  /// away the turn of the other player.
+  Map<GameCommand, VoidCallback> get _commands => {
+    if (_game case final PuzzleTools game)
+      GameCommand.hint: () => _whenRunning(() => playHint(context, game)),
+    if (_game?.undoAction case final undo?)
+      GameCommand.undo: () => _whenRunning(undo),
+    GameCommand.rules: _rulesKey,
+    GameCommand.back: _backKey,
+  };
+
+  bool get _cardOpen => _paused || _howToPlay || _phase == DuelPhase.over;
+
+  void _whenRunning(VoidCallback action) {
+    if (_running) action();
+  }
+
+  void _rulesKey() {
+    if (_phase != DuelPhase.over && !_dialogOpen) _openHowToPlay();
+  }
+
+  /// Escape closes the open card, else pauses the turn or leaves.
+  void _backKey() {
+    if (_howToPlay) return _closeHowToPlay();
+    if (_phase != DuelPhase.playing) {
+      unawaited(_requestLeave());
+    } else if (_paused) {
+      _resume();
+    } else {
+      _pauseFromButton();
+    }
+  }
+
+  /// A key that is let go always reaches the game, so none sticks.
+  bool _onGameKey(LogicalKeyboardKey key, {required bool down}) =>
+      (_running || !down) && (_game?.handleKey(key, down: down) ?? false);
 
   Widget _topBar() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -477,25 +537,31 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       container: true,
       label: '${widget.game.title}, ${_seat.label}, game',
       value: _summary,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          GameWidget<ArcadeLevelGame>(key: ObjectKey(game), game: game),
-          for (final node in _nodes)
-            Positioned.fromRect(
-              rect: node.rect,
-              child: Semantics(
-                container: true,
-                button: node.onTap != null,
-                label: node.label,
-                onTap: node.onTap == null ? null : () => _act(node.onTap!),
-                onLongPress: node.onLongPress == null
-                    ? null
-                    : () => _act(node.onLongPress!),
-                child: const SizedBox.expand(),
-              ),
+      child: BoardScaler(
+        fullSize: game.fullSize,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ExcludeFocus(
+              key: ObjectKey(game),
+              child: GameWidget<ArcadeLevelGame>(game: game, autofocus: false),
             ),
-        ],
+            for (final node in _nodes)
+              Positioned.fromRect(
+                rect: node.rect,
+                child: Semantics(
+                  container: true,
+                  button: node.onTap != null,
+                  label: node.label,
+                  onTap: node.onTap == null ? null : () => _act(node.onTap!),
+                  onLongPress: node.onLongPress == null
+                      ? null
+                      : () => _act(node.onLongPress!),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

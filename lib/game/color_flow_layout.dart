@@ -9,12 +9,29 @@ Color _markColor(Color block) => block.computeLuminance() > 0.35
 /// Layout and geometry of the loop and the tubes.
 extension _ColorFlowLayout on ColorFlowGame {
   void _relayout() {
-    if (_board != null && size.x > 0) _computeLayout(size);
+    if (_board == null || size.x <= 0) return;
+    _placeBoard();
+    _computeLayout();
   }
 
-  void _computeLayout(Vector2 size) {
-    final w = size.x;
-    final h = size.y;
+  /// Splits the screen in the panel and the board, and zooms the board.
+  void _placeBoard() {
+    final screen = size.toSize();
+    // The inset arrives a frame after a resize.
+    final panel = isWideWindow(screen) ? _panelInset : null;
+    final rest = panel?.deflateSize(screen) ?? screen;
+    _zoom = panel == null ? 1 : boardScale(rest, ColorFlowGame._wideBoard);
+    _origin = panel?.topLeft ?? Offset.zero;
+    _area = rest / _zoom;
+  }
+
+  Offset _toBoard(Offset onScreen) => (onScreen - _origin) / _zoom;
+
+  Rect _toScreen(Rect r) => _origin + r.topLeft * _zoom & r.size * _zoom;
+
+  void _computeLayout() {
+    final w = _area.width;
+    final h = _area.height;
     const cardMargin = 8.0;
     const pathInset = cardMargin + 6 + _channelWidth / 2;
     const bottomRadius = 20.0;
@@ -29,9 +46,9 @@ extension _ColorFlowLayout on ColorFlowGame {
 
     // The Flutter HUD sits below the status bar. Keep the board card
     // (which starts above the loop path) 12 dp below the HUD's loop bar.
-    final loopTop = _topInset + _hudHeight + 12 + _channelWidth / 2 + 8;
+    final loopTop = _topInset / _zoom + _hudHeight + 12 + _channelWidth / 2 + 8;
     final cardTop = loopTop - _channelWidth / 2 - 8;
-    final tubesBottom = h - max(24.0, _bottomInset + 16);
+    final tubesBottom = h - max(24.0, _bottomInset / _zoom + 16);
     if (landscape) {
       _loopRect = Rect.fromLTRB(
         pathInset,
@@ -228,7 +245,7 @@ extension _ColorFlowLayout on ColorFlowGame {
       1.0,
     );
     if (t >= 1) return 0;
-    final distance = size.y - _tubeRects[tube].top + 24;
+    final distance = _area.height - _tubeRects[tube].top + 24;
     return distance * (1 - Curves.easeOutCubic.transform(t));
   }
 

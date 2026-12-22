@@ -123,6 +123,9 @@ mixin PuzzleTools on ArcadeLevelGame {
   }
 
   @override
+  VoidCallback? get undoAction => undo;
+
+  @override
   Widget? buildControls(BuildContext context) => PuzzleToolBar(game: this);
 
   @override
@@ -151,22 +154,23 @@ mixin PuzzleTools on ArcadeLevelGame {
   }
 }
 
+/// Plays a hint of [game] and says it to screen readers.
+void playHint(BuildContext context, PuzzleTools game) {
+  final used = game.hintsUsed;
+  game.hint();
+  if (game.hintsUsed == used) return;
+  SemanticsService.sendAnnouncement(
+    View.of(context),
+    'Hint: ${game.hintWords}',
+    Directionality.of(context),
+  );
+}
+
 /// Undo and Hint under the board, each with its name.
 class PuzzleToolBar extends StatelessWidget {
   const PuzzleToolBar({super.key, required this.game});
 
   final PuzzleTools game;
-
-  void _hint(BuildContext context) {
-    final used = game.hintsUsed;
-    game.hint();
-    if (game.hintsUsed == used) return;
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      'Hint: ${game.hintWords}',
-      Directionality.of(context),
-    );
-  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
@@ -180,7 +184,7 @@ class PuzzleToolBar extends StatelessWidget {
               ? 'Hint, max ${PuzzleTools.maxStarsWithHint} stars'
               : 'Hint, ${game.hintsUsed} used',
           enabled: game.toolsOpen,
-          onPressed: () => _hint(context),
+          onPressed: () => playHint(context, game),
         ),
       ], leftHanded: game.setup.leftHanded),
     ),

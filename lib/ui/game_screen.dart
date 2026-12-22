@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../arcade/game_frame.dart';
+import '../arcade/game_keys.dart';
 import '../game/color_flow_game.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
@@ -20,6 +22,7 @@ import 'modal_card.dart';
 import 'motion_scope.dart';
 import 'result_banner.dart';
 import 'tutorial_card.dart';
+import 'wide_layout.dart';
 
 /// Text for the share sheet after a daily win.
 String dailyShareText(DateTime day, int taps) =>
@@ -54,6 +57,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   double? _inset;
   double? _bottomInset;
   double? _textScale;
+  EdgeInsets? _panelInset;
 
   /// The last win, shown on the win card.
   LevelResult? _lastResult;
@@ -590,19 +594,105 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void _syncMetrics(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final scale = MediaQuery.textScalerOf(context).scale(1);
+    final panel = _isWide ? _panelInsets(padding) : null;
     if (padding.top == _inset &&
         padding.bottom == _bottomInset &&
-        scale == _textScale) {
+        scale == _textScale &&
+        panel == _panelInset) {
       return;
     }
     _inset = padding.top;
     _bottomInset = padding.bottom;
     _textScale = scale;
+    _panelInset = panel;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _game.topInset = padding.top;
       _game.bottomInset = padding.bottom;
       _game.textScale = scale;
+      _game.panelInset = panel;
+      if (panel != null) _game.hudHeight = 0;
     });
+  }
+
+  bool get _isWide => isWideWindow(MediaQuery.sizeOf(context));
+
+  /// The side of the screen the panel takes, with the insets beside it.
+  EdgeInsets _panelInsets(EdgeInsets padding) => widget.settings.leftHanded
+      ? EdgeInsets.only(
+          left: padding.left + sidePanelWidth,
+          right: padding.right,
+        )
+      : EdgeInsets.only(
+          left: padding.left,
+          right: padding.right + sidePanelWidth,
+        );
+
+  /// The bar over the board, or the panel beside it.
+  Widget _hud(BuildContext context, ColorFlowGame game) {
+    final wide = _isWide;
+    final hud = Hud(
+      game: game,
+      onHome: _requestLeave,
+      onRestart: _requestRestart,
+      day: _today,
+      onHeight: (height) => game.hudHeight = wide ? 0 : height,
+      onPickLevel: widget.mode.hasLevels ? _pickLevel : null,
+    );
+    if (!wide) return hud;
+    return SafeArea(
+      child: Align(
+        alignment: widget.settings.leftHanded
+            ? Alignment.centerLeft
+            : Alignment.centerRight,
+        child: SidePanel(
+          header: hud,
+          controls: null,
+          keys: [for (final command in _commands.keys) command.help],
+        ),
+      ),
+    );
+  }
+
+  /// The shared shortcuts. The tubes are played with the mouse.
+  Map<GameCommand, VoidCallback> get _commands => {
+    GameCommand.restart: _restartKey,
+    GameCommand.rules: _openTutorial,
+    GameCommand.back: _backKey,
+  };
+
+  /// R asks first during play, and does what the stuck or failed card
+  /// offers. A won board is over.
+  void _restartKey() {
+    if (_playing) {
+      _requestRestart();
+    } else if (_game.status == GameStatus.failed ||
+        _game.status == GameStatus.stuck) {
+      if (!_dialogOpen && !_showPaused) _game.restartPressed();
+    }
+  }
+
+  bool get _playing =>
+      _game.status == GameStatus.playing &&
+      !_showPaused &&
+      !_showTutorial &&
+      !_dialogOpen;
+
+  void _openTutorial() {
+    if (!_playing) return;
+    _game.pause();
+    setState(() => _showTutorial = true);
+  }
+
+  /// Escape closes the open card, else pauses the game, or leaves when
+  /// nothing runs.
+  void _backKey() {
+    if (_showPaused) return _resume();
+    if (!_playing) {
+      _requestLeave();
+      return;
+    }
+    _game.pause();
+    setState(() => _showPaused = true);
   }
 
   @override
@@ -617,43 +707,42 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       },
       child: Scaffold(
         backgroundColor: AppColors.bgDeep,
-        body: Stack(
-          children: [
-            GameWidget<ColorFlowGame>(
-              game: _game,
-              backgroundBuilder: (context) => const GlowBackground(),
-              initialActiveOverlays: const ['hud'],
-              overlayBuilderMap: {
-                'hud': (context, game) => Hud(
-                  game: game,
-                  onHome: _requestLeave,
-                  onRestart: _requestRestart,
-                  day: _today,
-                  onHeight: (height) => game.hudHeight = height,
-                  onPickLevel: widget.mode.hasLevels ? _pickLevel : null,
-                ),
-                'loading': _loading,
-                'stuck': _asModal(GameStatus.stuck, _stuck),
-                'failed': _asModal(GameStatus.failed, _failed),
-                'won': _asModal(GameStatus.won, _won),
-              },
-            ),
-            if (showTubes) Positioned.fill(child: _tubeSemantics()),
-            if (_showPaused)
-              Positioned.fill(
-                child: ModalCard(label: 'Paused', child: _pausedCard()),
+        body: GameKeys(
+          session: _game,
+          commands: _commands,
+          onGameKey: (_, {required down}) => false,
+          child: Stack(
+            children: [
+              GameWidget<ColorFlowGame>(
+                game: _game,
+                autofocus: false,
+                backgroundBuilder: (context) => const GlowBackground(),
+                initialActiveOverlays: const ['hud'],
+                overlayBuilderMap: {
+                  'hud': _hud,
+                  'loading': _loading,
+                  'stuck': _asModal(GameStatus.stuck, _stuck),
+                  'failed': _asModal(GameStatus.failed, _failed),
+                  'won': _asModal(GameStatus.won, _won),
+                },
               ),
-            if (_showTutorial)
-              Positioned.fill(
-                child: ModalCard(
-                  label: 'How to play ${widget.mode.title}',
-                  child: TutorialCard(
-                    mode: widget.mode,
-                    onDone: _closeTutorial,
+              if (showTubes) Positioned.fill(child: _tubeSemantics()),
+              if (_showPaused)
+                Positioned.fill(
+                  child: ModalCard(label: 'Paused', child: _pausedCard()),
+                ),
+              if (_showTutorial)
+                Positioned.fill(
+                  child: ModalCard(
+                    label: 'How to play ${widget.mode.title}',
+                    child: TutorialCard(
+                      mode: widget.mode,
+                      onDone: _closeTutorial,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 
 import '../ui/app_theme.dart';
 import '../ui/color_symbol.dart';
+import '../ui/wide_layout.dart';
 import 'board.dart';
 import 'game_feedback.dart';
 import 'game_mode.dart';
@@ -259,6 +260,25 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     _relayout();
   }
 
+  /// Room for the panel beside the board in a wide window; none (the
+  /// default) elsewhere. A wide board is zoomed to fill the rest.
+  EdgeInsets? _panelInset;
+  set panelInset(EdgeInsets? value) {
+    if (value == _panelInset) return;
+    _panelInset = value;
+    _relayout();
+    _drawBehindCard();
+  }
+
+  /// Smallest area of a wide board before it is zoomed.
+  static const Size _wideBoard = Size(800, 600);
+
+  /// Where the board starts on the screen, how much it is zoomed, and
+  /// its size before that.
+  Offset _origin = Offset.zero;
+  double _zoom = 1;
+  Size _area = Size.zero;
+
   /// System text scale factor, used for all text drawn on the canvas.
   double _textScale = 1;
   set textScale(double value) {
@@ -398,6 +418,14 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   double _pausedFor = 0;
   bool _stoppedByPause = false;
 
+  /// Draws a stopped game for a moment, after its place changed.
+  void _drawBehindCard() {
+    if (!_stoppedByPause) return;
+    _stoppedByPause = false;
+    _pausedFor = 0;
+    resumeEngine();
+  }
+
   void _stopDrawing(double dt) {
     _pausedFor += dt;
     if (_pausedFor < _drawWhilePaused) return;
@@ -427,7 +455,8 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   int get tubeCount => _layoutReady ? _tubeRects.length : 0;
 
   /// Tap area of [tube] in game coordinates, as used for taps.
-  Rect tubeTapRect(int tube) => _layoutReady ? _tapRects[tube] : Rect.zero;
+  Rect tubeTapRect(int tube) =>
+      _layoutReady ? _toScreen(_tapRects[tube]) : Rect.zero;
 
   /// X of the point on the loop where blocks for [tube] drop off.
   @visibleForTesting
@@ -582,7 +611,7 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   @override
   void onTapDown(TapDownEvent event) {
     if (!_layoutReady || _paused || status == GameStatus.loading) return;
-    final tube = _tubeAt(event.canvasPosition.toOffset());
+    final tube = _tubeAt(_toBoard(event.canvasPosition.toOffset()));
     if (tube != null) tapTube(tube);
   }
 
@@ -618,6 +647,10 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   void render(Canvas canvas) {
     super.render(canvas);
     if (!_layoutReady) return;
+    canvas
+      ..save()
+      ..translate(_origin.dx, _origin.dy)
+      ..scale(_zoom);
     _renderCard(canvas);
     _renderLoop(canvas);
     _renderCenter(canvas);
@@ -627,5 +660,6 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     _renderSparkles(canvas);
     if (_comboLabelTime > 0 && _combo >= 2) _renderCombo(canvas);
     if (_hintVisible) _renderFinger(canvas);
+    canvas.restore();
   }
 }
