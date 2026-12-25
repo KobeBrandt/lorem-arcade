@@ -1,6 +1,6 @@
 import 'package:lorem_arcade/game/color_flow_game.dart';
 import 'package:lorem_arcade/game/game_mode.dart';
-import 'package:lorem_arcade/main.dart';
+import 'package:lorem_arcade/orientation_lock.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';

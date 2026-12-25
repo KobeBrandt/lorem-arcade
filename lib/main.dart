@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show FlutterView;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -14,6 +13,7 @@ import 'audio/sound_player.dart';
 import 'game/game_feedback.dart';
 import 'hub/hub_game.dart';
 import 'hub/start_game.dart';
+import 'orientation_lock.dart';
 import 'progress.dart';
 import 'safe_prefs.dart';
 import 'settings.dart';
@@ -45,11 +45,8 @@ Future<void> main() async {
   _startMusic(settings, progress, sounds);
   // Phones play in portrait only; tablets may turn. Lock before the
   // first frame when the screen size is already known.
-  final view = WidgetsBinding.instance.platformDispatcher.views.first;
-  final sizeKnown = !view.physicalSize.isEmpty;
-  if (sizeKnown) {
-    await SystemChrome.setPreferredOrientations(_orientationsFor(view));
-  }
+  await OrientationLock(WidgetsBinding.instance.platformDispatcher.views.first)
+      .attach();
   runApp(
     ColorFlowApp(
       progress: progress,
@@ -58,14 +55,6 @@ Future<void> main() async {
       startGame: kIsWeb ? startGameFrom(Uri.base, progress) : null,
     ),
   );
-  if (!sizeKnown) {
-    // Fallback: the screen size is known for sure once the first frame
-    // is drawn.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final view = WidgetsBinding.instance.platformDispatcher.views.first;
-      SystemChrome.setPreferredOrientations(_orientationsFor(view));
-    });
-  }
 }
 
 /// Plays the chosen background music, keeps it in step with the music
@@ -79,20 +68,6 @@ void _startMusic(Settings settings, Progress progress, SoundPlayer sounds) {
   settings.addListener(apply);
   sounds.onLongSound = music.duck;
 }
-
-List<DeviceOrientation> _orientationsFor(FlutterView view) {
-  final size = view.physicalSize / view.devicePixelRatio;
-  return orientationsFor(size.shortestSide);
-}
-
-/// Smallest side (dp) from which a device counts as a tablet.
-const double tabletShortestSide = 600;
-
-/// Allowed orientations: portrait up on phones, all on tablets.
-List<DeviceOrientation> orientationsFor(double shortestSide) =>
-    shortestSide < tabletShortestSide
-    ? const [DeviceOrientation.portraitUp]
-    : DeviceOrientation.values;
 
 /// Shown once when progress can not be saved.
 const String saveFailedMessage =
