@@ -94,6 +94,9 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   List<ArcadeSemanticsNode> _nodes = const [];
   Timer? _semanticsTimer;
 
+  /// Stops a finished game a moment after its card opened.
+  Timer? _stopTimer;
+
   @override
   void initState() {
     super.initState();
@@ -107,6 +110,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _semanticsTimer?.cancel();
+    _stopTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _game?.result.removeListener(_onResult);
     _game?.disposeNotifiers();
@@ -140,8 +144,14 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       RoundDuelPlan(:final createRound) => createRound(setup, _seat, _pick),
     };
     game.result.addListener(_onResult);
+    game.mayRest = !_screenReaderOn;
     return game;
   }
+
+  /// A screen reader needs the summary of a live game.
+  bool get _screenReaderOn => SemanticsBinding.instance.semanticsEnabled;
+
+  void _wake() => _game?.wake();
 
   /// Unhooks [game] and frees it once its widget is gone.
   void _drop(ArcadeLevelGame? game) {
@@ -155,6 +165,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   /// The hand-over card's tap: the next turn or round starts.
   void _start() {
     if (_phase != DuelPhase.handOver) return;
+    _stopTimer?.cancel();
     final old = _game;
     setState(() {
       // The old nodes act on the old game.
@@ -179,6 +190,8 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
     }
     final over = _plan is TurnDuelPlan ? _turns.over : _rounds.over;
     if (over) widget.sounds.win();
+    _stopTimer?.cancel();
+    _stopTimer = Timer(ArcadeLevelScreen.endEffectsTime, game.pauseEngine);
     setState(() => _phase = over ? DuelPhase.over : DuelPhase.handOver);
     _announce(over ? _resultTitle : _handOverTitle);
   }
@@ -205,7 +218,9 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   void _refreshSemantics() {
     final game = _game;
     if (!mounted || game == null) return;
-    if (!SemanticsBinding.instance.semanticsEnabled) return;
+    game.mayRest = !_screenReaderOn;
+    if (!_screenReaderOn) return;
+    if (_running) game.wake();
     final summary = game.semanticsSummary;
     final nodes = game.semanticsNodes;
     if (summary == _summary && _sameNodes(nodes)) return;
@@ -419,7 +434,13 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
     children: [
       ExcludeSemantics(
         excluding: _phase != DuelPhase.playing,
-        child: _gameArea(),
+        child: Listener(
+          onPointerDown: (_) => _wake(),
+          onPointerMove: (_) => _wake(),
+          onPointerUp: (_) => _wake(),
+          onPointerCancel: (_) => _wake(),
+          child: _gameArea(),
+        ),
       ),
       if (_phase == DuelPhase.handOver) _handOverCard(),
     ],
@@ -439,7 +460,9 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   bool get _cardOpen => _paused || _howToPlay || _phase == DuelPhase.over;
 
   void _whenRunning(VoidCallback action) {
-    if (_running) action();
+    if (!_running) return;
+    _wake();
+    action();
   }
 
   void _rulesKey() {
@@ -459,8 +482,11 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   }
 
   /// A key that is let go always reaches the game, so none sticks.
-  bool _onGameKey(LogicalKeyboardKey key, {required bool down}) =>
-      (_running || !down) && (_game?.handleKey(key, down: down) ?? false);
+  bool _onGameKey(LogicalKeyboardKey key, {required bool down}) {
+    if (!_running && down) return false;
+    if (_running) _wake();
+    return _game?.handleKey(key, down: down) ?? false;
+  }
 
   Widget _topBar() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -529,10 +555,14 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Both players get the same puzzle, so the next one must not see how
+  /// the first one solved it.
+  bool get _hidesBoard => _plan is TurnDuelPlan && _phase == DuelPhase.handOver;
+
   /// The game, with a screen reader description and its nodes on top.
   Widget _gameArea() {
     final game = _game;
-    if (game == null) return const SizedBox.expand();
+    if (game == null || _hidesBoard) return const SizedBox.expand();
     return Semantics(
       container: true,
       label: '${widget.game.title}, ${_seat.label}, game',
@@ -567,8 +597,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   }
 
   void _act(VoidCallback action) {
-    if (!_running) return;
-    action();
+    _whenRunning(action);
     _refreshSemantics();
   }
 
