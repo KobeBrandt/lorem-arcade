@@ -152,7 +152,8 @@ class PowerClimbPainter {
   void _renderRoom(Canvas canvas, PowerClimbGame game, int i) {
     final run = game.run;
     var rect = game.roomRect(i).deflate(4);
-    if (game.wiggleRoom == i && game.wiggle > 0) {
+    final wrong = game.wiggleRoom == i && game.wiggle > 0;
+    if (wrong && !game.setup.reduceMotion) {
       rect = rect.shift(Offset(sin(game.clock * 60) * 4 * game.wiggle, 0));
     }
     final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(10));
@@ -168,6 +169,12 @@ class PowerClimbPainter {
       _stroke
         ..color = color.withValues(alpha: 0.75 + 0.25 * beat)
         ..strokeWidth = 2.5;
+      canvas.drawRRect(rrect, _stroke);
+    }
+    if (wrong && game.setup.reduceMotion) {
+      _stroke
+        ..color = AppColors.danger
+        ..strokeWidth = 4;
       canvas.drawRRect(rrect, _stroke);
     }
     if (cleared) return;

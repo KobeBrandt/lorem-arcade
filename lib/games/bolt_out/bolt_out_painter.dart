@@ -237,11 +237,20 @@ class BoltOutPainter {
       canvas.drawCircle(at, u * 0.2, _fill);
       if (game.board.removed[i]) continue;
       var spot = at;
-      if (i == game.shakeBolt) {
-        final t = game.clock - game.shakeAt;
-        if (t < 0.3) spot += Offset(sin(t * 60) * u * 0.06 * (1 - t / 0.3), 0);
+      final wrong = i == game.shakeBolt
+          ? 1 - (game.clock - game.shakeAt) / 0.3
+          : 0.0;
+      final calm = game.setup.reduceMotion;
+      if (wrong > 0 && !calm) {
+        spot += Offset(sin((1 - wrong) * 18) * u * 0.06 * wrong, 0);
       }
       _bolt(canvas, game, i, spot, u * 0.28);
+      if (wrong > 0 && calm) {
+        _stroke
+          ..strokeWidth = 3
+          ..color = AppColors.danger;
+        canvas.drawCircle(spot, u * 0.33, _stroke);
+      }
     }
     canvas.restore();
   }

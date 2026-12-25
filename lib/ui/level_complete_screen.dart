@@ -64,7 +64,17 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 450),
-  )..forward();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _intro.value = 1;
+    } else {
+      _intro.forward();
+    }
+  }
 
   @override
   void dispose() {
