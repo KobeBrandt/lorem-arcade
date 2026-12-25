@@ -14,6 +14,7 @@ import 'package:flame_test/flame_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, TapDownDetails;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/cog_bot.dart';
 import '../support/zen.dart';
 
 /// Records every sound the game asks for.
@@ -779,6 +780,26 @@ void main() {
         }
       },
     );
+  });
+
+  group('balance', () {
+    test('a bot that uses multipliers wins most of levels 1 to 60', () {
+      final wins = [
+        for (var level = 1; level <= 60; level++)
+          if (CogBot(CogLevel.forLevel(level)).play() > 0) level,
+      ];
+      expect(wins.length, greaterThan(50));
+    });
+
+    test('levels 1 to 60 can all be won with 3 stars', () {
+      const tries = 60;
+      for (var level = 1; level <= 60; level++) {
+        final config = CogLevel.forLevel(level);
+        final found = Iterable<int>.generate(tries)
+            .any((seed) => CogBot(config, seed: seed).play() == 3);
+        expect(found, isTrue, reason: 'level $level');
+      }
+    });
   });
 
   group('live run', () {

@@ -377,11 +377,19 @@ class CogLevel {
       maxNumber: min(8, 3 + n ~/ 2),
       multiplierChance: l < 3 ? 0 : min(0.25, 0.12 + 0.02 * n),
       hintSocket: l == 1 ? weaponA + 1 : null,
-      strength: n * 0.8,
+      strength: _strengthOf(n),
       strengthPerWave: 1.5,
       enemyCount: min(6, 3 + l ~/ 3),
     );
   }
+
+  /// Strength of the first wave [n] levels after the first. HP grows by a
+  /// third per point but coins only by one per level, so from level 11 on
+  /// it grows slower. The bot in test/support/cog_bot.dart checks this.
+  static double _strengthOf(int n) =>
+      min(n, _steepLevels) * 0.8 + max(0, n - _steepLevels) * 0.3;
+
+  static const int _steepLevels = 9;
 
   /// The endless run: waves never stop and keep getting stronger.
   factory CogLevel.endless() => CogLevel._(
