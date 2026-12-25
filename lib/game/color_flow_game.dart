@@ -83,6 +83,7 @@ class HudState {
 class ColorFlowGame extends FlameGame with TapCallbacks {
   ColorFlowGame({
     this.restoreState,
+    this.savedLevel,
     this.mode = GameMode.levels,
     this.initialLevel = 1,
     this.seed,
@@ -105,6 +106,10 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   /// or seed for daily), the game continues from it instead of building
   /// a new level. Invalid or mismatched data is ignored.
   final Map<String, Object?>? restoreState;
+
+  /// The unfinished game kept for a level, in the form of [restoreState],
+  /// or null. Asked for every level that opens later.
+  final Map<String, Object?>? Function(int level)? savedLevel;
 
   /// Fixed generator seed (daily mode), or null for a random level.
   final int? seed;
@@ -225,10 +230,8 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   /// Paused by the app (for example when it goes to the background).
   bool _paused = false;
 
-  /// The most recent board where nothing was moving, for [saveState].
-  _Snapshot? _settled;
-
-  /// Blocks put on the loop once the layout is ready (belt-full start).
+  /// Blocks put on the loop once the layout is ready (belt-full start or
+  /// a restored game).
   List<int> _pendingLoop = const [];
 
   /// Bumped on every relayout and every board change, so the Flutter
@@ -520,13 +523,16 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     }
     _sprite = sprite;
     final saved = restoreState;
-    if (saved != null && _restore(saved)) return;
+    if (saved != null && _restore(saved, initialLevel)) return;
     await startLevel(initialLevel);
   }
 
-  /// Builds a new puzzle for [newLevel] and starts it. With [save], the
-  /// level is reported to [onLevelReached] once it has started.
+  /// Goes on with the game kept for [newLevel], or builds a new puzzle
+  /// for it. With [save], the level is reported to [onLevelReached] once
+  /// it has started.
   Future<void> startLevel(int newLevel, {bool save = false}) async {
+    final kept = savedLevel?.call(newLevel);
+    if (kept != null && _restore(kept, newLevel)) return;
     final token = ++_loadToken;
     status = GameStatus.loading;
     _requestedLevel = newLevel;
@@ -594,8 +600,8 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
 
   /// The game as a JSON-encodable map, to continue later through
   /// [restoreState]. Level modes only; null in rush and endless, while
-  /// loading, and once the level is won or failed. While blocks move,
-  /// this is the most recent board where nothing moved.
+  /// loading, and once the level is won or failed. Blocks on their way
+  /// into a tube count as landed; the others stay on the loop.
   Map<String, Object?>? saveState() => _saveState();
 
   // ---------------------------------------------------------------- layout

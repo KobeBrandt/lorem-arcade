@@ -68,14 +68,6 @@ extension _ColorFlowUpdate on ColorFlowGame {
       _markProgress();
       _publishHud();
       _bumpVersion();
-      if (_flying.isEmpty && !_loopPending) {
-        _settled = _Snapshot(
-          board: board.copy(),
-          loop: const [],
-          taps: _taps,
-          movesLeft: _movesLeft,
-        );
-      }
     }
 
     if (mode != GameMode.rush &&

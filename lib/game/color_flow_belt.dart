@@ -45,12 +45,7 @@ extension _ColorFlowBelt on ColorFlowGame {
       _taps = from.taps;
       _movesLeft = from.movesLeft;
     }
-    _settled = _Snapshot(
-      board: newBoard.copy(),
-      loop: _pendingLoop,
-      taps: _taps,
-      movesLeft: _movesLeft,
-    );
+
     _hintVisible = mode == GameMode.levels && level == 1 && _taps == 0;
     if (_hintVisible) {
       final path = Solver(config.loopCapacity, 60000).solve(newBoard);

@@ -146,6 +146,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         mode: mode,
         initialLevel: progress.level(mode),
         restoreState: progress.savedState(mode, _today),
+        savedLevel: _savedLevel,
         style: style,
         sounds: sounds,
         haptics: haptics,
@@ -195,6 +196,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       Directionality.of(context),
     );
   }
+
+  /// The unfinished game of [level]: only the level reached has one.
+  Map<String, Object?>? _savedLevel(int level) =>
+      level == widget.progress.level(widget.mode)
+      ? widget.progress.savedState(widget.mode, _today)
+      : null;
 
   /// Whether the saved game belongs to the level on screen. Only the
   /// level reached is saved: playing an earlier one again leaves it be.
@@ -253,6 +260,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       if (!wasPaused && !_showPaused && mounted) _game.resume();
     }
     if (picked == null || !mounted) return;
+    final again = picked == _game.level;
     final ask = leaveNeedsConfirm(
       status: _game.status,
       hasProgress: _game.hasProgress,
@@ -260,15 +268,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (ask &&
         !await _confirm(
           title: 'Play level $picked?',
-          message: 'This level starts over from the beginning.',
+          message: again
+              ? 'This level starts over from the beginning.'
+              : leaveMessage(mode, kept: _ownsSave),
           confirmLabel: 'Play level $picked',
         )) {
       return;
     }
     if (!mounted) return;
     _fails = 0;
-    // Keep the level reached as it is now, to go on with it later.
-    if (picked != _game.level) _saveState();
+    if (again) {
+      _clearState();
+    } else {
+      // Keep the level reached as it is now, to go on with it later.
+      _saveState();
+    }
     await _game.startLevel(picked);
   }
 

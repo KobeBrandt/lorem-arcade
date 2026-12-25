@@ -1233,21 +1233,21 @@ void main() {
         jsonDecode(jsonEncode(saved)) as Map<String, Object?>;
 
     testWithGame<ColorFlowGame>(
-      'keeps the last settled board, taps and moves left',
+      'keeps the board, taps and moves left while blocks move',
       () => _game(mode: GameMode.moves),
       (game) async {
         _prepare(game);
         expect(game.saveState()!['taps'], 0);
         game.tapTube(0);
         _runUntilSettled(game);
-        final settled = game.board.copy();
+        final landed = applyCleanMove(game.board, 2, 3)!;
         game.tapTube(2);
         expect(game.isSettled, isFalse);
         final saved = game.saveState()!;
         expect(roundTrip(saved), saved);
         expect(saved['mode'], 'moves');
-        expect(saved['taps'], 1);
-        expect(saved['movesLeft'], 4); // limit 5 (3 x 1.5), one used
+        expect(saved['taps'], 2);
+        expect(saved['movesLeft'], 3); // limit 5 (3 x 1.5), two used
 
         final restored = await initializeGame(
           () => ColorFlowGame(
@@ -1259,14 +1259,116 @@ void main() {
         );
         expect(restored.status, GameStatus.playing);
         expect(restored.isSliding, isFalse);
-        expect(restored.board.key(), settled.key());
-        expect(restored.taps, 1);
+        expect(restored.board.key(), landed.key());
+        expect(restored.taps, 2);
         expect(restored.hasProgress, isTrue);
-        expect(restored.hud.value.movesLeft, 4);
+        expect(restored.hud.value.movesLeft, 3);
         // Retry plays the original puzzle from the start.
         restored.retryLevel();
         expect(restored.board.key(), _board().key());
         expect(restored.taps, 0);
+        restored.onRemove();
+      },
+    );
+
+    /// The 2 of tube 0 fits no tube, so it stays on the loop.
+    Board loopBoard() => Board(
+      tubes: [
+        [1, 2],
+        [2, 1],
+        [2, 0],
+        [0, 0, 1, 0],
+      ],
+      tubeSize: 4,
+    );
+
+    Future<ColorFlowGame> reopen(ColorFlowGame game) => initializeGame(
+      () => ColorFlowGame(
+        mode: game.mode,
+        restoreState: roundTrip(game.saveState()!),
+        levelSource: otherSource(),
+        haptics: false,
+      )..overlays.addEntry('won', (_, _) => const SizedBox()),
+    );
+
+    for (final mode in [
+      GameMode.levels,
+      GameMode.moves,
+      GameMode.timed,
+      GameMode.beltFull,
+    ]) {
+      testWithGame<ColorFlowGame>(
+        'keeps blocks that wait on the loop in ${mode.title}',
+        () => ColorFlowGame(
+          mode: mode,
+          levelSource: _source(
+            loopBoard(),
+            loop: mode == GameMode.beltFull ? [1] : [],
+            solution: 9,
+          ),
+          haptics: false,
+        ),
+        (game) async {
+          _prepare(game);
+          game.tapTube(0);
+          _run(game, 8);
+          expect(game.isSettled, isFalse);
+          final restored = await reopen(game);
+          _prepare(restored);
+          _run(restored, 8);
+          expect(restored.taps, 1);
+          expect(restored.board.tubes, game.board.tubes);
+          expect(restored.hud.value.loopCount, game.hud.value.loopCount);
+          expect(restored.hud.value.movesLeft, game.hud.value.movesLeft);
+          restored.onRemove();
+        },
+      );
+    }
+
+    testWithGame<ColorFlowGame>(
+      'a game left while the winning blocks fly is won when it opens',
+      () => ColorFlowGame(
+        levelSource: _source(
+          Board(
+            tubes: [
+              [0, 0, 0],
+              [0],
+            ],
+            tubeSize: 4,
+          ),
+        ),
+        haptics: false,
+      ),
+      (game) async {
+        _prepare(game);
+        game.tapTube(1);
+        expect(game.status, GameStatus.playing);
+        final restored = await reopen(game);
+        _prepare(restored);
+        restored.update(1 / 60);
+        expect(restored.status, GameStatus.won);
+        restored.onRemove();
+      },
+    );
+
+    testWithGame<ColorFlowGame>(
+      'a save from before sorted colors were kept still opens',
+      () => _game(mode: GameMode.timed),
+      (game) async {
+        _prepare(game);
+        game.tapTube(0);
+        final saved = roundTrip(game.saveState()!);
+        (saved['board']! as Map).remove('sorted');
+        (saved['puzzle']! as Map).remove('sorted');
+        final restored = await initializeGame(
+          () => ColorFlowGame(
+            mode: GameMode.timed,
+            restoreState: saved,
+            levelSource: otherSource(),
+            haptics: false,
+          ),
+        );
+        expect(restored.taps, 1);
         restored.onRemove();
       },
     );
