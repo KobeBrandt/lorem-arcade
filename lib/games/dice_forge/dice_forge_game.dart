@@ -65,8 +65,16 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   double foeHit = 0;
   double youHit = 0;
 
+  /// Outline around the tray dice that says "pick one first", from 1 down
+  /// to 0.
+  double pickHint = 0;
+
   final List<ForgePop> pops = [];
   double clock = 0;
+
+  /// A second tap on Fire this soon belongs to a double tap.
+  static const double _doubleTapSeconds = 0.4;
+  double _firedAt = double.negativeInfinity;
   bool _touched = false;
 
   // Screen layout, set in onGameResize.
@@ -309,12 +317,11 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     }
     if (battle.phase != ForgePhase.placing) return;
     if (fireRect.contains(p)) {
-      fire();
+      tapFire();
       return;
     }
     if (rerollRect.contains(p)) {
-      final die = selected;
-      if (die == null || !rerollDie(die)) setup.sounds.blocked();
+      _tapReroll();
       return;
     }
     final die = _dieAt(p);
@@ -324,6 +331,21 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     }
     final slot = _slotAt(p);
     if (slot != null) tapSlot(slot);
+  }
+
+  /// A tap on Fire. The next round is dealt at once, so without a short
+  /// wait a double tap would play it with an empty machine.
+  void tapFire() {
+    if (clock - _firedAt < _doubleTapSeconds) return;
+    _firedAt = clock;
+    fire();
+  }
+
+  void _tapReroll() {
+    final die = selected;
+    if (die != null && rerollDie(die)) return;
+    setup.sounds.blocked();
+    if (die == null && battle.rerollsLeft > 0) pickHint = 1;
   }
 
   /// A tap on die [die]: a tray die gets picked (or unpicked), a placed
@@ -579,7 +601,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
           label: 'Reroll picked die, ${plural(b.rerollsLeft, 'reroll')} left',
           onTap: () => tapAt(rerollRect.center),
         ),
-      ArcadeSemanticsNode(rect: fireRect, label: 'Fire', onTap: fire),
+      ArcadeSemanticsNode(rect: fireRect, label: 'Fire', onTap: tapFire),
     ];
   }
 
@@ -605,7 +627,12 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   }
 
   @override
-  bool get isMoving => foeHit > 0 || youHit > 0 || pops.isNotEmpty;
+  bool get isMoving =>
+      foeHit > 0 ||
+      youHit > 0 ||
+      pickHint > 0 ||
+      pops.isNotEmpty ||
+      clock - _firedAt < _doubleTapSeconds;
 
   @override
   void update(double dt) {
@@ -614,6 +641,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     clock += frame;
     foeHit = max(0, foeHit - frame * 2.5);
     youHit = max(0, youHit - frame * 2.5);
+    pickHint = max(0, pickHint - frame);
     for (final pop in pops) {
       pop.age += frame;
     }
