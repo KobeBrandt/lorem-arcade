@@ -75,7 +75,9 @@ class _HubScreenState extends State<HubScreen> {
 
   /// Text in the search field; only games whose title contains it show.
   final TextEditingController _search = TextEditingController();
-  String get _query => _search.text;
+
+  /// What to search for; nothing while "Just some games" hides the field.
+  String get _query => _settings.justSomeActive ? '' : _search.text;
 
   /// Quick taps in a row on the star pill, which find Star Stitch.
   int _starTaps = 0;
@@ -971,10 +973,14 @@ class _HubScreenState extends State<HubScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Row(
                             children: [
-                              const Flexible(
-                                child: Text(
-                                  'Lorem Arcade',
-                                  style: AppText.display,
+                              Flexible(
+                                child: Semantics(
+                                  container: true,
+                                  header: true,
+                                  child: const Text(
+                                    'Lorem Arcade',
+                                    style: AppText.display,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 12),
