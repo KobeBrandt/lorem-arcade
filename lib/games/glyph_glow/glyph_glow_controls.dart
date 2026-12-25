@@ -176,7 +176,7 @@ class _SwatchPainter extends CustomPainter {
       id,
       rect.center,
       size.width * 0.5,
-      Paint()..color = AppColors.textOnAccent.withValues(alpha: 0.7),
+      Paint()..color = symbolColorOn(color),
     );
   }
 

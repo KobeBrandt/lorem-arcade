@@ -63,11 +63,21 @@ void drawColorSymbol(
   }
 }
 
-/// Color of a symbol drawn on top of [base]: dark on light colors,
-/// light on dark ones.
-Color symbolColorOn(Color base) => base.computeLuminance() > 0.35
-    ? const Color(0x59000000)
-    : const Color(0x73FFFFFF);
+const Color _darkInk = Color(0xFF14121F);
+const Color _lightInk = Color(0xFFFFFFFF);
+
+/// Contrast ratio of two solid colors, as WCAG counts it: 1 to 21.
+double contrastRatio(Color a, Color b) {
+  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+}
+
+/// Color of a symbol drawn on top of [base]: dark ink, or light on the
+/// few colors where that stands out more. Always at least 3:1.
+Color symbolColorOn(Color base) =>
+    contrastRatio(_darkInk, base) >= contrastRatio(_lightInk, base)
+    ? _darkInk
+    : _lightInk;
 
 /// Spoken name of color id [color] by the shape drawn on it (see
 /// [drawColorSymbol]), so it stays right in every theme: 'circle'.

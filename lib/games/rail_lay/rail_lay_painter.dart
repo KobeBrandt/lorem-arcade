@@ -306,6 +306,7 @@ class RailLayPainter {
     _fill.color = AppColors.textOnAccent.withValues(alpha: 0.7);
     if (symbol != null) {
       // The color's shape in place of the door.
+      _fill.color = symbolColorOn(color);
       final at = Offset(r.center.dx, r.top + s * 0.62);
       drawColorSymbol(canvas, symbol, at, s * 0.3, _fill);
     } else {

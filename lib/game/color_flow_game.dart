@@ -329,7 +329,7 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     ..strokeWidth = 1;
   final Paint _blockPaint = Paint();
   final Paint _shinePaint = Paint()..color = const Color(0x59FFFFFF);
-  final Paint _symbolPaint = Paint()..color = const Color(0x52000000);
+  final Paint _symbolPaint = Paint();
   final Paint _glowPaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 6

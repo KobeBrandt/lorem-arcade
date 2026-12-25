@@ -1,11 +1,5 @@
 part of 'color_flow_game.dart';
 
-/// Shape and glyph color on a block: dark on light blocks, light on
-/// dark blocks.
-Color _markColor(Color block) => block.computeLuminance() > 0.35
-    ? const Color(0x52000000)
-    : const Color(0x66FFFFFF);
-
 /// Layout and geometry of the loop and the tubes.
 extension _ColorFlowLayout on ColorFlowGame {
   void _relayout() {
@@ -207,12 +201,12 @@ extension _ColorFlowLayout on ColorFlowGame {
           ]),
     ];
     final glyphSize = min(tubeWidth - _tubePad * 2, _slotHeight) * 0.5;
-    _questionPainter = _glyph('?', glyphSize, null, _markColor(_hiddenColor));
+    _questionPainter = _glyph('?', glyphSize, null, symbolColorOn(_hiddenColor));
     _lockPainter = _glyph(
       String.fromCharCode(Icons.lock_rounded.codePoint),
       glyphSize,
       Icons.lock_rounded,
-      _markColor(_lockedColor),
+      symbolColorOn(_lockedColor),
     );
     _layoutReady = true;
     _bumpVersion();

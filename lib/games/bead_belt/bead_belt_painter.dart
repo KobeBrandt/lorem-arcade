@@ -71,7 +71,7 @@ class BeadBeltPainter {
           : rect.center + Offset(0, rect.height * 0.04);
       final size = rect.height * (label != null ? 0.2 : 0.34);
       _symbol.color = (fill > 0.75 ? symbolColorOn(color) : AppColors.text)
-          .withValues(alpha: 0.75 * opacity);
+          .withValues(alpha: opacity);
       drawColorSymbol(canvas, symbol, at, size, _symbol);
     }
     if (label != null) {
