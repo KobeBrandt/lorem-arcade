@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
+
 import 'arrow_out_board.dart';
 
 /// Largest Arrow Out grid.
@@ -73,23 +75,66 @@ ArrowOutPuzzle generateArrowOutPuzzle(int level) {
   final rules = arrowOutRulesForLevel(level);
   final random = Random(max(1, level) * 7907 + 31);
   final target = arrowOutTargetDepth(level);
-  ArrowOutPuzzle? best;
-  var bestScore = 1 << 30;
+  final found = <({ArrowOutPuzzle puzzle, int score})>[];
   var kept = 0;
-  for (var attempt = 0; attempt < 60 && kept < 8; attempt++) {
+  void build() {
     final puzzle = _Builder(rules, random).build();
-    if (puzzle == null) continue;
+    if (puzzle == null) return;
     final depth = arrowOutDepth(puzzle);
     var score = (depth - target).abs();
     if (depth == 0) score += 50;
     if (!_specialsMet(puzzle, rules)) score += 100;
     if (score < 100) kept++;
-    if (score < bestScore) {
-      best = puzzle;
-      bestScore = score;
-    }
+    found.add((puzzle: puzzle, score: score));
   }
-  return best!;
+
+  for (var attempt = 0; attempt < 60 && kept < 8; attempt++) {
+    build();
+  }
+  // Stable: of equal boards the first one found is the level.
+  mergeSort(found, compare: (a, b) => a.score.compareTo(b.score));
+  final fallback = found.first.puzzle;
+  for (var extra = 0; extra < _extraBuilds; extra++) {
+    for (final (:puzzle, score: _) in found) {
+      if (!arrowOutCanStick(puzzle)) return puzzle;
+    }
+    found.clear();
+    build();
+  }
+  return fallback;
+}
+
+/// Builds tried when a player could get stuck on every board so far.
+const int _extraBuilds = 200;
+
+/// Whether one of [plays] random plays without a mistake ends on a board
+/// where nothing can move. That takes a stone: a block that stops at one
+/// can close a lane for good. Half of the plays stop at stones first, as
+/// that goes wrong the soonest.
+bool arrowOutCanStick(ArrowOutPuzzle puzzle, {int plays = 200, int seed = 1}) {
+  if (puzzle.stones.isEmpty) return false;
+  final random = Random(seed);
+  for (var play = 0; play < plays; play++) {
+    if (!_clears(puzzle, random, parkFirst: play.isEven)) return true;
+  }
+  return false;
+}
+
+/// Plays [puzzle] with random taps on blocks that can move.
+bool _clears(ArrowOutPuzzle puzzle, Random random, {required bool parkFirst}) {
+  final board = ArrowOutBoard(puzzle);
+  while (!board.cleared) {
+    final exits = <int>[], parks = <int>[];
+    for (var id = 0; id < puzzle.blocks.length; id++) {
+      final move = board.peek(id).move;
+      if (move == ArrowMove.exit) exits.add(id);
+      if (move == ArrowMove.park) parks.add(id);
+    }
+    final choice = parkFirst && parks.isNotEmpty ? parks : exits + parks;
+    if (choice.isEmpty) return false;
+    board.tap(choice[random.nextInt(choice.length)]);
+  }
+  return true;
 }
 
 /// The chain depth the generator aims for on [level], see
@@ -312,9 +357,9 @@ class _Builder {
 
     final blocks = [...plain.blocks];
     final used = <int>{};
-    final byThaw = List.generate(count, (i) => i)
-      ..shuffle(random)
-      ..sort((a, b) => thawed[b].compareTo(thawed[a]));
+    // Stable sorts, so the web and the phone get the same level.
+    final byThaw = List.generate(count, (i) => i)..shuffle(random);
+    mergeSort(byThaw, compare: (a, b) => thawed[b].compareTo(thawed[a]));
     for (final id in byThaw.take(rules.frozen)) {
       if (thawed[id] == 0) break;
       final need = 1 + random.nextInt(min(thawed[id], 3));
@@ -322,9 +367,8 @@ class _Builder {
       used.add(id);
     }
 
-    final byLate = List.generate(count, (i) => i)
-      ..shuffle(random)
-      ..sort((a, b) => firstMove[b].compareTo(firstMove[a]));
+    final byLate = List.generate(count, (i) => i)..shuffle(random);
+    mergeSort(byLate, compare: (a, b) => firstMove[b].compareTo(firstMove[a]));
     var pair = 0;
     for (final lock in byLate) {
       if (pair >= rules.keys) break;
@@ -339,7 +383,7 @@ class _Builder {
       ];
       if (keys.isEmpty) continue;
       // A key that leaves late makes the lock wait the longest.
-      keys.sort((a, b) => exitStep[b].compareTo(exitStep[a]));
+      mergeSort(keys, compare: (a, b) => exitStep[b].compareTo(exitStep[a]));
       final key = keys[random.nextInt(min(keys.length, 3))];
       blocks[lock] = blocks[lock].copyWith(kind: ArrowKind.lock, value: pair);
       blocks[key] = blocks[key].copyWith(kind: ArrowKind.key, value: pair);
