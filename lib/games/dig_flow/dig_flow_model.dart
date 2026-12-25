@@ -270,9 +270,16 @@ class FlowGrid {
   }
 
   static int _hash(int a, int b) {
-    var h = a * 73856093 ^ b * 19349663;
-    h = (h ^ (h >> 13)) * 1274126177;
+    var h = _multiply(a, 73856093) ^ _multiply(b, 19349663);
+    h = _multiply(h ^ (h >> 13), 1274126177);
     return (h ^ (h >> 16)) & 0x7fffffff;
+  }
+
+  /// The low 32 bits of [a] * [b], for 32-bit factors. In two halves, as
+  /// a browser only counts exactly up to 2^53.
+  static int _multiply(int a, int b) {
+    final high = ((a >> 16) * b) & 0xffff;
+    return ((a & 0xffff) * b + high * 0x10000) & 0xffffffff;
   }
 
   void _react() {

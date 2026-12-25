@@ -7,6 +7,8 @@
 /// puzzle: a Garden placed before the Homes around it scores nothing.
 library;
 
+import 'package:collection/collection.dart';
+
 /// Points a Home scores on its own.
 const int homeBase = 1;
 
@@ -287,7 +289,9 @@ TownState searchTown(TownState start, {int width = 24}) {
       }
     }
     if (next.isEmpty) break;
-    beam = next.values.toList()..sort((a, b) => b.score.compareTo(a.score));
+    beam = next.values.toList();
+    // Stable, so the web and the phone keep the same towns.
+    mergeSort(beam, compare: (a, b) => b.score.compareTo(a.score));
     if (beam.length > width) beam = beam.sublist(0, width);
   }
   return beam.first;
