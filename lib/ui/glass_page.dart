@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
+import 'escape_to_go_back.dart';
 
 /// Widest a page column gets, so wide (landscape tablet) screens keep a
 /// readable centered column.
@@ -21,6 +22,17 @@ class GlassPage extends StatelessWidget {
   final String title;
   final List<Widget> children;
 
+  /// Shrinks with large text on a small phone, so it is always complete.
+  Widget _title() => Semantics(
+    container: true,
+    header: true,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(title, style: AppText.display, maxLines: 1),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -28,31 +40,23 @@ class GlassPage extends StatelessWidget {
       body: Stack(
         children: [
           const GlowBackground(),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) => ListView(
-                padding: pagePadding(constraints.maxWidth),
-                children: [
-                  Row(
-                    children: [
-                      RoundIconButton(
-                        icon: Icons.arrow_back_rounded,
-                        tooltip: 'Back',
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: AppText.display,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  ...children,
-                ],
+          EscapeToGoBack(
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) => ListView(
+                  padding: pagePadding(constraints.maxWidth),
+                  children: [
+                    Row(
+                      children: [
+                        const PageBackButton(),
+                        const SizedBox(width: 16),
+                        Expanded(child: _title()),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    ...children,
+                  ],
+                ),
               ),
             ),
           ),
@@ -60,6 +64,18 @@ class GlassPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The Back button at the top left of a page.
+class PageBackButton extends StatelessWidget {
+  const PageBackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => RoundIconButton(
+    icon: Icons.arrow_back_rounded,
+    tooltip: 'Back',
+    onPressed: () => Navigator.of(context).pop(),
+  );
 }
 
 /// Row of [max] star icons, the first [filled] of them filled.
@@ -111,6 +127,7 @@ class StarCountPill extends StatelessWidget {
       );
     }
     return Semantics(
+      container: true,
       button: true,
       label: '$stars stars',
       hint: 'Open star road',

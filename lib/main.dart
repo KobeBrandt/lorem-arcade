@@ -19,6 +19,7 @@ import 'safe_prefs.dart';
 import 'settings.dart';
 import 'ui/app_theme.dart';
 import 'ui/backgrounds.dart';
+import 'ui/focus_ring.dart';
 import 'ui/hub_screen.dart';
 import 'ui/motion_scope.dart';
 
@@ -163,7 +164,7 @@ class _ColorFlowAppState extends State<ColorFlowApp> {
         child: BackgroundScope(
           settings: settings,
           stars: () => progress.totalStars,
-          child: child!,
+          child: FocusRing(child: child!),
         ),
       ),
       home: HubScreen(
