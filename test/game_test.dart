@@ -295,13 +295,15 @@ void main() {
   for (final level in [1, 10, 20, 22, 32]) {
     final config = LevelConfig.forLevel(level, beltFull: true);
     final puzzle = LevelGenerator(random: Random(level)).generate(config);
-    final path = LoopSolver(
+    final path = shortRoute(
+      puzzle.board,
+      puzzle.loop,
       config.loopCapacity,
-      60000,
-    ).solve(puzzle.board, puzzle.loop)!;
+      LoopSolver(config.loopCapacity, 60000).solve(puzzle.board, puzzle.loop)!,
+    );
 
     testWithGame<ColorFlowGame>(
-      'belt-full level $level: solver taps win in the game',
+      'belt-full level $level: the par taps win in the game',
       () => ColorFlowGame(
         mode: GameMode.beltFull,
         initialLevel: level,
@@ -316,6 +318,36 @@ void main() {
           _run(game, 15);
         }
         expect(game.status, GameStatus.won);
+        expect(game.taps, puzzle.solutionLength);
+      },
+    );
+  }
+
+  // The route behind the par keeps blocks on the loop now and then.
+  for (final level in [10, 20, 30, 42]) {
+    final config = LevelConfig.forLevel(level);
+    final puzzle = LevelGenerator(random: Random(level)).generate(config);
+    testWithGame<ColorFlowGame>(
+      'level $level can be won with 3 stars',
+      () => ColorFlowGame(
+        initialLevel: level,
+        levelSource: (_, _) async => puzzle,
+        haptics: false,
+      ),
+      (game) async {
+        _prepare(game);
+        final path = shortRoute(
+          puzzle.board,
+          const [],
+          config.loopCapacity,
+          Solver(config.loopCapacity, 60000).solve(puzzle.board)!,
+        );
+        for (final tube in path) {
+          game.tapTube(tube);
+          _run(game, 15);
+        }
+        expect(game.status, GameStatus.won);
+        expect(starsFor(game.taps, puzzle.solutionLength), 3);
       },
     );
   }

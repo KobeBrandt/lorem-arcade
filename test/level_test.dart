@@ -459,8 +459,75 @@ void main() {
         expect(puzzle.loop, isEmpty);
         final path = Solver(config.loopCapacity, 60000).solve(puzzle.board);
         expect(path, isNotNull, reason: 'level $level');
-        expect(puzzle.solutionLength, path!.length);
+        expect(puzzle.solutionLength, lessThanOrEqualTo(path!.length));
       }
+    });
+
+    test('the par is a real and short way to win', () {
+      for (final belt in [false, true]) {
+        for (final level in [10, 16, 20, 30]) {
+          final config = LevelConfig.forLevel(level, beltFull: belt);
+          for (var seed = 1; seed <= 10; seed++) {
+            final puzzle = LevelGenerator(random: Random(seed))
+                .generate(config);
+            final route = shortRoute(
+              puzzle.board,
+              puzzle.loop,
+              config.loopCapacity,
+              List.filled(400, 0),
+            );
+            final reason = '$belt level $level seed $seed';
+            expect(puzzle.solutionLength, route.length, reason: reason);
+            expect(route.length, lessThan(45), reason: reason);
+            var (board, loop) = settleLoop(puzzle.board, puzzle.loop, [
+              for (var i = 0; i < puzzle.board.tubeCount; i++) i,
+            ]);
+            for (final tube in route) {
+              (board, loop) = applyLoopMove(
+                board,
+                loop,
+                tube,
+                config.loopCapacity,
+              )!;
+            }
+            expect(loop.isEmpty && board.isWon, isTrue, reason: reason);
+          }
+        }
+      }
+    });
+
+    test('hard levels build in under a second', () {
+      const limit = Duration(seconds: 1);
+      for (final level in [42, 60, 300]) {
+        final config = LevelConfig.forLevel(level);
+        for (var seed = 0; seed < 25; seed++) {
+          final clock = Stopwatch()..start();
+          LevelGenerator(random: Random(seed)).generate(config);
+          expect(clock.elapsed, lessThan(limit), reason: '$level, $seed');
+        }
+      }
+    });
+
+    test('the boards of the daily puzzles never change', () {
+      final bottoms = [
+        for (var day = 1; day <= 7; day++)
+          LevelGenerator(random: Random(20270100 + day))
+              .generate(
+                LevelConfig.forLevel(dailyLevelFor(DateTime(2027, 1, day))),
+              )
+              .board
+              .tubes
+              .first,
+      ];
+      expect(bottoms, [
+        [5, 5, 2, 3, 4, 0],
+        [5, 0, 1, 3, 0, 2],
+        [4, 3, 2, 1, 4, 2],
+        [0, 1, 1, 0],
+        [0, 3, 3, 3],
+        [1, 2, 2, 1, 2],
+        [3, 0, 5, 4, 1],
+      ]);
     });
 
     test('belt-full levels start with a full loop and are solvable', () {
@@ -505,7 +572,11 @@ void main() {
           if (level < 32) expect(hasRainbow, isFalse, reason: reason);
           final path = Solver(config.loopCapacity, 60000).solve(board);
           expect(path, isNotNull, reason: reason);
-          expect(puzzle.solutionLength, path!.length, reason: reason);
+          expect(
+            puzzle.solutionLength,
+            lessThanOrEqualTo(path!.length),
+            reason: reason,
+          );
         }
       }
       expect(rainbows, greaterThan(0));
