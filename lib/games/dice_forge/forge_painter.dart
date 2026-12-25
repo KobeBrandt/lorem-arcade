@@ -338,6 +338,7 @@ class ForgePainter {
       final picked = game.selected == d;
       if (picked) rect = rect.shift(const Offset(0, -6));
       _die(canvas, game, rect, battle.dice[d], picked: picked);
+      if (game.pickHint > 0) _pickOutline(canvas, rect, game.pickHint);
     }
     final drag = game.dragDie;
     if (drag != null) {
@@ -350,6 +351,14 @@ class ForgePainter {
         picked: true,
       );
     }
+  }
+
+  void _pickOutline(Canvas canvas, Rect rect, double strength) {
+    _stroke
+      ..color = AppColors.accentLavender.withValues(alpha: strength)
+      ..strokeWidth = 3;
+    final r = RRect.fromRectAndRadius(rect, Radius.circular(rect.width * 0.2));
+    canvas.drawRRect(r.inflate(3), _stroke);
   }
 
   /// Draws a die showing [value] in [rect], colored by its value so

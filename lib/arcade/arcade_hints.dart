@@ -347,7 +347,12 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
         'Twin Press',
         'The Twin Press wants a pair and deals double the sum.',
       ),
-      RuleHint('reroll', 4, 'Rerolls', 'A reroll rolls your dice again.'),
+      RuleHint(
+        'reroll',
+        4,
+        'Rerolls',
+        'Tap a die, then Reroll, to roll that die again.',
+      ),
       RuleHint(
         'guard',
         forge.guardFrom,

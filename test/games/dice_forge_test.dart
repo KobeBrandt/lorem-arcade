@@ -488,6 +488,49 @@ void main() {
       expect(sounds.events.where((e) => e.startsWith('complete')), isNotEmpty);
     });
   });
+
+  group('Taps', () {
+    DiceForgeGame open(int level) =>
+        DiceForgeGame(_setup(level))..onGameResize(Vector2(412, 800));
+
+    void wait(DiceForgeGame game, double seconds) {
+      for (var t = 0.0; t < seconds; t += 0.05) {
+        game.update(0.05);
+      }
+    }
+
+    test('a double tap on Fire plays one round, a later tap the next', () {
+      final game = open(1);
+      game.tapAt(game.fireRect.center);
+      wait(game, 0.2);
+      game.tapAt(game.fireRect.center);
+      expect(game.battle.round, 2);
+      wait(game, 0.4);
+      game.tapAt(game.fireRect.center);
+      expect(game.battle.round, 3);
+
+      final again = open(1);
+      expect(again.replay(game.moves), isTrue);
+      expect(again.battle.round, 3);
+    });
+
+    test('Reroll without a picked die points at the dice', () {
+      final game = open(4);
+      final left = game.battle.rerollsLeft;
+      final dice = [...game.battle.dice];
+      expect(left, greaterThan(0));
+      game.tapAt(game.rerollRect.center);
+      expect(game.pickHint, 1);
+      expect(game.isMoving, isTrue);
+      expect(game.battle.rerollsLeft, left);
+      expect(game.battle.dice, dice);
+      final recorder = PictureRecorder();
+      game.render(Canvas(recorder));
+      recorder.endRecording();
+      wait(game, 1.1);
+      expect(game.pickHint, 0);
+    });
+  });
 }
 
 class _FakeSounds implements GameSounds {
