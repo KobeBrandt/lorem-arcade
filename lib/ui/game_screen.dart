@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flame/game.dart';
@@ -164,9 +165,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final status = _game.hud.value.status;
     if (status == _lastStatus) return;
     _lastStatus = status;
-    if (status == GameStatus.won || status == GameStatus.failed) {
-      _clearState();
-    }
+    // A win clears its saved game itself, after the win is saved.
+    if (status == GameStatus.failed) _clearState();
     if (status == GameStatus.won) _fails = 0;
     if (status == GameStatus.failed || status == GameStatus.stuck) {
       _countFail();
@@ -346,21 +346,38 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   void _onLevelWon(LevelResult result) {
     _lastResult = result;
+    unawaited(_saveWin(result, owned: _ownsSave));
+  }
+
+  /// Saves the stars and the next level, so leaving on the win card moves
+  /// on. The saved game goes last: at every moment either it or the win
+  /// is there, also when the app is closed in between.
+  Future<void> _saveWin(LevelResult result, {required bool owned}) async {
     final progress = widget.progress;
-    _clearState();
-    // Save the next level now, so leaving on the win card moves on.
-    progress.saveLevelWon(widget.mode, _game.level);
-    progress.recordStars(widget.mode, _game.level, result.stars);
-    progress.recordTime(widget.mode, result.seconds);
+    final mode = widget.mode;
+    final level = _game.level;
+    await Future.wait([
+      progress.recordStars(mode, level, result.stars),
+      progress.saveLevelWon(mode, level),
+      progress.recordTime(mode, result.seconds),
+      if (owned) progress.clearGameState(mode),
+    ]);
   }
 
   void _onDailyWon(LevelResult result) {
     _lastResult = result;
+    unawaited(_saveDailyWin(result));
+  }
+
+  /// In the same order as [_saveWin].
+  Future<void> _saveDailyWin(LevelResult result) async {
     final progress = widget.progress;
-    progress.clearGameState(GameMode.daily);
-    progress.markDailySolved(_today);
-    progress.recordDailyStars(_today, result.stars);
-    progress.recordTime(GameMode.daily, result.seconds);
+    await Future.wait([
+      progress.recordDailyStars(_today, result.stars),
+      progress.markDailySolved(_today),
+      progress.recordTime(GameMode.daily, result.seconds),
+      progress.clearGameState(GameMode.daily),
+    ]);
   }
 
   /// Leaves at once (from a result card or after confirming).

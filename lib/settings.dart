@@ -7,6 +7,7 @@ import 'audio/sound_pack.dart';
 import 'celebration.dart';
 import 'game/game_feedback.dart';
 import 'hub/hub_game.dart';
+import 'safe_prefs.dart';
 import 'ui/app_theme.dart';
 
 /// Block color themes, unlocked with stars.
@@ -164,9 +165,9 @@ enum MotionSetting {
 
 /// Saved player settings. Listeners hear every change.
 class Settings extends ChangeNotifier {
-  Settings(this._prefs);
+  Settings(SharedPreferences prefs) : _prefs = SafePrefs.of(prefs);
 
-  final SharedPreferences _prefs;
+  final SafePrefs _prefs;
 
   /// The saved values, for the backup section.
   SharedPreferences get prefs => _prefs;

@@ -145,6 +145,14 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   late ArcadeLevelGame _game;
   ArcadeResult? _result;
 
+  /// Best endless score before this run, and how much of the run's score
+  /// is saved already.
+  late int _bestBefore;
+  int _savedScore = 0;
+
+  /// True while [_skip] saves, so a second tap does not skip again.
+  bool _skipping = false;
+
   /// Losses in a row on [_level] during this visit.
   int _fails = 0;
 
@@ -182,6 +190,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     HardwareKeyboard.instance.addHandler(_wakeOnKey);
     PaintingBinding.instance.systemFonts.addListener(_wakeOnFont);
     _game = _open();
+    _startRun();
     _showDueHint();
     _semanticsTimer = Timer.periodic(
       ArcadeLevelScreen.semanticsInterval,
@@ -320,6 +329,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (_keepsLevel) await widget.progress.clearGameLevel(widget.game.id);
   }
 
+  void _startRun() {
+    _bestBefore = widget.progress.gameBest(widget.game.id);
+    _savedScore = 0;
+  }
+
   /// Replaces the game with a fresh one for [_level].
   void _restartLevel() {
     final old = _game;
@@ -335,6 +349,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       _nodes = const [];
       _nodesKey = '';
       _game = _open();
+      _startRun();
       _showDueHint();
     });
     _dropAfterFrame(old);
@@ -394,8 +409,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     final game = _game;
     final result = game.result.value;
     if (result == null || !mounted) return;
-    await _clearLevel();
-    if (!mounted) return;
+    final kept = _keepsLevel;
     if (result.won) _fails = 0;
     if (widget.zen) {
       // Zen saves nothing: no stars, levels, achievements or mastery.
@@ -408,6 +422,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       _fails++;
       widget.sounds.fail();
     }
+    // Last, so a win is never lost when the app is closed in between.
+    if (kept) await widget.progress.clearGameLevel(widget.game.id);
     // The level may have been started over meanwhile.
     if (!mounted || !identical(game, _game)) return;
     setState(() => _result = result);
@@ -431,9 +447,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   /// Saves the score of an ended endless run.
   Future<void> _saveRun(ArcadeResult result) async {
-    final best = widget.progress.gameBest(widget.game.id);
     await _reportRun(result.score);
-    if (result.score > best) {
+    if (result.score > _bestBefore) {
       widget.sounds.win();
     } else {
       widget.sounds.fail();
@@ -490,8 +505,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Moves on past a level the player keeps losing. It stays unwon, so
   /// it can be played later from the level picker.
   Future<void> _skip() async {
+    if (_skipping) return;
+    _skipping = true;
     await _clearLevel();
     await widget.progress.reachGameLevel(widget.game.id, _level + 1);
+    _skipping = false;
     if (mounted) _next();
   }
 
@@ -564,6 +582,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed || _result != null) return;
     unawaited(_saveLevel());
+    unawaited(_saveUnfinishedRun());
     if (!_paused) _pause();
   }
 
@@ -621,17 +640,24 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   String get _leaveMessage =>
       _keepsLevel ? 'Your progress on this level is kept.' : _lostMessage;
 
-  /// Saves the score of an endless run the player ends early.
+  /// Saves the score of an endless run that has not ended: the player
+  /// leaves, or the app may be closed in the background.
   Future<void> _saveUnfinishedRun() async {
     if (!widget.endless || _result != null) return;
     await _reportRun(_game.endlessScore);
   }
 
-  Future<void> _reportRun(int score) => widget.progress.reportGameRun(
-    widget.game.id,
-    score,
-    points: widget.game.endlessPoints(score),
-  );
+  /// Saves [score] and the points it adds to what this run already saved.
+  Future<void> _reportRun(int score) async {
+    if (score <= _savedScore) return;
+    final paid = widget.game.endlessPoints(_savedScore);
+    _savedScore = score;
+    await widget.progress.reportGameRun(
+      widget.game.id,
+      score,
+      points: widget.game.endlessPoints(score) - paid,
+    );
+  }
 
   Future<void> _requestLeave() async {
     if (_needsConfirm &&
