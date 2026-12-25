@@ -497,8 +497,8 @@ Without them the job fails, so no debug-signed APK is ever published.
 
 ### Screenshots
 
-The README screenshots of the games are drawn headless, no emulator
-needed. Only the game hub (`hub.png`) is made by hand:
+The README screenshots of the game hub and the games are drawn headless, no
+emulator needed:
 
 ```bash
 flutter run -d flutter-tester --show-test-device -t tool/make_screenshots_test.dart

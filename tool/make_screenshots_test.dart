@@ -1,4 +1,4 @@
-// Draws README screenshots of every hub game into docs/screenshots/, at
+// Draws README screenshots of the hub and its games into docs/screenshots/, at
 // 1080 x 2400 like a phone, headless with no emulator.
 //
 // Run:
@@ -26,6 +26,7 @@ import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 import 'package:lorem_arcade/ui/backgrounds.dart';
 import 'package:lorem_arcade/ui/game_screen.dart';
+import 'package:lorem_arcade/ui/hub_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _outDir = 'docs/screenshots';
@@ -77,6 +78,20 @@ void main() {
       );
     });
   }
+
+  testWidgets('Game hub', (tester) async {
+    final prefs = await _prefs({
+      'level_${ArcadeGame.beadBelt.id}': _level,
+      for (var level = 1; level < _level; level++)
+        'stars_${ArcadeGame.beadBelt.id}_$level': 3,
+    });
+    await _shoot(
+      tester,
+      'hub.png',
+      HubScreen(progress: Progress(prefs), settings: Settings(prefs)),
+      prefs,
+    );
+  });
 
   testWidgets('Color Flow', (tester) async {
     final prefs = await _prefs({'tutorial_seen_${GameMode.levels.name}': true});

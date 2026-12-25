@@ -13,7 +13,7 @@ const iconTarget = path.join(site, 'public')
 
 const SCREENSHOT = { width: 540, height: 1200 }
 const ICONS = { 'favicon.png': 48, 'icon-192.png': 192 }
-// The hub picture shows an old hub with four games.
+// The site has its own list of games, so it does not show the hub.
 const SKIPPED = new Set(['hub.png'])
 
 async function makeScreenshot(file) {
