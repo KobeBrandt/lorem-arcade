@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../arcade/puzzle_tools.dart';
 import '../../game/game_feedback.dart';
 import 'beam_bend_board.dart';
@@ -24,7 +25,7 @@ import 'beam_bend_painter.dart';
 /// won as soon as every target gets the right light and dark targets get
 /// none. There is no way to lose.
 class BeamBendGame extends ArcadeLevelGame
-    with TapCallbacks, DragCallbacks, PuzzleTools {
+    with TapCallbacks, DragCallbacks, FingerDrags, PuzzleTools {
   BeamBendGame(super.setup)
     : board = BeamBoard(generateBeamPuzzle(setup.level)) {
     slots = board.trayCounts.keys.toList();
@@ -257,8 +258,9 @@ class BeamBendGame extends ArcadeLevelGame
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId != _pointer) return;
-    dragAt = event.canvasEndPosition.toOffset();
+    dragAt = fingerOf(event);
   }
 
   @override

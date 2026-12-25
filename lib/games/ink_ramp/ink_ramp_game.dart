@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../ui/color_symbol.dart';
 import 'ink_ramp_controls.dart';
 import 'ink_ramp_levels.dart';
@@ -49,7 +50,7 @@ class InkPuff {
 /// Reset puts the balls back and keeps the lines; Clear wipes the lines.
 /// A run that misses never loses the level, so the only limit is the
 /// ink; in Zen ([ArcadeSetup.zen]) the ink never runs out.
-class InkRampGame extends ArcadeLevelGame with DragCallbacks {
+class InkRampGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
   InkRampGame(super.setup) : board = inkLevels.of(setup.level) {
     _updateStatus();
   }
@@ -257,12 +258,25 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
     _updateStatus();
   }
 
+  /// Reset takes the place of Go, so the second tap of a double tap on Go
+  /// must not count.
+  static const double _doubleTapSeconds = 0.4;
+  double _wentAt = 0;
+
+  /// The Reset button: [reset], unless the balls only just started.
+  void tapReset() {
+    final justWent =
+        phase.value == InkPhase.running && clock - _wentAt < _doubleTapSeconds;
+    if (!justWent) reset();
+  }
+
   /// Drops the balls.
   void go() {
     if (phase.value != InkPhase.drawing || result.value != null) return;
     endStroke();
     sim = InkSim(board, [for (final s in strokes) List.of(s)]);
     phase.value = InkPhase.running;
+    _wentAt = clock;
     setup.sounds.whoosh();
     _updateStatus();
   }
@@ -295,8 +309,9 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks {
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId != _pointer) return;
-    extendStroke(toWorld(event.localEndPosition.toOffset()));
+    extendStroke(toWorld(fingerOf(event)));
   }
 
   @override

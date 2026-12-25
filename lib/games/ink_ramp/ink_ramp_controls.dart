@@ -35,7 +35,7 @@ class InkRampControls extends StatelessWidget {
               Expanded(
                 child: AccentButton(
                   label: drawing ? 'Go' : 'Reset',
-                  onPressed: drawing ? game.go : game.reset,
+                  onPressed: drawing ? game.go : game.tapReset,
                   singleLine: true,
                 ),
               ),

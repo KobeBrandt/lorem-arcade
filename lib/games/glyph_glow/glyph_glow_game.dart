@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, ValueNotifier, Widget;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../ui/color_symbol.dart';
 import '../../arcade/pass_and_play.dart';
 import 'glyph_glow_controls.dart';
@@ -33,7 +34,7 @@ int glyphPaletteIndex(int ink) => glyphInkPalette[(ink - 1) % glyphMaxInks];
 /// In a two-player match both players light the same picture: fewer
 /// slips win and [playTime] breaks a tie, see [turnScore].
 class GlyphGlowGame extends ArcadeLevelGame
-    with DragCallbacks, TapCallbacks
+    with DragCallbacks, FingerDrags, TapCallbacks
     implements TurnGame {
   GlyphGlowGame(super.setup)
     : board = GlyphBoard(buildGlyphPuzzle(setup.level)) {
@@ -210,8 +211,9 @@ class GlyphGlowGame extends ArcadeLevelGame
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId == _pointer) {
-      moveStroke(event.localEndPosition.toOffset());
+      moveStroke(fingerOf(event));
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../arcade/puzzle_tools.dart';
 import 'isle_link_board.dart';
 import 'isle_link_generator.dart';
@@ -25,7 +26,7 @@ import 'isle_link_painter.dart';
 /// Levels are endless; [generateIsleLinkPuzzle] builds each from its
 /// level number, so the same level is always the same puzzle.
 class IsleLinkGame extends ArcadeLevelGame
-    with DragCallbacks, TapCallbacks, PuzzleTools {
+    with DragCallbacks, FingerDrags, TapCallbacks, PuzzleTools {
   IsleLinkGame(ArcadeSetup setup)
     : this.withPuzzle(setup, isleLinkPuzzles.of(setup.level));
 
@@ -194,8 +195,9 @@ class IsleLinkGame extends ArcadeLevelGame
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId != _pointer) return;
-    final to = event.localEndPosition.toOffset();
+    final to = fingerOf(event);
     dragEdge = (to - _dragFrom).distance < cell * dragReach
         ? -1
         : edgeToward(dragIsland!, to);

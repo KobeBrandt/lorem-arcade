@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import 'dig_flow_levels.dart';
 import 'dig_flow_model.dart';
 import 'dig_flow_painter.dart';
@@ -27,7 +28,8 @@ import 'dig_flow_painter.dart';
 /// In Zen ([ArcadeSetup.zen]) a pour that goes wrong (lava in a cup or
 /// too little water) is not lost: the field goes back to its start, so
 /// the player can dig again.
-class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
+class DigFlowGame extends ArcadeLevelGame
+    with DragCallbacks, FingerDrags, TapCallbacks {
   DigFlowGame(super.setup) : level = buildDigFlowLevel(setup.level) {
     grid = level.grid.copy();
     _updateStatus();
@@ -59,6 +61,9 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   double _accumulator = 0;
   double _lastDigSound = -1;
   bool _blockedThisStroke = false;
+
+  /// The finger that digs. Others are ignored until it lifts.
+  int? _pointer;
   int _milestone = 0;
 
   int get digLeft => max(0, level.budget - dug);
@@ -97,8 +102,8 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
     fieldRect = Rect.fromLTWH((size.x - w) / 2, (size.y - h) / 2, w, h);
   }
 
-  Point<double> _toCell(Vector2 p) =>
-      Point((p.x - fieldRect.left) / cell, (p.y - fieldRect.top) / cell);
+  Point<double> _toCell(Offset p) =>
+      Point((p.dx - fieldRect.left) / cell, (p.dy - fieldRect.top) / cell);
 
   /// True when [p] in cell units is on the tank.
   bool onTank(Point<double> p) =>
@@ -109,24 +114,37 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   @override
   void onTapUp(TapUpEvent event) {
     if (cell <= 1) return;
-    if (onTank(_toCell(event.canvasPosition))) openValve();
+    if (onTank(_toCell(event.canvasPosition.toOffset()))) openValve();
+  }
+
+  @override
+  void pauseEngine() {
+    super.pauseEngine();
+    _endStroke();
+  }
+
+  void _endStroke() {
+    _pointer = null;
+    brush = null;
   }
 
   @override
   void onDragStart(DragStartEvent event) {
     super.onDragStart(event);
-    if (cell <= 1) return;
+    if (_pointer != null || cell <= 1) return;
+    _pointer = event.pointerId;
     _blockedThisStroke = false;
-    final p = _toCell(event.canvasPosition);
+    final p = _toCell(event.canvasPosition.toOffset());
     brush = p;
     digStroke(p, p);
   }
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     final from = brush;
-    if (from == null || cell <= 1) return;
-    final to = _toCell(event.canvasEndPosition);
+    if (event.pointerId != _pointer || from == null) return;
+    final to = _toCell(fingerOf(event));
     brush = to;
     digStroke(from, to);
   }
@@ -134,13 +152,13 @@ class DigFlowGame extends ArcadeLevelGame with DragCallbacks, TapCallbacks {
   @override
   void onDragEnd(DragEndEvent event) {
     super.onDragEnd(event);
-    brush = null;
+    if (event.pointerId == _pointer) _endStroke();
   }
 
   @override
   void onDragCancel(DragCancelEvent event) {
     super.onDragCancel(event);
-    brush = null;
+    if (event.pointerId == _pointer) _endStroke();
   }
 
   /// Digs from [a] to [b] in cell units. Public for tests.

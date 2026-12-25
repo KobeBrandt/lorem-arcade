@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../ui/app_theme.dart';
 import 'bank_shot_levels.dart';
 import 'bank_shot_model.dart';
@@ -50,7 +51,7 @@ class BankSpark {
 /// shots used against par, see [bankStars].
 ///
 /// In Zen ([ArcadeSetup.zen]) shots never run out.
-class BankShotGame extends ArcadeLevelGame with DragCallbacks {
+class BankShotGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
   BankShotGame(super.setup)
     : level = buildBankLevel(setup.level),
       shotX = 0,
@@ -209,8 +210,9 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks {
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId != _pointer) return;
-    final pull = _dragStart - event.localEndPosition.toOffset();
+    final pull = _dragStart - fingerOf(event);
     if (pull.distance < 1) return;
     aim(atan2(pull.dy, pull.dx), pull.distance / fullPull);
   }

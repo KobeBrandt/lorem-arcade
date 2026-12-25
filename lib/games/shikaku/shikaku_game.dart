@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../arcade/puzzle_tools.dart';
 import 'shikaku_board.dart';
 import 'shikaku_levels.dart';
@@ -22,7 +23,7 @@ import 'shikaku_painter.dart';
 ///
 /// Stars come from the mistakes, see [shikakuStars].
 class ShikakuGame extends ArcadeLevelGame
-    with DragCallbacks, TapCallbacks, PuzzleTools {
+    with DragCallbacks, FingerDrags, TapCallbacks, PuzzleTools {
   ShikakuGame(super.setup) : puzzle = buildShikakuPuzzle(setup.level) {
     board = ShikakuBoard(puzzle);
     _updateStatus();
@@ -174,9 +175,10 @@ class ShikakuGame extends ArcadeLevelGame
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId != _pointer) return;
     final start = _dragStart!;
-    final end = cellAt(event.localEndPosition.toOffset(), clamp: true)!;
+    final end = cellAt(fingerOf(event), clamp: true)!;
     if (end != start) _dragLeftStart = true;
     preview = ShikakuRect.spanning(start.$1, start.$2, end.$1, end.$2);
   }
