@@ -7,6 +7,7 @@ Map<String, Object?> _boardToJson(Board b, List<int> loop) => {
   'tubes': [for (final t in b.tubes) List<int>.of(t)],
   'locked': [for (final s in b.locked) s.toList()..sort()],
   'hidden': [for (final s in b.hidden) s.toList()..sort()],
+  'sorted': b.sorted.toList()..sort(),
   'loop': List<int>.of(loop),
 };
 
@@ -24,6 +25,8 @@ extension _ColorFlowSave on ColorFlowGame {
     final locked = [for (final s in map['locked']! as List) _ints(s).toSet()];
     final hidden = [for (final s in map['hidden']! as List) _ints(s).toSet()];
     final loop = _ints(map['loop']);
+    // Saves from before version 0.11 do not have it.
+    final sorted = map['sorted'] == null ? null : _ints(map['sorted']).toSet();
     bool validColor(int c) =>
         c == Board.rainbow || (c >= 0 && c < style.palette.length);
     if (tubeSize <= 0 ||
@@ -43,7 +46,13 @@ extension _ColorFlowSave on ColorFlowGame {
       }
     }
     return (
-      Board(tubes: tubes, tubeSize: tubeSize, locked: locked, hidden: hidden),
+      Board(
+        tubes: tubes,
+        tubeSize: tubeSize,
+        locked: locked,
+        hidden: hidden,
+        sorted: sorted,
+      ),
       loop,
     );
   }

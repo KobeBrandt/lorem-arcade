@@ -57,8 +57,12 @@ extension _ColorFlowUpdate on ColorFlowGame {
         _fallingInto[b.target]--;
         _flying.remove(b);
         // A completion opens a locked block, which can complete another.
-        for (final tube in board.settleCompletions(before)) {
-          _onTubeComplete(tube);
+        final completed = board.settleCompletions(
+          before,
+          repeats: mode == GameMode.rush,
+        );
+        for (final done in completed) {
+          _onTubeComplete(done.tube, scores: done.first);
         }
       }
       _markProgress();
@@ -250,7 +254,7 @@ extension _ColorFlowUpdate on ColorFlowGame {
     _publishHud();
   }
 
-  void _onTubeComplete(int tube) {
+  void _onTubeComplete(int tube, {required bool scores}) {
     _combo = _time - _lastCompleteTime <= _comboWindow ? _combo + 1 : 1;
     _lastCompleteTime = _time;
     if (_combo >= 2) _comboLabelTime = _comboLabelDuration;
@@ -258,7 +262,7 @@ extension _ColorFlowUpdate on ColorFlowGame {
 
     _pulse[tube] = _pulseDuration;
     _pulseCombo[tube] = _combo;
-    if (mode == GameMode.endless) {
+    if (mode == GameMode.endless && scores) {
       _score++;
       onScore?.call(_score);
     } else if (mode == GameMode.rush) {
