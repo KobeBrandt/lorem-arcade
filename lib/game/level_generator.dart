@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show mergeSort;
+
 import 'board.dart';
 import 'level_config.dart';
 
@@ -45,7 +47,16 @@ class LevelGenerator {
   final Random _random;
 
   static const int _maxAttempts = 200;
+
+  /// Steps the solver gets per board. Boards from [_hardFrom] on can take
+  /// very long to solve; there a new shuffle is cheaper. Below it the
+  /// number stays, so the daily puzzles stay the same.
   static const int _maxSolverNodes = 60000;
+  static const int _maxHardSolverNodes = 5000;
+  static const int _hardFrom = 32;
+
+  static int _solverNodes(LevelConfig config) =>
+      config.level < _hardFrom ? _maxSolverNodes : _maxHardSolverNodes;
 
   Puzzle generate(LevelConfig config) =>
       config.beltFull ? _generateBelt(config) : _generateNormal(config);
@@ -55,9 +66,13 @@ class LevelGenerator {
       final board = _shuffled(config);
       _addSpecials(board, config);
       if (_hasCompleteTube(board)) continue;
-      final path = Solver(config.loopCapacity, _maxSolverNodes).solve(board);
+      final path = Solver(
+        config.loopCapacity,
+        _solverNodes(config),
+      ).solve(board);
       if (path != null) {
-        return Puzzle(board: board, solutionLength: path.length);
+        final short = shortRoute(board, const [], config.loopCapacity, path);
+        return Puzzle(board: board, solutionLength: short.length);
       }
     }
     throw StateError('No solvable level found for level ${config.level}');
@@ -92,10 +107,11 @@ class LevelGenerator {
 
       final path = LoopSolver(
         config.loopCapacity,
-        _maxSolverNodes,
+        _solverNodes(config),
       ).solve(board, loop);
       if (path != null) {
-        return Puzzle(board: board, loop: loop, solutionLength: path.length);
+        final short = shortRoute(board, loop, config.loopCapacity, path);
+        return Puzzle(board: board, loop: loop, solutionLength: short.length);
       }
     }
     throw StateError('No solvable belt level found for level ${config.level}');
@@ -281,21 +297,119 @@ class LoopSolver {
     if (!_seen.add(key)) return false;
 
     for (var source = 0; source < board.tubeCount; source++) {
-      if (board.isComplete(source) && !board.canTapComplete(source)) {
-        continue;
-      }
-      final run = board.topRunLength(source);
-      if (run == 0 || loop.length + run > loopCapacity) continue;
-      final tapped = board.copy();
-      final blocks = tapped.takeRun(source);
-      final (next, left) = settleLoop(tapped, [
-        ...blocks,
-        ...loop,
-      ], board.passOrder(source));
+      final tapped = applyLoopMove(board, loop, source, loopCapacity);
+      if (tapped == null) continue;
+      final (next, left) = tapped;
       path.add(source);
       if (_search(next, left, path)) return true;
       path.removeLast();
     }
     return false;
   }
+}
+
+/// Simulates one tap on [source] with [loop] on the loop, until every
+/// block that can land has landed. Returns null when the tap is not
+/// allowed.
+(Board, List<int>)? applyLoopMove(
+  Board board,
+  List<int> loop,
+  int source,
+  int loopCapacity,
+) {
+  if (board.isComplete(source) && !board.canTapComplete(source)) return null;
+  final run = board.topRunLength(source);
+  if (run == 0 || loop.length + run > loopCapacity) return null;
+  final tapped = board.copy();
+  final blocks = tapped.takeRun(source);
+  return settleLoop(tapped, [...blocks, ...loop], board.passOrder(source));
+}
+
+/// One board of the beam search in [shortRoute], linked to the tap that
+/// led to it.
+class _RouteStep {
+  _RouteStep(this.board, this.loop, {this.previous, this.tube = -1})
+    : disorder = _disorderOf(board) + loop.length;
+
+  final Board board;
+  final List<int> loop;
+  final _RouteStep? previous;
+  final int tube;
+
+  /// Color changes inside the tubes plus blocks on the loop: a rough
+  /// count of the taps that are still needed.
+  final int disorder;
+
+  bool get isWon => loop.isEmpty && board.isWon;
+
+  String get key => '${board.key()}#${loop.join(',')}';
+
+  static int _disorderOf(Board board) {
+    var changes = 0;
+    for (final tube in board.tubes) {
+      for (var i = 1; i < tube.length; i++) {
+        if (tube[i] != tube[i - 1]) changes++;
+      }
+    }
+    return changes;
+  }
+
+  List<int> get route {
+    final taps = <int>[];
+    for (var at = this; at.previous != null; at = at.previous!) {
+      taps.add(at.tube);
+    }
+    return taps.reversed.toList();
+  }
+}
+
+/// Boards kept per round of [shortRoute]. A board with locks can bring a
+/// narrow search to a dead end; then a wider one follows.
+const List<int> _beamWidths = [25, 100];
+
+/// Looks for a shorter way to win than [known], the first one a solver
+/// found, and returns the shorter of the two.
+List<int> shortRoute(
+  Board board,
+  List<int> loop,
+  int loopCapacity,
+  List<int> known,
+) {
+  for (final width in _beamWidths) {
+    final route = _beamSearch(board, loop, loopCapacity, known.length, width);
+    if (route != null) return route;
+  }
+  return known;
+}
+
+/// Plays one tap further every round and goes on with the [width] tidiest
+/// boards. Returns a way to win in fewer than [limit] taps, or null.
+List<int>? _beamSearch(
+  Board board,
+  List<int> loop,
+  int loopCapacity,
+  int limit,
+  int width,
+) {
+  final order = _allTubes(board);
+  final (start, left) = settleLoop(board, loop, order);
+  var beam = [_RouteStep(start, left)];
+  final seen = {beam.first.key};
+  for (var taps = 1; taps < limit && beam.isNotEmpty; taps++) {
+    final next = <_RouteStep>[];
+    for (final step in beam) {
+      for (final tube in order) {
+        final tapped = applyLoopMove(step.board, step.loop, tube, loopCapacity);
+        if (tapped == null) continue;
+        final (after, waiting) = tapped;
+        final reached = _RouteStep(after, waiting, previous: step, tube: tube);
+        if (reached.isWon) return reached.route;
+        if (seen.add(reached.key)) next.add(reached);
+      }
+    }
+    // Stable, so the phone and the browser find the same route.
+    mergeSort(next, compare: (a, b) => a.disorder.compareTo(b.disorder));
+    beam = next.take(width).toList();
+  }
+  return null;
 }
