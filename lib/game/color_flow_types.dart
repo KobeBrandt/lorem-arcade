@@ -79,7 +79,7 @@ class _Sparkle {
   double life = 1;
 }
 
-/// The board at a moment when no blocks were moving, for [saveState].
+/// The board and counters of a restored game.
 class _Snapshot {
   _Snapshot({
     required this.board,
@@ -90,7 +90,7 @@ class _Snapshot {
 
   final Board board;
 
-  /// Blocks still to put on the loop (belt-full start only).
+  /// Blocks to put on the loop.
   final List<int> loop;
   final int taps;
   final int movesLeft;

@@ -59,7 +59,7 @@ extension _ColorFlowSave on ColorFlowGame {
 
   /// Continues from [saved] when it matches this game. Returns false (and
   /// changes nothing) for mismatched or invalid data.
-  bool _restore(Map<String, Object?> saved) {
+  bool _restore(Map<String, Object?> saved, int wantedLevel) {
     try {
       if (mode == GameMode.rush || mode == GameMode.endless) return false;
       if (saved['version'] != _saveVersion) return false;
@@ -70,7 +70,7 @@ extension _ColorFlowSave on ColorFlowGame {
         if (seed == null || savedSeed == null || _int(savedSeed) != seed) {
           return false;
         }
-      } else if (savedLevel != initialLevel) {
+      } else if (savedLevel != wantedLevel) {
         return false;
       }
       final (puzzleBoard, puzzleLoop) = _boardFromJson(saved['puzzle']);
@@ -129,15 +129,7 @@ extension _ColorFlowSave on ColorFlowGame {
     }
     final puzzle = _puzzle;
     if (puzzle == null || _board == null) return null;
-    final now = _flying.isEmpty && !_loopPending
-        ? _Snapshot(
-            board: board,
-            loop: const [],
-            taps: _taps,
-            movesLeft: _movesLeft,
-          )
-        : _settled;
-    if (now == null) return null;
+    final (current, loop) = _boardNow();
     return {
       'version': _saveVersion,
       'mode': mode.name,
@@ -147,12 +139,25 @@ extension _ColorFlowSave on ColorFlowGame {
         ..._boardToJson(puzzle.board, puzzle.loop),
         'solutionLength': puzzle.solutionLength,
       },
-      'board': _boardToJson(now.board, now.loop),
-      'taps': now.taps,
+      'board': _boardToJson(current, loop),
+      'taps': _taps,
       'elapsed': _playTime,
       'timeLeft': _timeLeft,
-      'movesLeft': now.movesLeft,
+      'movesLeft': _movesLeft,
       'score': _score,
     };
+  }
+
+  /// The board with every block that has a tube landed in it, and the
+  /// blocks that still wait on the loop.
+  (Board, List<int>) _boardNow() {
+    if (_loopPending) return (board, _pendingLoop);
+    final now = board.copy();
+    final before = now.completeFlags();
+    for (var tube = 0; tube < now.tubeCount; tube++) {
+      now.tubes[tube].addAll(reservations.incoming[tube]);
+    }
+    now.settleCompletions(before);
+    return (now, [for (final block in _waiting) block.color]);
   }
 }
