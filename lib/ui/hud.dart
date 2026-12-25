@@ -4,8 +4,9 @@ import '../game/color_flow_game.dart';
 import '../game/game_mode.dart';
 import 'app_theme.dart';
 
-/// Top bar: Home left, title, a mode pill (moves, time or score) and the
-/// round Retry (Skip in endless) button right, segmented loop bar below.
+/// Top bar: Home left, title, Pause or How to play and the round Retry
+/// (Skip in endless) button right. Below it the segmented loop bar with
+/// the mode pill (moves, time or score) at its right end.
 /// Its rendered height (below the top inset) goes to [onHeight] after
 /// every layout change, so the game can place the board under it.
 class Hud extends StatefulWidget {
@@ -14,7 +15,9 @@ class Hud extends StatefulWidget {
     required this.game,
     required this.onHome,
     required this.onRestart,
+    required this.onRules,
     required this.day,
+    this.onPause,
     this.onHeight,
     this.onPickLevel,
   });
@@ -24,6 +27,13 @@ class Hud extends StatefulWidget {
 
   /// The round Retry / Skip / New run button.
   final VoidCallback onRestart;
+
+  /// Opens the How to play card.
+  final VoidCallback onRules;
+
+  /// Pauses a mode that runs on without taps. Such a mode has a Pause
+  /// button in the place of How to play; null in the other modes.
+  final VoidCallback? onPause;
 
   /// The day the game screen opened; names the daily puzzle.
   final DateTime day;
@@ -99,13 +109,9 @@ class _HudState extends State<Hud> {
                           onTap: widget.onPickLevel,
                         ),
                       ),
-                      if (pillWidget != null) ...[
-                        // The clock is read out as it changes.
-                        secondsLeft != null
-                            ? Semantics(liveRegion: true, child: pillWidget)
-                            : pillWidget,
-                        const SizedBox(width: 10),
-                      ],
+                      const SizedBox(width: 8),
+                      _pauseOrRules(),
+                      const SizedBox(width: 8),
                       RoundIconButton(
                         icon: endless
                             ? Icons.skip_next_rounded
@@ -120,12 +126,21 @@ class _HudState extends State<Hud> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                // The loop count itself is shown inside the loop.
-                LoopBar(
-                  filled: state.loopCount,
-                  capacity: state.loopCapacity,
-                  flashKey: state.blockedTaps,
+                SizedBox(height: pillWidget == null ? 14 : 6),
+                Row(
+                  spacing: 12,
+                  children: [
+                    // The loop count itself is shown inside the loop.
+                    Expanded(
+                      child: LoopBar(
+                        filled: state.loopCount,
+                        capacity: state.loopCapacity,
+                        flashKey: state.blockedTaps,
+                      ),
+                    ),
+                    if (pillWidget != null)
+                      Semantics(container: true, child: pillWidget),
+                  ],
                 ),
               ],
             );
@@ -133,6 +148,21 @@ class _HudState extends State<Hud> {
         ),
       ),
     );
+  }
+
+  Widget _pauseOrRules() {
+    final pause = widget.onPause;
+    return pause == null
+        ? RoundIconButton(
+            icon: Icons.help_outline_rounded,
+            tooltip: 'How to play',
+            onPressed: widget.onRules,
+          )
+        : RoundIconButton(
+            icon: Icons.pause_rounded,
+            tooltip: 'Pause',
+            onPressed: pause,
+          );
   }
 
   static String? _pillText(HudState state) {
@@ -165,7 +195,11 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = _text();
+    final title = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: _text(),
+    );
     final tap = onTap;
     if (tap == null) return title;
     return Semantics(
@@ -197,17 +231,17 @@ class _Title extends StatelessWidget {
       _ => 'Level $level',
     };
     if (mode == GameMode.levels || mode == GameMode.rush) {
-      return Text(title, style: AppText.title, overflow: TextOverflow.ellipsis);
+      return Text(title, style: AppText.title, maxLines: 1);
     }
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(mode.title, style: AppText.caption),
+        Text(mode.title, style: AppText.caption, maxLines: 1),
         Text(
           title,
           style: AppText.title.copyWith(fontSize: 20, height: 1.1),
-          overflow: TextOverflow.ellipsis,
+          maxLines: 1,
         ),
       ],
     );
@@ -259,6 +293,7 @@ class _LoopBarState extends State<LoopBar> with SingleTickerProviderStateMixin {
         final t = _flash.isAnimating ? 1 - (2 * _flash.value - 1).abs() : 0.0;
         final flashColor = Color.lerp(Colors.transparent, AppColors.danger, t)!;
         return Semantics(
+          container: true,
           label: 'Loop ${widget.filled} of ${widget.capacity}',
           excludeSemantics: true,
           child: Row(

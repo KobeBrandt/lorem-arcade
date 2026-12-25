@@ -1,13 +1,20 @@
 import 'package:flame/game.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/game/color_flow_game.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/game/game_mode.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
+import 'package:lorem_arcade/ui/app_theme.dart';
 import 'package:lorem_arcade/ui/game_screen.dart';
+import 'package:lorem_arcade/ui/hud.dart';
+import 'package:lorem_arcade/ui/tutorial_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/finders.dart';
 
 ColorFlowGame _gameOf(WidgetTester tester) => tester
     .widget<GameWidget<ColorFlowGame>>(find.byType(GameWidget<ColorFlowGame>))
@@ -83,7 +90,92 @@ Future<void> _pick(WidgetTester tester, int from, int to) async {
   await _settle(tester);
 }
 
+void _phone(WidgetTester tester, Size size, double textScale) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
 void main() {
+  group('the top bar', () {
+    for (final mode in GameMode.values) {
+      testWidgets('of ${mode.title} fits with large text', (tester) async {
+        _phone(tester, const Size(360, 800), 2);
+        final levelKey = mode == GameMode.levels
+            ? 'level'
+            : 'level_${mode.name}';
+        final game = await _open(
+          tester,
+          mode,
+          saved: {if (mode.hasLevels) levelKey: 20},
+        );
+        expect(tester.takeException(), isNull);
+        final title = switch (mode) {
+          GameMode.daily => weekdayNames[DateTime.now().weekday - 1],
+          GameMode.endless => 'Board 1',
+          GameMode.rush => 'Rush',
+          _ => 'Level 20',
+        };
+        final text = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.byType(Hud), matching: find.text(title)),
+        );
+        expect(text.didExceedMaxLines, isFalse);
+        final restart = tester.getRect(find.byType(RoundIconButton).last);
+        expect(restart.right, lessThanOrEqualTo(360));
+        expect(
+          tester.getRect(find.text(title)).right,
+          lessThan(tester.getRect(find.byType(RoundIconButton).at(1)).left),
+        );
+        // Wide enough for the shapes on the blocks.
+        expect(game.tubeTapRect(0).height, greaterThan(150));
+      });
+
+      testWidgets('of ${mode.title} opens the rules by touch', (tester) async {
+        final game = await _open(tester, mode);
+        if (mode.isRealTime) {
+          final pause = byTooltip('Pause');
+          expect(tester.getSize(pause), const Size(48, 48));
+          await tester.tap(pause);
+          await tester.pump();
+          expect(find.text('Paused'), findsOneWidget);
+          await tester.tap(find.text('How to play'));
+        } else {
+          await tester.tap(byTooltip('How to play'));
+        }
+        await tester.pump();
+        expect(find.text(tutorialText(mode)), findsOneWidget);
+        expect(game.isPaused, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(find.text(tutorialText(mode)), findsNothing);
+        expect(game.isPaused, mode.isRealTime);
+        if (!mode.isRealTime) return;
+        await tester.tap(find.text('Resume'));
+        await tester.pump();
+        expect(game.isPaused, isFalse);
+      });
+    }
+
+    testWidgets('says the time at set moments only', (tester) async {
+      final handle = tester.ensureSemantics();
+      final game = await _open(tester, GameMode.timed);
+      tester.takeAnnouncements();
+      while (game.hud.value.secondsLeft! > 1) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(
+        [for (final said in tester.takeAnnouncements()) said.message],
+        ['60 seconds left', '30 seconds left', '10 seconds left'],
+      );
+      expect(find.bySemanticsLabel('0:01'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Loop \d of 3$')), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
   group('the unfinished level', () {
     testWidgets('goes on when it is picked again', (tester) async {
       final game = await _open(tester, GameMode.levels, saved: {'level': 9});
