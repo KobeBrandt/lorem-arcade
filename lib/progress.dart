@@ -1,18 +1,29 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'game/game_mode.dart';
 import 'mastery.dart';
+import 'safe_prefs.dart';
 
 /// Saved progress, separate per mode.
+///
+/// In a browser other tabs may save too (`sharedWithTabs`). Values that
+/// only go up are then read again right before they are raised.
 class Progress {
-  Progress(this._prefs) : _frozenStars = null;
+  Progress(SharedPreferences prefs, {this._sharedWithTabs = kIsWeb})
+    : _prefs = SafePrefs.of(prefs),
+      _frozenStars = null;
 
-  Progress._frozen(this._prefs, this._frozenStars);
+  Progress._frozen(this._prefs, this._frozenStars) : _sharedWithTabs = false;
 
-  final SharedPreferences _prefs;
+  final SafePrefs _prefs;
+  final bool _sharedWithTabs;
+
+  /// Turns true when progress could not be saved.
+  ValueListenable<bool> get saveFailed => _prefs.failed;
 
   /// Stars per level by game id, read once, or null to read the saved
   /// keys on every question.
@@ -80,6 +91,7 @@ class Progress {
   /// Raises the level reached in [mode] to [level]. Playing an earlier
   /// level again (from the level picker) never lowers it.
   Future<void> reachLevel(GameMode mode, int level) async {
+    if (_sharedWithTabs) await _prefs.reload();
     if (level > this.level(mode)) await setLevel(mode, level);
   }
 
@@ -92,19 +104,23 @@ class Progress {
   int get endlessBest => _prefs.getInt(_endlessBestKey) ?? 0;
 
   Future<void> reportEndlessScore(int score) async {
+    if (_sharedWithTabs) await _prefs.reload();
     if (score > endlessBest) await _prefs.setInt(_endlessBestKey, score);
   }
 
   int get rushBest => _prefs.getInt(_rushBestKey) ?? 0;
 
   Future<void> reportRushScore(int score) async {
+    if (_sharedWithTabs) await _prefs.reload();
     if (score > rushBest) await _prefs.setInt(_rushBestKey, score);
   }
 
   int get endlessPoints => _prefs.getInt(_endlessPointsKey) ?? 0;
 
-  Future<void> addEndlessPoints(int points) =>
-      _prefs.setInt(_endlessPointsKey, endlessPoints + points);
+  Future<void> addEndlessPoints(int points) async {
+    if (_sharedWithTabs) await _prefs.reload();
+    await _prefs.setInt(_endlessPointsKey, endlessPoints + points);
+  }
 
   /// (last solved day, streak), or null when never solved.
   (int, int)? get _daily {
@@ -143,6 +159,7 @@ class Progress {
 
   /// Saves today's solve and returns the new streak.
   Future<int> markDailySolved(DateTime today) async {
+    if (_sharedWithTabs) await _prefs.reload();
     if (dailySolved(today)) return dailyStreak(today);
     final streak = dailyStreak(today) + 1;
     final longest = max(dailyLongestStreak, streak);
@@ -159,6 +176,7 @@ class Progress {
 
   /// Keeps the best of the saved and the new stars (1 to 3).
   Future<void> recordStars(GameMode mode, int level, int stars) async {
+    if (_sharedWithTabs) await _prefs.reload();
     final value = stars.clamp(1, 3);
     if (value > levelStars(mode, level)) {
       await _prefs.setInt(_starsKey(mode, level), value);
@@ -194,6 +212,7 @@ class Progress {
   double? bestTime(GameMode mode) => _prefs.getDouble(_bestTimeKey(mode));
 
   Future<void> recordTime(GameMode mode, double seconds) async {
+    if (_sharedWithTabs) await _prefs.reload();
     final best = bestTime(mode);
     if (best == null || seconds < best) {
       await _prefs.setDouble(_bestTimeKey(mode), seconds);
@@ -259,6 +278,7 @@ class Progress {
   /// Raises the level reached in the hub game [id] to [level]. Winning or
   /// skipping an earlier level again never lowers it.
   Future<void> reachGameLevel(String id, int level) async {
+    if (_sharedWithTabs) await _prefs.reload();
     if (level > gameLevel(id)) await setGameLevel(id, level);
   }
 
@@ -268,6 +288,7 @@ class Progress {
 
   /// Keeps the best of the saved and the new stars (1 to 3).
   Future<void> recordGameStars(String id, int level, int stars) async {
+    if (_sharedWithTabs) await _prefs.reload();
     final value = stars.clamp(1, 3);
     if (value > gameLevelStars(id, level)) {
       await _prefs.setInt('$_starsPrefix${id}_$level', value);
@@ -391,11 +412,12 @@ class Progress {
   /// Points earned in all endless runs of the hub game [id].
   int gamePoints(String id) => _prefs.getInt('$_gamePointsPrefix$id') ?? 0;
 
-  /// Saves an ended endless run of the hub game [id]: the best score and
+  /// Saves an endless run of the hub game [id]: the best score and
   /// the points toward stars ([endlessPointsPerStar] points give 1 star).
   /// [points] is the score unless the game counts in smaller steps.
   Future<void> reportGameRun(String id, int score, {int? points}) async {
     if (score <= 0) return;
+    if (_sharedWithTabs) await _prefs.reload();
     if (score > gameBest(id)) await _prefs.setInt('best_$id', score);
     await _prefs.setInt(
       '$_gamePointsPrefix$id',

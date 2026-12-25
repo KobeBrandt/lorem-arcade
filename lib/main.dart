@@ -15,6 +15,7 @@ import 'game/game_feedback.dart';
 import 'hub/hub_game.dart';
 import 'hub/start_game.dart';
 import 'progress.dart';
+import 'safe_prefs.dart';
 import 'settings.dart';
 import 'ui/app_theme.dart';
 import 'ui/backgrounds.dart';
@@ -26,7 +27,7 @@ Future<void> main() async {
   CanvasFonts.watch();
   LevelCache.background = true;
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
-  final prefs = await SharedPreferences.getInstance();
+  final prefs = SafePrefs.of(await SharedPreferences.getInstance());
   final settings = Settings(prefs);
   final progress = Progress(prefs);
   // Achievements unlocked before they existed start as seen; old Daily 3
@@ -92,7 +93,11 @@ List<DeviceOrientation> orientationsFor(double shortestSide) =>
     ? const [DeviceOrientation.portraitUp]
     : DeviceOrientation.values;
 
-class ColorFlowApp extends StatelessWidget {
+/// Shown once when progress can not be saved.
+const String saveFailedMessage =
+    'Could not save your progress. Is your storage full?';
+
+class ColorFlowApp extends StatefulWidget {
   const ColorFlowApp({
     super.key,
     required this.progress,
@@ -109,8 +114,46 @@ class ColorFlowApp extends StatelessWidget {
   final HubGame? startGame;
 
   @override
+  State<ColorFlowApp> createState() => _ColorFlowAppState();
+}
+
+class _ColorFlowAppState extends State<ColorFlowApp> {
+  static const Duration _messageTime = Duration(seconds: 8);
+
+  final GlobalKey<ScaffoldMessengerState> _messenger = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.progress.saveFailed.addListener(_showSaveFailed);
+    if (widget.progress.saveFailed.value) _showSaveFailed();
+  }
+
+  @override
+  void dispose() {
+    widget.progress.saveFailed.removeListener(_showSaveFailed);
+    super.dispose();
+  }
+
+  void _showSaveFailed() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _messenger.currentState?.showSnackBar(
+          const SnackBar(
+            content: Text(saveFailedMessage),
+            duration: _messageTime,
+          ),
+        );
+      })
+      ..ensureVisualUpdate();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final settings = widget.settings;
+    final progress = widget.progress;
     return MaterialApp(
+      scaffoldMessengerKey: _messenger,
       title: 'Lorem Arcade',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true)
@@ -126,8 +169,8 @@ class ColorFlowApp extends StatelessWidget {
       home: HubScreen(
         progress: progress,
         settings: settings,
-        sounds: sounds,
-        startGame: startGame,
+        sounds: widget.sounds,
+        startGame: widget.startGame,
       ),
     );
   }

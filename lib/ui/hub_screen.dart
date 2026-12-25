@@ -131,8 +131,8 @@ class _HubScreenState extends State<HubScreen> {
   }
 
   Future<void> _open(HubGame game) async {
-    await _progress.markPlayed(game.id, DateTime.now());
-    if (!mounted) return;
+    if (!_onTop) return;
+    unawaited(_progress.markPlayed(game.id, DateTime.now()));
     final arcade = game.arcade;
     if (arcade == null) {
       await _push(
