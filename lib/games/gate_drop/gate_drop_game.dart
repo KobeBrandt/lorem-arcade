@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../arcade/game_keys.dart';
 import '../../arcade/side_keys.dart';
 import 'gate_drop_layout.dart';
@@ -47,7 +48,8 @@ part 'gate_drop_semantics.dart';
 /// The endless run ([GateDropGame.endless]) plays wave after wave on new
 /// shafts. A beaten horde tops the cup up to full. The run ends like a
 /// lost level; its score is the waves cleared.
-class GateDropGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
+class GateDropGame extends ArcadeLevelGame
+    with DragCallbacks, FingerDrags, SideKeys {
   /// One level of the level list.
   GateDropGame(super.setup) : endless = false, runSeed = 0 {
     _load(gateDropLevels.of(setup.level));
@@ -440,8 +442,9 @@ class GateDropGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId != _pointer) return;
-    moveCup(event.localEndPosition.x);
+    moveCup(fingerOf(event).dx);
   }
 
   @override

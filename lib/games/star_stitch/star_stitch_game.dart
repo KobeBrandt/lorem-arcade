@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import 'star_stitch_board.dart';
 import 'star_stitch_level.dart';
 import 'star_stitch_painter.dart';
@@ -21,7 +22,8 @@ import 'star_stitch_painter.dart';
 ///
 /// Every level is a walk that never crosses itself, see
 /// [buildStitchLevel], so every level can be won.
-class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
+class StarStitchGame extends ArcadeLevelGame
+    with TapCallbacks, DragCallbacks, FingerDrags {
   StarStitchGame(ArcadeSetup setup)
     : this._(setup, buildStitchLevel(setup.level));
 
@@ -114,8 +116,9 @@ class StarStitchGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
     if (event.pointerId != _dragPointer) return;
-    final hit = cellAt(event.localEndPosition.toOffset());
+    final hit = cellAt(fingerOf(event));
     if (hit == _dragCell) return;
     _dragCell = hit;
     if (hit != null && hit != board.head) _dragTo(hit);

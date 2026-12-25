@@ -7,6 +7,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/finger_drags.dart';
 import '../../ui/app_theme.dart';
 import '../cog_clash/cog_painter.dart' show TextCache;
 import 'muster_battle.dart';
@@ -21,7 +22,8 @@ import 'muster_run.dart';
 /// army and coins left at the end, see [musterStars]. In Zen
 /// ([ArcadeSetup.zen]) a lost battle goes back to planning, see
 /// [MusterRun.zen].
-class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
+class MergeMusterGame extends ArcadeLevelGame
+    with TapCallbacks, DragCallbacks, FingerDrags {
   MergeMusterGame(super.setup)
     : run = MusterRun(MusterLevel.forLevel(setup.level), zen: setup.zen) {
     _updateStatus();
@@ -205,7 +207,7 @@ class MergeMusterGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   void onDragUpdate(DragUpdateEvent event) {
     super.onDragUpdate(event);
     if (event.pointerId != _pointer) return;
-    _dragAt = event.canvasEndPosition.toOffset();
+    _dragAt = fingerOf(event);
   }
 
   @override
