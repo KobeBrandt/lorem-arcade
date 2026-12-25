@@ -1179,6 +1179,41 @@ void main() {
     );
   });
 
+  testWithGame<ColorFlowGame>(
+    'a rainbow that falls back into its sorted tube scores nothing',
+    () => ColorFlowGame(
+      mode: GameMode.endless,
+      initialLevel: 32,
+      levelSource: _source(
+        Board(
+          tubes: [
+            [0, 0, 0, 0, 0, Board.rainbow],
+            [1, 2, 1],
+            [2, 1, 2, 1],
+          ],
+          tubeSize: 6,
+          locked: [
+            <int>{},
+            {0},
+            {0},
+          ],
+        ),
+      ),
+      haptics: false,
+    ),
+    (game) async {
+      _prepare(game);
+      for (var i = 0; i < 3; i++) {
+        game.tapTube(0);
+        expect(game.board.isComplete(0), isFalse);
+        _runUntilSettled(game);
+        expect(game.board.isComplete(0), isTrue);
+      }
+      expect(game.score, 0);
+      expect(game.board.lockedCount, 2);
+    },
+  );
+
   group('Save and restore', () {
     /// A different board, so a restore that did not happen shows.
     LevelSource otherSource() => _source(

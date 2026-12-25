@@ -413,6 +413,42 @@ void main() {
     });
   });
 
+  group('sorted colors', () {
+    Board board() => Board(
+      tubes: [
+        [0, 0, 0],
+        [1, 2, 1],
+      ],
+      tubeSize: 4,
+      locked: [
+        <int>{},
+        {0, 1},
+      ],
+    );
+
+    void sortAgain(Board b, {bool repeats = false}) {
+      b.tubes[0].removeRange(3, b.tubes[0].length);
+      final before = b.completeFlags();
+      b.tubes[0].add(0);
+      b.settleCompletions(before, repeats: repeats);
+    }
+
+    test('open one lock each, however often they are sorted', () {
+      final b = board();
+      sortAgain(b);
+      sortAgain(b);
+      expect(b.sorted, {0});
+      expect(b.lockedCount, 1);
+    });
+
+    test('open a lock every time in rush', () {
+      final b = board();
+      sortAgain(b, repeats: true);
+      sortAgain(b, repeats: true);
+      expect(b.lockedCount, 0);
+    });
+  });
+
   group('LevelGenerator', () {
     test('creates solvable levels for each size step', () {
       final generator = LevelGenerator(random: Random(1));

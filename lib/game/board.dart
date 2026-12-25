@@ -14,7 +14,8 @@
 ///   moved again.
 /// - Locked: positions in [locked]. A locked block never moves, stops a
 ///   run, takes no blocks on top, and keeps its tube from being complete.
-///   Every completed tube opens one locked block (see [unlockOne]).
+///   Every color opens one locked block the first time a tube is sorted
+///   in it (see [settleCompletions]).
 /// - Hidden: positions in [hidden]. Only a look: rules use the true color.
 ///   A hidden block is revealed for good once it is the top of its tube.
 ///
@@ -26,8 +27,11 @@ class Board {
     required this.tubeSize,
     List<Set<int>>? locked,
     List<Set<int>>? hidden,
+    Set<int>? sorted,
   }) : locked = locked ?? [for (final _ in tubes) <int>{}],
-       hidden = hidden ?? [for (final _ in tubes) <int>{}];
+       hidden = hidden ?? [for (final _ in tubes) <int>{}] {
+    this.sorted = sorted ?? _sortedNow();
+  }
 
   /// Color id of a rainbow block.
   static const int rainbow = -1;
@@ -42,12 +46,26 @@ class Board {
   /// Per tube: indices (from the bottom) of hidden blocks.
   final List<Set<int>> hidden;
 
+  /// Colors that have filled a tube on this board. Taking a rainbow out
+  /// of such a tube and putting it back sorts nothing new.
+  late final Set<int> sorted;
+
   Board copy() => Board(
     tubes: [for (final t in tubes) List<int>.of(t)],
     tubeSize: tubeSize,
     locked: [for (final s in locked) Set<int>.of(s)],
     hidden: [for (final s in hidden) Set<int>.of(s)],
+    sorted: Set<int>.of(sorted),
   );
+
+  Set<int> _sortedNow() => {
+    for (var i = 0; i < tubeCount; i++)
+      if (isComplete(i)) colorOf(i),
+  };
+
+  /// The color of [tube]: its first block that is not a rainbow.
+  int colorOf(int tube) =>
+      tubes[tube].firstWhere((c) => c != rainbow, orElse: () => rainbow);
 
   int get tubeCount => tubes.length;
 
@@ -145,20 +163,25 @@ class Board {
     return null;
   }
 
-  /// Opens one locked block for every tube that is complete now but was
-  /// not in [before]. An opened block can complete another tube, which
-  /// opens the next one. Returns the newly completed tubes in order.
-  List<int> settleCompletions(List<bool> before) {
+  /// Finds the tubes that are complete now but were not in [before], in
+  /// order. A color sorted for the [first] time opens one locked block,
+  /// which can complete another tube, which opens the next one. With
+  /// [repeats] (rush, where new blocks keep coming) every time counts.
+  List<({int tube, bool first})> settleCompletions(
+    List<bool> before, {
+    bool repeats = false,
+  }) {
     final done = List<bool>.of(before);
-    final completed = <int>[];
+    final completed = <({int tube, bool first})>[];
     var found = true;
     while (found) {
       found = false;
       for (var i = 0; i < tubeCount; i++) {
         if (done[i] || !isComplete(i)) continue;
         done[i] = true;
-        completed.add(i);
-        unlockOne();
+        final first = sorted.add(colorOf(i)) || repeats;
+        completed.add((tube: i, first: first));
+        if (first) unlockOne();
         found = true;
       }
     }
@@ -187,7 +210,7 @@ class Board {
     if (lockedCount == 0) return colors;
     final locks = [for (final s in locked) (s.toList()..sort()).join(',')]
         .join('|');
-    return '$colors#$locks';
+    return '$colors#$locks#${(sorted.toList()..sort()).join(',')}';
   }
 }
 
