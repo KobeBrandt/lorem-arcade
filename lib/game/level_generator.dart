@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show mergeSort;
+import 'package:flutter/foundation.dart' show mergeSort, visibleForTesting;
 
 import 'board.dart';
 import 'level_config.dart';
@@ -46,6 +46,10 @@ class LevelGenerator {
 
   final Random _random;
 
+  /// Solver steps taken so far: how much work the levels were.
+  @visibleForTesting
+  int solverSteps = 0;
+
   static const int _maxAttempts = 200;
 
   /// Steps the solver gets per board. Boards from [_hardFrom] on can take
@@ -66,10 +70,9 @@ class LevelGenerator {
       final board = _shuffled(config);
       _addSpecials(board, config);
       if (_hasCompleteTube(board)) continue;
-      final path = Solver(
-        config.loopCapacity,
-        _solverNodes(config),
-      ).solve(board);
+      final solver = Solver(config.loopCapacity, _solverNodes(config));
+      final path = solver.solve(board);
+      solverSteps += solver._nodes;
       if (path != null) {
         final short = shortRoute(board, const [], config.loopCapacity, path);
         return Puzzle(board: board, solutionLength: short.length);
@@ -105,10 +108,9 @@ class LevelGenerator {
 
       if (_hasCompleteTube(board)) continue;
 
-      final path = LoopSolver(
-        config.loopCapacity,
-        _solverNodes(config),
-      ).solve(board, loop);
+      final solver = LoopSolver(config.loopCapacity, _solverNodes(config));
+      final path = solver.solve(board, loop);
+      solverSteps += solver._nodes;
       if (path != null) {
         final short = shortRoute(board, loop, config.loopCapacity, path);
         return Puzzle(board: board, loop: loop, solutionLength: short.length);
