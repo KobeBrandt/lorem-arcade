@@ -496,14 +496,20 @@ void main() {
       }
     });
 
-    test('hard levels build in under a second', () {
-      const limit = Duration(seconds: 1);
+    test('hard levels need few solver steps', () {
+      // One board that is given up at the old limit costs 60000. This many
+      // steps take well under a second on a PC.
+      const limit = 40000;
       for (final level in [42, 60, 300]) {
         final config = LevelConfig.forLevel(level);
         for (var seed = 0; seed < 25; seed++) {
-          final clock = Stopwatch()..start();
-          LevelGenerator(random: Random(seed)).generate(config);
-          expect(clock.elapsed, lessThan(limit), reason: '$level, $seed');
+          final generator = LevelGenerator(random: Random(seed))
+            ..generate(config);
+          expect(
+            generator.solverSteps,
+            lessThan(limit),
+            reason: 'level $level seed $seed',
+          );
         }
       }
     });
