@@ -153,6 +153,7 @@ class ForgeLevel {
     required this.hp,
     required this.rerolls,
     this.rewards = const [],
+    this.variant = 0,
   });
 
   final int number;
@@ -161,6 +162,10 @@ class ForgeLevel {
 
   /// Your health at the start; it carries over between fights.
   final int hp;
+
+  /// Picks other foes and dice for a level that cannot be won well with
+  /// its own; 0 for most levels.
+  final int variant;
 
   /// Rerolls every round.
   final int rerolls;
@@ -209,9 +214,15 @@ int forgeStars(int hp, int maxHp) {
   return 1;
 }
 
-/// Seed of the dice of one round; [salt] tells rerolls apart.
-int forgeSeed(int level, int fight, int round, int salt) =>
-    level * 1000003 + fight * 92821 + round * 7919 + salt * 131 + 17;
+/// Seed of the dice of one round; [salt] tells rerolls apart and
+/// [variant] is that of the level.
+int forgeSeed(int level, int fight, int round, int salt, [int variant = 0]) =>
+    level * 1000003 +
+    fight * 92821 +
+    round * 7919 +
+    salt * 131 +
+    variant * 500009 +
+    17;
 
 /// One level of Dice Forge, without any screen: the machine, the dice,
 /// your health and the foes. [ForgeBattle] knows every rule; the game
@@ -305,9 +316,7 @@ class ForgeBattle {
   bool reroll(int die) {
     if (phase != ForgePhase.placing || rerollsLeft <= 0) return false;
     if (die < 0 || die >= dice.length || !inTray(die)) return false;
-    final rng = Random(
-      forgeSeed(level.number, fight, round, 50 + _rerollsDone),
-    );
+    final rng = Random(_seed(50 + _rerollsDone));
     _rerollsDone++;
     rerollsLeft--;
     dice[die] = rng.nextInt(6) + 1;
@@ -449,12 +458,15 @@ class ForgeBattle {
     }
   }
 
+  int _seed(int salt) =>
+      forgeSeed(level.number, fight, round, salt, level.variant);
+
   void _nextRound() {
     _clear();
     round++;
     _rerollsDone = 0;
     rerollsLeft = level.rerolls;
-    final rng = Random(forgeSeed(level.number, fight, round, 0));
+    final rng = Random(_seed(0));
     dice
       ..clear()
       ..addAll([for (var i = 0; i < forgeDiceCount; i++) rng.nextInt(6) + 1]);

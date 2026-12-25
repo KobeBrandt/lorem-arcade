@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:ui' show Canvas, PictureRecorder;
 
 import 'package:flame/game.dart';
@@ -9,6 +10,9 @@ import 'package:lorem_arcade/games/dice_forge/dice_forge_game.dart';
 import 'package:lorem_arcade/games/dice_forge/forge_levels.dart';
 import 'package:lorem_arcade/games/dice_forge/forge_model.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
+
+import '../support/forge_bot.dart';
+import '../support/forge_search.dart';
 
 ArcadeSetup _setup(int level, [GameSounds sounds = const SilentSounds()]) =>
     ArcadeSetup(
@@ -40,86 +44,6 @@ void _roll(ForgeBattle b, List<int> values) => b.dice
   ..clear()
   ..addAll(values);
 
-/// Order a reasonable player picks new parts in.
-const List<SlotKind> _pickOrder = [
-  SlotKind.twin,
-  SlotKind.bellows,
-  SlotKind.hammer,
-  SlotKind.bulwark,
-  SlotKind.plate,
-  SlotKind.ladder,
-  SlotKind.spike,
-  SlotKind.tinker,
-];
-
-double _score(ForgeBattle b) {
-  final out = b.output;
-  final intent = b.intent;
-  final dealt = (out.damage - intent.guard).clamp(0, 999);
-  if (dealt >= b.foeHp) return 10000.0 + out.heal;
-  return dealt +
-      1.2 * (out.block < intent.hit ? out.block : intent.hit) +
-      (out.heal < b.maxHp - b.hp ? out.heal : b.maxHp - b.hp);
-}
-
-/// Tries every way to put the tray dice into the open parts and keeps
-/// the best by [_score].
-void _placeBest(ForgeBattle b) {
-  final free = [
-    for (var d = 0; d < b.dice.length; d++)
-      if (b.inTray(d)) d,
-  ];
-  var best = -1.0;
-  List<(int, int)> bestPlan = const [];
-  final plan = <(int, int)>[];
-  void search(int i) {
-    if (i == free.length) {
-      final s = _score(b);
-      if (s > best) {
-        best = s;
-        bestPlan = [...plan];
-      }
-      return;
-    }
-    search(i + 1);
-    for (var slot = 0; slot < b.machine.length; slot++) {
-      if (b.machine[slot].kind == SlotKind.tinker) continue;
-      if (!b.place(free[i], slot)) continue;
-      plan.add((free[i], slot));
-      search(i + 1);
-      plan.removeLast();
-      b.unplace(free[i]);
-    }
-  }
-
-  search(0);
-  for (final (die, slot) in bestPlan) {
-    b.place(die, slot);
-  }
-}
-
-/// Plays one round like a careful player: feed a Tinker a low die,
-/// reroll low dice, then place for the best result and fire.
-void _playRound(ForgeBattle b) {
-  for (var slot = 0; slot < b.machine.length; slot++) {
-    if (b.machine[slot].kind != SlotKind.tinker) continue;
-    for (var d = 0; d < b.dice.length; d++) {
-      if (b.place(d, slot)) break;
-    }
-  }
-  while (b.rerollsLeft > 0) {
-    var low = -1;
-    for (var d = 0; d < b.dice.length; d++) {
-      if (!b.inTray(d)) continue;
-      if (low < 0 || b.dice[d] < b.dice[low]) low = d;
-    }
-    if (low < 0 || b.dice[low] > 3) break;
-    b.reroll(low);
-  }
-  _placeBest(b);
-  b.fire();
-}
-
 /// Plays one round like a hasty player: highest dice first, each into
 /// the first part it fits, no rerolls, no thought for the foe.
 void _hastyRound(ForgeBattle b) {
@@ -134,18 +58,27 @@ void _hastyRound(ForgeBattle b) {
 }
 
 ForgeBattle _autoPlay(int level, {bool hasty = false}) {
+  if (!hasty) return CarefulForgeBot().play(level);
   final b = ForgeBattle(buildForgeLevel(level));
   for (var turn = 0; turn < 200 && !b.over; turn++) {
     if (b.phase == ForgePhase.choosing) {
-      final pick = _pickOrder.firstWhere(b.offers.contains);
-      b.choose(b.offers.indexOf(pick));
-    } else if (hasty) {
-      _hastyRound(b);
+      CarefulForgeBot().choose(b);
     } else {
-      _playRound(b);
+      _hastyRound(b);
     }
   }
   return b;
+}
+
+/// A careful player wins [level], and with luck and thought gets 3 stars.
+bool _hasThreeStarLine(int level) {
+  int stars(ForgeBattle b) => forgeStars(b.hp, b.maxHp);
+  final careful = CarefulForgeBot().play(level);
+  if (careful.phase != ForgePhase.won) return false;
+  if (stars(careful) == 3) return true;
+  final enough = (careful.maxHp * 0.6).ceil();
+  final best = ForgeSearch(buildForgeLevel(level)).best(enough: enough);
+  return best != null && best.phase == ForgePhase.won && stars(best) == 3;
 }
 
 void main() {
@@ -354,7 +287,7 @@ void main() {
       final b = ForgeBattle(buildForgeLevel(10));
       final parts = b.machine.length;
       for (var i = 0; i < 100 && b.phase == ForgePhase.placing; i++) {
-        _playRound(b);
+        CarefulForgeBot().playRound(b);
       }
       expect(b.phase, ForgePhase.choosing);
       expect(b.offers, hasLength(3));
@@ -371,11 +304,11 @@ void main() {
 
     // Balance: a careful auto-player (feeds a Tinker, rerolls dice of 3
     // or less, then tries every placement for the best damage, block and
-    // heal) wins levels 1-20 for sure and most of 21-30, with 3 stars
+    // heal) wins levels 1-30, with 3 stars
     // early and mostly 1-2 stars in the twenties. A hasty player
     // (highest dice first into the first part that fits) wins the first
     // levels and drops off later. The test prints both runs.
-    test('a careful auto-player wins most of levels 1-30', () {
+    test('a careful auto-player wins levels 1-30', () {
       final lines = <String>[];
       var wins = 0, hastyWins = 0;
       for (var level = 1; level <= 30; level++) {
@@ -383,7 +316,7 @@ void main() {
         final won = b.phase == ForgePhase.won;
         if (won) wins++;
         final stars = won ? forgeStars(b.hp, b.maxHp) : 0;
-        if (level <= 20) expect(won, isTrue, reason: 'level $level');
+        expect(won, isTrue, reason: 'level $level');
         if (level <= 10) expect(stars, 3, reason: 'level $level');
         final hasty = _autoPlay(level, hasty: true);
         if (hasty.phase == ForgePhase.won) hastyWins++;
@@ -397,8 +330,25 @@ void main() {
       }
       // ignore: avoid_print
       print('${lines.join('\n')}\ncareful $wins/30 · hasty $hastyWins/30');
-      expect(wins, greaterThanOrEqualTo(27));
+      expect(wins, 30);
     });
+
+    // In isolates, as the search is slow.
+    const workers = 4;
+    for (var worker = 0; worker < workers; worker++) {
+      test(
+        'levels 1-150 can be won with 3 stars (part ${worker + 1})',
+        () async {
+          final poor = await Isolate.run(
+            () => [
+              for (var level = 1 + worker; level <= 150; level += workers)
+                if (!_hasThreeStarLine(level)) level,
+            ],
+          );
+          expect(poor, isEmpty);
+        },
+      );
+    }
   });
 
   group('Game', () {
@@ -441,7 +391,7 @@ void main() {
         game.tapAt(game.trayDieRect(2).center);
         game.render(canvas);
         while (game.battle.phase == ForgePhase.placing) {
-          _placeBest(game.battle);
+          CarefulForgeBot().placeBest(game.battle);
           game.fire();
           game.update(0.3);
         }
@@ -460,7 +410,7 @@ void main() {
     test('reports a win with stars and a loss with a reason', () {
       final won = DiceForgeGame(_setup(1));
       for (var i = 0; i < 50 && won.result.value == null; i++) {
-        _placeBest(won.battle);
+        CarefulForgeBot().placeBest(won.battle);
         won.fire();
       }
       expect(won.result.value?.won, isTrue);
