@@ -283,20 +283,20 @@ class BoltOutPainter {
     canvas.drawCircle(at, r, _fill);
     _fill.color = const Color(0x33FFFFFF);
     canvas.drawCircle(at - Offset(r * 0.25, r * 0.25), r * 0.45, _fill);
-    // The screw slot.
-    _stroke
-      ..strokeWidth = max(1.5, r * 0.16)
-      ..color = symbolColorOn(color);
-    final d = Offset(cos(pi / 4 + spin), sin(pi / 4 + spin)) * r * 0.62;
-    canvas.drawLine(at - d, at + d, _stroke);
-    if (game.setup.style.showShapes) {
-      _fill.color = symbolColorOn(color);
-      final c = at + Offset(r * 0.42, r * 0.42);
-      drawColorSymbol(canvas, spec.color, c, r * 0.42, _fill);
+    final shut = spec.locked && game.board.keysLeft > 0;
+    if (game.setup.style.showShapes && spin == 0 && !shut) {
+      _boltShape(canvas, game, spec.color, at, r * 1.05);
+    } else {
+      _slot(canvas, at, r, spin, symbolColorOn(color));
     }
     if (spec.key) _keyMark(canvas, at, r);
-    if (spec.locked && game.board.keysLeft > 0) {
+    if (shut) {
       _lockMark(canvas, at, r);
+      if (!game.setup.style.showShapes) return;
+      // On a badge, as the padlock covers the middle.
+      final badge = at + Offset(r, r) * 0.6;
+      canvas.drawCircle(badge, r * 0.5, _fill..color = color);
+      _boltShape(canvas, game, spec.color, badge, r * 0.65);
     } else if (spec.locked) {
       final t = game.clock - game.unlockedAt;
       if (t >= 0 && t < 0.5) {
@@ -306,6 +306,27 @@ class BoltOutPainter {
         canvas.drawCircle(at, r * (1.1 + t), _stroke);
       }
     }
+  }
+
+  /// The color's shape on a bolt head, in place of the screw slot.
+  void _boltShape(
+    Canvas canvas,
+    BoltOutGame game,
+    int colorId,
+    Offset at,
+    double size,
+  ) {
+    final palette = game.setup.style.palette;
+    _fill.color = symbolColorOn(palette[colorId % palette.length]);
+    drawColorSymbol(canvas, colorId, at, size, _fill);
+  }
+
+  void _slot(Canvas canvas, Offset at, double r, double spin, Color ink) {
+    _stroke
+      ..strokeWidth = max(1.5, r * 0.16)
+      ..color = ink;
+    final d = Offset(cos(pi / 4 + spin), sin(pi / 4 + spin)) * r * 0.62;
+    canvas.drawLine(at - d, at + d, _stroke);
   }
 
   void _keyMark(Canvas canvas, Offset at, double r) {

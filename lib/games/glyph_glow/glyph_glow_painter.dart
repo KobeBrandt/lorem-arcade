@@ -202,7 +202,11 @@ class GlyphGlowPainter {
         glyphPaletteIndex(ink),
         r.center,
         r.width * 0.3,
-        _fill..color = AppColors.textOnAccent.withValues(alpha: 0.55),
+        // Half of the shape lies on the highlight.
+        _fill
+          ..color = symbolColorOn(
+            Color.alphaBlend(AppColors.text.withValues(alpha: 0.09), color),
+          ),
       );
     }
   }
@@ -282,7 +286,7 @@ class GlyphGlowPainter {
       Radius.circular(side * 0.3),
     );
     canvas.drawRRect(pill, _fill..color = color.withValues(alpha: alpha));
-    final ink = AppColors.textOnAccent.withValues(alpha: done ? 0.6 : 1);
+    final ink = symbolColorOn(color).withValues(alpha: done ? 0.6 : 1);
     paintCentered(canvas, _text('${clue.length}', font, ink), box.center);
     if (!game.setup.style.showShapes) return;
     drawColorSymbol(
@@ -290,7 +294,7 @@ class GlyphGlowPainter {
       glyphPaletteIndex(clue.ink),
       Offset(pill.right - side * 0.16, pill.top + side * 0.16),
       side * 0.2,
-      _fill..color = AppColors.textOnAccent.withValues(alpha: 0.6),
+      _fill..color = ink,
     );
   }
 }

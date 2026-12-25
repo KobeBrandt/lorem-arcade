@@ -215,68 +215,16 @@ extension _ColorFlowRender on ColorFlowGame {
             slot.center - Offset(glyph.width / 2, glyph.height / 2 - 1),
           );
         } else if (color != Board.rainbow && style.showShapes) {
-          _symbolPaint.color = _markColor(style.palette[color]);
-          _drawSymbol(
+          drawColorSymbol(
             canvas,
             color,
             slot.center + const Offset(0, 2),
             min(slot.width, slot.height) * 0.36,
+            _symbolPaint..color = symbolColorOn(style.palette[color]),
           );
         }
       }
       if (fading) canvas.restore();
-    }
-  }
-
-  /// One shape per color, so colors can be told apart without color vision.
-  void _drawSymbol(Canvas canvas, int colorId, Offset c, double size) {
-    final h = size / 2;
-    switch (colorId) {
-      case 0: // circle
-        canvas.drawCircle(c, h, _symbolPaint);
-      case 1: // triangle
-        canvas.drawPath(
-          ui.Path()
-            ..moveTo(c.dx, c.dy - h)
-            ..lineTo(c.dx + h, c.dy + h * 0.8)
-            ..lineTo(c.dx - h, c.dy + h * 0.8)
-            ..close(),
-          _symbolPaint,
-        );
-      case 2: // square
-        canvas.drawRect(
-          Rect.fromCenter(center: c, width: size * 0.85, height: size * 0.85),
-          _symbolPaint,
-        );
-      case 3: // diamond
-        canvas.drawPath(
-          ui.Path()
-            ..moveTo(c.dx, c.dy - h)
-            ..lineTo(c.dx + h, c.dy)
-            ..lineTo(c.dx, c.dy + h)
-            ..lineTo(c.dx - h, c.dy)
-            ..close(),
-          _symbolPaint,
-        );
-      case 4: // star
-        final path = ui.Path();
-        for (var k = 0; k < 10; k++) {
-          final radius = k.isEven ? h : h * 0.45;
-          final a = -pi / 2 + k * pi / 5;
-          final p = c + Offset(cos(a), sin(a)) * radius;
-          k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-        }
-        canvas.drawPath(path..close(), _symbolPaint);
-      default: // plus
-        final bar = size * 0.3;
-        canvas.drawRect(
-          Rect.fromCenter(center: c, width: size, height: bar),
-          _symbolPaint,
-        );
-        canvas.drawRect(
-          Rect.fromCenter(center: c, width: bar, height: size),
-          _symbolPaint,
-        );
     }
   }
 
@@ -335,8 +283,13 @@ extension _ColorFlowRender on ColorFlowGame {
       final at = _pointOnLoop(b.distance - _blockLength / 2, 0);
       if (!b.locked) {
         if (b.color != Board.rainbow && style.showShapes) {
-          _symbolPaint.color = _markColor(style.palette[b.color]);
-          _drawSymbol(canvas, b.color, at, _channelWidth * 0.5);
+          drawColorSymbol(
+            canvas,
+            b.color,
+            at,
+            _channelWidth * 0.5,
+            _symbolPaint..color = symbolColorOn(style.palette[b.color]),
+          );
         }
         continue;
       }
