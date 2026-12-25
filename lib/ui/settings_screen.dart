@@ -11,7 +11,7 @@ import 'music_section.dart';
 
 /// Public privacy policy page. Google Play requires a link to it inside the app.
 final Uri privacyPolicyUrl = Uri.parse(
-  'https://kbrandt.dev/lorem-arcade/privacy',
+  'https://lorem-arcade.kbrandt.dev/privacy',
 );
 
 /// Opens [url] and reports whether it worked.
