@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'music_synth.dart';
@@ -75,8 +77,13 @@ class MusicPlayer with WidgetsBindingObserver {
   MusicPlayer({
     MusicOutput? output,
     Future<Uint8List> Function(MusicTrack track)? render,
+    this._waitsForGesture = kIsWeb,
   }) : _output = output ?? AudioPlayerMusicOutput(),
        _render = render ?? _renderInBackground;
+
+  /// Browsers refuse sound before the first tap or key of the visit. While
+  /// this is true the music waits for it.
+  bool _waitsForGesture;
 
   final MusicOutput _output;
   final Future<Uint8List> Function(MusicTrack track) _render;
@@ -109,8 +116,31 @@ class MusicPlayer with WidgetsBindingObserver {
 
   double get _effectiveVolume => ducked ? _volume * duckLevel : _volume;
 
-  /// Starts listening to the app going to the background and back.
-  void attach() => WidgetsBinding.instance.addObserver(this);
+  /// Starts listening to the app going to the background and back, and to
+  /// the first tap or key when the music has to wait for one.
+  void attach() {
+    WidgetsBinding.instance.addObserver(this);
+    if (!_waitsForGesture) return;
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  void _onPointer(PointerEvent event) {
+    if (event is PointerUpEvent) _onGesture();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent) _onGesture();
+    return false;
+  }
+
+  void _onGesture() {
+    if (!_waitsForGesture) return;
+    _waitsForGesture = false;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    unawaited(_sync());
+  }
 
   /// Plays [track] at [volume] (0..1), or stops the music when [track] is
   /// null. Never throws.
@@ -158,7 +188,7 @@ class MusicPlayer with WidgetsBindingObserver {
     final change = ++_changes;
     final track = _track;
     if (track == null) return _stop();
-    if (!_foreground) return;
+    if (!_foreground || _waitsForGesture) return;
     if (track == _loaded) return _resume();
     final wav = await _wavFor(track);
     if (wav == null || change != _changes || !_foreground) return;
