@@ -20,6 +20,9 @@ enum GameMode {
   bool get hasLevels =>
       this == levels || this == moves || this == timed || this == beltFull;
 
+  /// Modes that go on without a tap: a clock runs or blocks keep coming.
+  bool get isRealTime => this == timed || this == rush;
+
   LevelConfig configFor(int level) => this == rush
       ? LevelConfig.rush(0)
       : LevelConfig.forLevel(level, beltFull: this == beltFull);

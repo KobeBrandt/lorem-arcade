@@ -160,6 +160,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// A won or failed level has nothing left to resume. Also rebuilds the
   /// tube semantics layer, which only shows while playing.
   void _onHudChanged() {
+    _announceTime();
     final status = _game.hud.value.status;
     if (status == _lastStatus) return;
     _lastStatus = status;
@@ -173,6 +174,17 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final card = _cardLabel(status);
     if (card != null) _announce(card);
     if (mounted) setState(() {});
+  }
+
+  /// Seconds left on the clock at which a screen reader says the time.
+  static const Set<int> _timeCalls = {60, 30, 10};
+  int? _announcedSeconds;
+
+  void _announceTime() {
+    final seconds = _game.hud.value.secondsLeft;
+    if (seconds == _announcedSeconds) return;
+    _announcedSeconds = seconds;
+    if (_timeCalls.contains(seconds)) _announce('$seconds seconds left');
   }
 
   /// What a screen reader says for the card of [status], or null when
@@ -592,6 +604,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   const SizedBox(height: 24),
                   AccentButton(label: 'Resume', onPressed: _resume),
                   const SizedBox(height: 10),
+                  GlassButton(label: 'How to play', onPressed: _openTutorial),
+                  const SizedBox(height: 10),
                   GlassButton(label: 'Home', onPressed: _requestLeave),
                 ],
               ),
@@ -648,6 +662,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       game: game,
       onHome: _requestLeave,
       onRestart: _requestRestart,
+      onRules: _openTutorial,
+      onPause: widget.mode.isRealTime ? _pauseFromButton : null,
       day: _today,
       onHeight: (height) => game.hudHeight = wide ? 0 : height,
       onPickLevel: widget.mode.hasLevels ? _pickLevel : null,
@@ -691,22 +707,28 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       !_showTutorial &&
       !_dialogOpen;
 
+  /// Opens the rules over a running game or the Paused card.
   void _openTutorial() {
-    if (!_playing) return;
+    if (!_playing && !_showPaused) return;
     _game.pause();
     setState(() => _showTutorial = true);
   }
 
-  /// Escape closes the open card, else pauses the game, or leaves when
-  /// nothing runs.
-  void _backKey() {
-    if (_showPaused) return _resume();
-    if (!_playing) {
-      _requestLeave();
-      return;
-    }
+  /// Shows the Paused card and tells screen readers.
+  void _pauseFromButton() {
+    if (!_playing) return;
     _game.pause();
     setState(() => _showPaused = true);
+    _announce('Paused');
+  }
+
+  /// Escape closes the open card, the rules first, else pauses the game,
+  /// or leaves when nothing runs.
+  void _backKey() {
+    if (_showTutorial) return _closeTutorial();
+    if (_showPaused) return _resume();
+    if (_playing) return _pauseFromButton();
+    _requestLeave();
   }
 
   @override
@@ -741,7 +763,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 },
               ),
               if (showTubes) Positioned.fill(child: _tubeSemantics()),
-              if (_showPaused)
+              if (_showPaused && !_showTutorial)
                 Positioned.fill(
                   child: ModalCard(label: 'Paused', child: _pausedCard()),
                 ),
