@@ -148,6 +148,7 @@ List<int> _gunzipLimited(List<int> zipped) {
     return const GZipDecoder().decodeBytes(
       zipped,
       throwOnError: true,
+      verify: true,
       maxOutputSize: backupMaxBytes,
     );
   } on ArchiveLimitException {

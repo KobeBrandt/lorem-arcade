@@ -101,6 +101,32 @@ void main() {
       expect(prefs.containsKey('other'), isFalse);
     });
 
+    test('a code with one wrong character never gives other data', () async {
+      final prefs = await _prefs({
+        ..._saved,
+        for (final id in ['douse', 'icePush', 'kings', 'shikaku']) ...{
+          'level_$id': 12,
+          'stars_${id}_1': 3,
+        },
+      });
+      final saved = snapshotPrefs(prefs);
+      final code = exportBackupCode(prefs);
+      expect(
+        parseBackup('${code.substring(0, 30)}\n${code.substring(30)}').data,
+        saved,
+      );
+      for (var i = backupCodePrefix.length; i < code.length; i++) {
+        for (final other in 'A7z_'.split('')) {
+          final broken = code.replaceRange(i, i + 1, other);
+          try {
+            expect(parseBackup(broken).data, saved, reason: 'at $i: $other');
+          } on BackupException {
+            // Refused, as it should be.
+          }
+        }
+      }
+    });
+
     test('plain backup JSON is accepted too', () async {
       final prefs = await _prefs(_saved);
       final json = exportBackupJson(prefs, now: DateTime.utc(2026, 12, 4));
@@ -132,12 +158,15 @@ void main() {
     });
   });
 
-  test('a key that holds a double is written as one, also when whole', () async {
-    final prefs = await _prefs({'setting_music_volume': 1.0});
-    final json = jsonDecode(exportBackupJson(prefs)) as Map<String, Object?>;
-    final data = json['data']! as Map<String, Object?>;
-    expect(data['setting_music_volume'], {'t': 'double', 'v': 1.0});
-  });
+  test(
+    'a key that holds a double is written as one, also when whole',
+    () async {
+      final prefs = await _prefs({'setting_music_volume': 1.0});
+      final json = jsonDecode(exportBackupJson(prefs)) as Map<String, Object?>;
+      final data = json['data']! as Map<String, Object?>;
+      expect(data['setting_music_volume'], {'t': 'double', 'v': 1.0});
+    },
+  );
 
   group('rejects', () {
     void rejects(String text, String message) => expect(
