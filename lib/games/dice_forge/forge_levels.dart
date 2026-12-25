@@ -38,11 +38,39 @@ const int healFrom = 13;
 /// machine stop growing here too.
 const int toughestFoeLevel = 30;
 
+/// The [ForgeLevel.variant] of levels whose first version was no good: a
+/// careful player lost, or nobody could get 3 stars. The test checks this
+/// up to level 150.
+const Map<int, int> forgeVariants = {
+  29: 1,
+  32: 1,
+  42: 1,
+  44: 1,
+  53: 1,
+  55: 2,
+  59: 1,
+  61: 1,
+  65: 1,
+  69: 1,
+  71: 2,
+  83: 2,
+  93: 1,
+  101: 1,
+  102: 2,
+  117: 2,
+  129: 1,
+  135: 1,
+  140: 1,
+  148: 1,
+  149: 3,
+};
+
 /// Builds level [number] (1-based). The same number always gives the
-/// same level.
-ForgeLevel buildForgeLevel(int number) {
+/// same level. [variant] is only given to look for a better one.
+ForgeLevel buildForgeLevel(int number, {int? variant}) {
   final n = max(1, number);
-  final rng = Random(number * 4931 + 77);
+  final pick = variant ?? forgeVariants[n] ?? 0;
+  final rng = Random(number * 4931 + 77 + pick * 999983);
   final moves = _Moves(
     guard: n >= guardFrom,
     charge: n >= chargeFrom,
@@ -60,6 +88,7 @@ ForgeLevel buildForgeLevel(int number) {
     hp: 24 + min(n, 30) ~/ 2 + (fights - 1) * 6,
     rerolls: n < 4 ? 0 : (n < 22 ? 1 : 2),
     rewards: fights > 1 ? _rewards(n) : const [],
+    variant: pick,
   );
 }
 
