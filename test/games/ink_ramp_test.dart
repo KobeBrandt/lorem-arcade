@@ -352,6 +352,9 @@ void main() {
     await tester.tap(find.text('Go'));
     await tester.pump();
     expect(find.text('Reset'), findsOneWidget);
+    for (var i = 0; i < 10; i++) {
+      game.tick(0.05);
+    }
     await tester.tap(find.text('Reset'));
     await tester.pump();
     expect(find.text('Go'), findsOneWidget);
