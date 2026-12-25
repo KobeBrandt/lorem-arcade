@@ -78,13 +78,14 @@ class MooMunchBoard {
   Cell get startHead => (x: cols ~/ 2, y: rows ~/ 2);
 
   /// Queues a turn for the next steps (at most 2 ahead). A turn back into
-  /// the cow's own neck or into the way it already goes is ignored.
+  /// the cow's own neck or into the way it already goes is ignored; a cow
+  /// that stands still starts to walk the way it faces.
   /// Returns whether the turn was taken.
   bool turn(Heading heading) {
     final last = _turns.isEmpty ? facing : _turns.last;
-    if (heading == last || heading == last.opposite || _turns.length >= 2) {
-      return false;
-    }
+    final starts = !moving && _turns.isEmpty;
+    if (heading == last && !starts) return false;
+    if (heading == last.opposite || _turns.length >= 2) return false;
     _turns.add(heading);
     return true;
   }

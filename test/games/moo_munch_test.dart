@@ -22,11 +22,21 @@ void main() {
       board.carrot = null;
       expect(board.step(), StepOutcome.idle);
       expect(board.turn(Heading.left), isFalse); // into its own neck
-      expect(board.turn(Heading.right), isFalse); // already facing right
       expect(board.turn(Heading.up), isTrue);
       expect(board.step(), StepOutcome.moved);
       expect(board.head, (x: 4, y: 3));
       expect(board.body.length, 3);
+    });
+
+    test('every way but back starts the cow, also after a crash', () {
+      final board = MooMunchBoard(cols: 9, rows: 9)..carrot = null;
+      for (final way in [Heading.right, Heading.up, Heading.down]) {
+        expect(board.turn(Heading.left), isFalse);
+        expect(board.turn(way), isTrue);
+        expect(board.step(), StepOutcome.moved);
+        expect(board.turn(way), isFalse, reason: 'it already goes that way');
+        board.reset();
+      }
     });
 
     test('eating a carrot grows the tail and moves the carrot', () {
