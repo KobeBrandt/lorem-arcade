@@ -860,9 +860,11 @@ void main() {
     final gesture = await tester.startGesture(start);
     await tester.pump();
     expect(game.pouring, isTrue);
+    final before = game.cupX;
     await gesture.moveBy(const Offset(-60, 0));
     await tester.pump();
-    expect(game.cupX, lessThan(shaftWidth / 2));
+    final scale = game.shaftRect.width / shaftWidth;
+    expect(game.cupX, closeTo(before - 60 / scale, 0.01));
     await gesture.up();
     await tester.pump();
     expect(game.pouring, isFalse);
