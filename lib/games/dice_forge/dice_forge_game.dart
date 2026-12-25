@@ -139,7 +139,11 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   static const double _minFoe = 100;
 
   /// Smallest part that still holds its texts and dice wells.
-  static const double minSlotHeight = 76;
+  static const double minSlotHeight = 88;
+
+  /// Where the rule of a part ends, from the top of the part.
+  static const double _ruleBottom = 45;
+  static const double _wellMargin = 10;
 
   /// A machine of three rows with parts at their full height.
   static const double _fullHeight = 760;
@@ -239,7 +243,8 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
   /// Size of a die well inside a part.
   double wellSize(int slot) {
     final r = slotRect(slot);
-    return min(40.0, min(r.height * 0.42, (r.width - 64) / 3 - 6));
+    final underRule = r.height - _ruleBottom - _wellMargin;
+    return min(40.0, min(underRule, (r.width - 64) / 3 - 6));
   }
 
   /// Rectangle of well [index] of part [slot].
@@ -248,7 +253,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     final s = wellSize(slot);
     return Rect.fromLTWH(
       r.left + 10 + index * (s + 6),
-      r.bottom - 10 - s,
+      r.bottom - _wellMargin - s,
       s,
       s,
     );

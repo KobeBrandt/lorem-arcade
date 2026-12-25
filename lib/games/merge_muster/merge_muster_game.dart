@@ -82,9 +82,16 @@ class MergeMusterGame extends ArcadeLevelGame
   static const double _shopHeight = 74;
   static const double _buttonHeight = 56;
 
-  /// Small enough for the Fight button to fit on a short phone.
-  static const double _minCell = 36;
+  static const double _bottom = 12;
+
+  /// With smaller cells than this the shop and the Fight button go beside
+  /// the field, when that leaves more room for it.
+  static const double _smallCell = 36;
   static const double _gap = 10;
+  static const double _shopGap = 8;
+
+  /// Width of the shop and the button beside the field.
+  static const double _sideWidth = 168;
 
   /// The field at its full width, with the shop and the button.
   static const double _fullWidth = 460 + 24;
@@ -95,7 +102,7 @@ class MergeMusterGame extends ArcadeLevelGame
       _shopHeight +
       _gap +
       _buttonHeight +
-      12;
+      _bottom;
 
   @override
   Size get fullSize => const Size(_fullWidth, _fullHeight);
@@ -104,27 +111,84 @@ class MergeMusterGame extends ArcadeLevelGame
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     final w = size.x;
-    final h = size.y;
-    final cw = min(w - 24, 460.0);
-    const below = _captionHeight + _shopHeight + _gap + _buttonHeight + 12;
-    _cell = max(
-      _minCell,
-      min(cw / MusterField.width, (h - _top - below) / MusterField.height),
-    );
-    final fw = _cell * MusterField.width;
-    final fh = _cell * MusterField.height;
-    _field = Rect.fromLTWH((w - fw) / 2, _top, fw, fh);
-    final left = (w - cw) / 2;
-    _caption = Rect.fromLTWH(left, _field.bottom, cw, _captionHeight);
-    _shop = Rect.fromLTWH(left, _caption.bottom, cw, _shopHeight);
-    final n = config.kinds.length;
-    final sw = (cw - (n - 1) * 8) / n;
-    _shopRects = [
-      for (var i = 0; i < n; i++)
-        Rect.fromLTWH(left + i * (sw + 8), _shop.top, sw, _shopHeight),
-    ];
-    _fightRect = Rect.fromLTWH(left, _shop.bottom + _gap, cw, _buttonHeight);
+    final width = min(w - 24, 460.0);
+    final height = size.y - _top - _captionHeight - _bottom;
+    final below = _cellFor(width, height - _shopHeight - _gap - _buttonHeight);
+    final beside = _cellFor(w - 24 - _gap - _sideWidth, height);
+    if (below >= _smallCell || below >= beside) {
+      _layOutBelow(Rect.fromLTWH((w - width) / 2, _top, width, 0), below);
+    } else {
+      _layOutBeside(size, beside);
+    }
     _layoutReady = true;
+  }
+
+  static double _cellFor(double width, double height) =>
+      max(1, min(width / MusterField.width, height / MusterField.height));
+
+  /// The field with the shop and the button under it. [area] gives the
+  /// left edge, the top and the width.
+  void _layOutBelow(Rect area, double cell) {
+    _placeField(area.center.dx, cell);
+    final (left, width) = (area.left, area.width);
+    _caption = Rect.fromLTWH(left, _field.bottom, width, _captionHeight);
+    _shop = Rect.fromLTWH(left, _caption.bottom, width, _shopHeight);
+    _shopRects = _split(_shop, columns: config.kinds.length);
+    _fightRect = Rect.fromLTWH(left, _shop.bottom + _gap, width, _buttonHeight);
+  }
+
+  /// The shop, two cards wide, and the button beside the field.
+  void _layOutBeside(Vector2 size, double cell) {
+    final fieldWidth = cell * MusterField.width;
+    final all = fieldWidth + _gap + _sideWidth;
+    final left = (size.x - all) / 2;
+    final sideFirst = setup.leftHanded;
+    _placeField(
+      left + fieldWidth / 2 + (sideFirst ? _sideWidth + _gap : 0),
+      cell,
+    );
+    _caption = Rect.fromLTWH(left, _field.bottom, all, _captionHeight);
+    final sideLeft = sideFirst ? left : _field.right + _gap;
+    final rows = (config.kinds.length + 1) ~/ 2;
+    final room = _field.height - _gap - _buttonHeight;
+    final shopHeight = min(room, rows * _shopHeight + (rows - 1) * _shopGap);
+    final top = _top + (room - shopHeight) / 2;
+    _shop = Rect.fromLTWH(sideLeft, top, _sideWidth, shopHeight);
+    _shopRects = _split(_shop, columns: 2);
+    _fightRect = Rect.fromLTWH(
+      sideLeft,
+      _shop.bottom + _gap,
+      _sideWidth,
+      _buttonHeight,
+    );
+  }
+
+  void _placeField(double centerX, double cell) {
+    _cell = cell;
+    final width = cell * MusterField.width;
+    _field = Rect.fromLTWH(
+      centerX - width / 2,
+      _top,
+      width,
+      cell * MusterField.height,
+    );
+  }
+
+  /// One card per kind in [area], [columns] beside each other.
+  List<Rect> _split(Rect area, {required int columns}) {
+    final count = config.kinds.length;
+    final rows = (count / columns).ceil();
+    final width = (area.width - (columns - 1) * _shopGap) / columns;
+    final height = (area.height - (rows - 1) * _shopGap) / rows;
+    return [
+      for (var i = 0; i < count; i++)
+        Rect.fromLTWH(
+          area.left + (i % columns) * (width + _shopGap),
+          area.top + (i ~/ columns) * (height + _shopGap),
+          width,
+          height,
+        ),
+    ];
   }
 
   Offset _toScreen(double x, double y) =>
@@ -746,8 +810,8 @@ class MergeMusterGame extends ArcadeLevelGame
         _glass(canvas, r);
         _paint.unit(
           canvas,
-          Offset(rect.center.dx, rect.top + 24),
-          15,
+          Offset(rect.center.dx, rect.top + rect.height * 0.33),
+          min(15, rect.height * 0.21),
           Unit(kind),
           player: true,
           alpha: afford ? 1 : 0.35,
@@ -755,8 +819,9 @@ class MergeMusterGame extends ArcadeLevelGame
         _text.paintCentered(
           canvas,
           '${kind.title} ${kind.price}',
-          Offset(rect.center.dx, rect.bottom - 15),
+          Offset(rect.center.dx, rect.bottom - rect.height * 0.2),
           size: 12,
+          maxWidth: rect.width - 8,
           color: afford ? AppColors.text : AppColors.textMuted,
           weight: FontWeight.w600,
         );
@@ -793,6 +858,7 @@ class MergeMusterGame extends ArcadeLevelGame
       label,
       _fightRect.center,
       size: 18,
+      maxWidth: _fightRect.width - 24,
       color: ready ? AppColors.textOnAccent : AppColors.textMuted,
       weight: FontWeight.w800,
     );
