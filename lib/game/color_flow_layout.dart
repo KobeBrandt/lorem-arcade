@@ -201,7 +201,12 @@ extension _ColorFlowLayout on ColorFlowGame {
           ]),
     ];
     final glyphSize = min(tubeWidth - _tubePad * 2, _slotHeight) * 0.5;
-    _questionPainter = _glyph('?', glyphSize, null, symbolColorOn(_hiddenColor));
+    _questionPainter = _glyph(
+      '?',
+      glyphSize,
+      null,
+      symbolColorOn(_hiddenColor),
+    );
     _lockPainter = _glyph(
       String.fromCharCode(Icons.lock_rounded.codePoint),
       glyphSize,
