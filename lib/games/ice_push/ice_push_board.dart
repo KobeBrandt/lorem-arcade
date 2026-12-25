@@ -87,6 +87,10 @@ class IceState {
   /// the bits of the holes (a level has at most 2).
   static const int _openFlag = 8;
 
+  /// Leads every [layoutKey], so a key also tells how many crates it has.
+  /// Else a filled hole reads like a crate in the first corner.
+  static const int _keyStart = 16;
+
   final int player;
   final List<IceCrate> crates;
   final int filled;
@@ -94,7 +98,7 @@ class IceState {
 
   /// Crates, filled holes and the lock as one number, without the skater.
   int get layoutKey {
-    var key = filled + (open ? _openFlag : 0);
+    var key = _keyStart + filled + (open ? _openFlag : 0);
     for (final crate in crates) {
       key = key * 512 + crate.code;
     }

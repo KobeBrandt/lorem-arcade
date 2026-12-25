@@ -65,6 +65,26 @@ IcePushPuzzle _withLock(IcePushPuzzle p, int ring, Set<int> crates) =>
       colors: p.colors,
     );
 
+/// Breadth-first search that knows a board by its full text.
+int _fewestMoves(IcePushPuzzle puzzle) {
+  String text(IceState s) =>
+      '${s.player} ${[for (final c in s.crates) '${c.cell}/${c.color}']} '
+      '${s.filled} ${s.open}';
+  var front = [puzzle.start];
+  final seen = {text(puzzle.start)};
+  for (var moves = 0; front.isNotEmpty; moves++) {
+    if (front.any(puzzle.isWon)) return moves;
+    front = [
+      for (final state in front)
+        for (final slide in Slide.values)
+          if (puzzle.terrain.move(state, slide)?.after case final after?
+              when seen.add(text(after)))
+            after,
+    ];
+  }
+  return -1;
+}
+
 void main() {
   group('Ice Push rules', () {
     test('the skater slides to the edge or a rock', () {
@@ -139,6 +159,25 @@ void main() {
       final p = _parse(['..C.g', 'P....']);
       expect(solveIcePush(p), [Slide.up, Slide.right]);
       expect(solveIcePush(_parse(['P.C#g'])), isNull);
+    });
+
+    test('a crate in the first corner is no filled hole', () {
+      const corner = IceCrate(0, 0), other = IceCrate(9, 0);
+      final hole = IceState(5, const [other], 1);
+      expect(IceState(5, const [corner, other], 0).key, isNot(hole.key));
+    });
+
+    test('the largest key is exact in a browser', () {
+      final crates = [for (var i = 0; i < 4; i++) IceCrate(80 + i, 3)];
+      final key = IceState(80, crates, 3, open: true).key;
+      expect(key, lessThan(1 << 53));
+    });
+
+    test('par is the fewest moves where two boards once shared a key', () {
+      for (final level in [193, 194, 435, 706, 718]) {
+        final puzzle = generateIcePush(level);
+        expect(puzzle.par, _fewestMoves(puzzle), reason: 'level $level');
+      }
     });
 
     test('stars compare moves with par', () {
