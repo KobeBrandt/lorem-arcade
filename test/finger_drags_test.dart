@@ -153,10 +153,8 @@ void main() {
     await _check(
       tester,
       () => GlyphGlowGame(_setup)..pickTool(cells[start]),
-      (game) => (
-        game.cellRect(row, col).center,
-        game.cellRect(row, col + 2).center,
-      ),
+      (game) =>
+          (game.cellRect(row, col).center, game.cellRect(row, col + 2).center),
       (game) => game.strokeTo,
       (_) => (row, col + 2),
     );
