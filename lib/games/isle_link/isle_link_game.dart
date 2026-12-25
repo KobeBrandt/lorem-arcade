@@ -344,18 +344,20 @@ class IsleLinkGame extends ArcadeLevelGame
     final edge = puzzle.edges[e];
     final from = islandCenter(edge.a), to = islandCenter(edge.b);
     final span = Rect.fromPoints(from, to);
-    // A strip along the water between the islands, half a cell wide.
+    // A strip along the water between the islands, a cell wide; half a
+    // cell where another strip crosses it, so both can be found.
+    final half = puzzle.crossings[e].isEmpty ? cell / 2 : cell / 4;
     final rect = edge.horizontal
         ? Rect.fromLTRB(
             span.left + cell / 2,
-            span.top - cell / 4,
+            span.top - half,
             span.right - cell / 2,
-            span.top + cell / 4,
+            span.top + half,
           )
         : Rect.fromLTRB(
-            span.left - cell / 4,
+            span.left - half,
             span.top + cell / 2,
-            span.left + cell / 4,
+            span.left + half,
             span.bottom - cell / 2,
           );
     return ArcadeSemanticsNode(
