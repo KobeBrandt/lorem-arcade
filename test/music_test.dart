@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/audio/music_player.dart';
 import 'package:lorem_arcade/audio/music_synth.dart';
@@ -199,6 +200,28 @@ void main() {
       expect(player.ducked, isFalse);
       expect(output.volume, 0.8);
     });
+
+    for (final (name, act) in <(String, Future<void> Function(WidgetTester))>[
+      ('tap', (tester) => tester.tapAt(const Offset(50, 50))),
+      ('key', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.tab)),
+    ]) {
+      testWidgets('in a browser waits for the first $name', (tester) async {
+        final waiting = MusicPlayer(
+          output: output,
+          render: _fakeRender,
+          waitsForGesture: true,
+        )..attach();
+        addTearDown(() => tester.binding.removeObserver(waiting));
+        await waiting.apply(MusicTrack.softPad, 0.5);
+        expect(output.calls, isEmpty);
+        await act(tester);
+        await tester.pump();
+        expect(output.calls, ['play 1']);
+        await act(tester);
+        await tester.pump();
+        expect(output.calls, ['play 1']);
+      });
+    }
 
     test('does not duck while nothing plays', () {
       player.duck();

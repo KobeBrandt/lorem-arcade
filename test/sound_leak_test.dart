@@ -18,6 +18,7 @@ void main() {
     final messenger = tester.binding.defaultBinaryMessenger;
     final created = <String>{};
     final released = <String>{};
+    var positionCalls = 0;
     final events = <String, MockStreamHandlerEventSink>{};
     messenger.setMockMethodCallHandler(
       const MethodChannel('xyz.luan/audioplayers.global'),
@@ -42,6 +43,7 @@ void main() {
           events[id]!.success({'event': 'audio.onPrepared', 'value': true});
         }
         if (call.method == 'release') released.add(id);
+        if (call.method == 'getCurrentPosition') positionCalls++;
         return null;
       },
     );
@@ -57,6 +59,7 @@ void main() {
     }
     expect(loaded, isTrue);
     final pooled = created.length;
+    positionCalls = 0;
     for (var i = 0; i < 10; i++) {
       sounds.complete(1);
       await tester.pump(const Duration(milliseconds: 100));
@@ -66,5 +69,6 @@ void main() {
     await tester.pump();
     expect(tester.binding.transientCallbackCount, 0);
     expect(released, hasLength(10));
+    expect(positionCalls, 0);
   });
 }

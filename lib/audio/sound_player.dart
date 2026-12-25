@@ -52,9 +52,9 @@ class SoundPlayer implements GameSounds {
   /// Audio context for every player: game sounds mix with other audio
   /// (such as the user's music) and never take audio focus from it.
   ///
-  /// FlameAudio.createPool and FlameAudio.play set their own default
-  /// context on each player they make, so this context is passed to every
-  /// such call as well as set as the global context.
+  /// FlameAudio.createPool sets its own default context on each player it
+  /// makes, so this context is passed there as well as set as the global
+  /// context.
   static AudioContext gameAudioContext() =>
       AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers)
           .build()
@@ -204,14 +204,15 @@ class SoundPlayer implements GameSounds {
 
   void _play(String file) {
     _guard(() async {
-      final player = await FlameAudio.play(
-        file,
-        audioContext: gameAudioContext(),
-      );
-      // Android never says when a low-latency sound ends. Without this the
-      // player would stay forever and ask for its position every frame.
-      player.positionUpdater = null;
+      // Not FlameAudio.play: its player asks for the position on every
+      // frame, and an answer that comes after the end throws.
+      final player = AudioPlayer()
+        ..positionUpdater = null
+        ..audioCache = FlameAudio.audioCache;
+      // Android never says when a low-latency sound ends.
       Timer(_oneShotLife, () => _guard(player.dispose));
+      await player.setAudioContext(gameAudioContext());
+      await player.play(AssetSource(file), mode: PlayerMode.lowLatency);
       return null;
     });
   }
