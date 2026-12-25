@@ -51,6 +51,16 @@ Future<void> _startTurn(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// Frames the screen draws in [seconds] without a touch.
+Future<int> _framesIn(WidgetTester tester, int seconds) async {
+  var frames = 0;
+  for (var i = 0; i < seconds * 10; i++) {
+    if (tester.binding.hasScheduledFrame) frames++;
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  return frames;
+}
+
 void main() {
   test('Glow Town, Glyph Glow and Spoke Spin have a two-player mode', () {
     expect(
@@ -142,6 +152,39 @@ void main() {
     expect(find.textContaining('Player 1 1, Player 2 2'), findsOneWidget);
     expect(prefs.getKeys(), isEmpty);
   });
+
+  for (final game in [ArcadeGame.glyphGlow, ArcadeGame.glowTown]) {
+    testWidgets('${game.title}: a match rests, and hides the solved board', (
+      tester,
+    ) async {
+      await _openDuel(tester, await _prefs(), game);
+      await _startTurn(tester);
+      await _framesIn(tester, 12);
+      expect(await _framesIn(tester, 3), 0, reason: 'nobody touches it');
+
+      await tester.tapAt(
+        tester.getCenter(find.byType(GameWidget<ArcadeLevelGame>)),
+      );
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      await tester.pump();
+
+      _game(tester).result.value = const ArcadeResult.won(3);
+      await tester.pump();
+      expect(find.text('Tap to start'), findsOneWidget);
+      expect(find.byType(GameWidget<ArcadeLevelGame>), findsNothing);
+      await _framesIn(tester, 5);
+      expect(await _framesIn(tester, 3), 0, reason: 'the card is open');
+
+      await _startTurn(tester);
+      _game(tester).result.value = const ArcadeResult.won(3);
+      await tester.pump();
+      expect(find.text('Rematch'), findsOneWidget);
+      expect(find.byType(GameWidget<ArcadeLevelGame>), findsOneWidget);
+      await _framesIn(tester, 5);
+      expect(await _framesIn(tester, 3), 0, reason: 'the match is over');
+      // A screen reader keeps the game awake.
+    }, semanticsEnabled: false);
+  }
 
   testWidgets('leaving a running match asks first', (tester) async {
     final prefs = await _prefs();
