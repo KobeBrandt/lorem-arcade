@@ -34,6 +34,16 @@ List<int> _movable(ArrowOutBoard board) => [
 ];
 
 void main() {
+  test('no level from 1 to 300 gets stuck without a mistake', () {
+    // Other plays than the ones the generator tries.
+    const seed = 99;
+    final stuck = [
+      for (var level = 1; level <= 300; level++)
+        if (arrowOutCanStick(generateArrowOutPuzzle(level), seed: seed)) level,
+    ];
+    expect(stuck, isEmpty);
+  });
+
   group('Arrow Out rules', () {
     test('a clear block slides out, a blocked one bumps and costs a heart', () {
       // 0 at (0,0) points right at 1 at (0,2), which points up.
