@@ -132,16 +132,19 @@ class _VolumeSlider extends StatelessWidget {
             child: Icon(Icons.volume_down_rounded, color: AppColors.text),
           ),
           Expanded(
-            child: Semantics(
-              label: 'Music volume',
-              child: Slider(
-                value: volume,
-                divisions: _volumeSteps,
-                onChanged: enabled ? settings.setMusicVolume : null,
-                semanticFormatterCallback: (value) =>
-                    '${(value * _percent).round()}%',
-                activeColor: AppColors.accentMint,
-                inactiveColor: AppColors.glassStrong,
+            // Merged, or the slider is an item of its own without a name.
+            child: MergeSemantics(
+              child: Semantics(
+                label: 'Music volume',
+                child: Slider(
+                  value: volume,
+                  divisions: _volumeSteps,
+                  onChanged: enabled ? settings.setMusicVolume : null,
+                  semanticFormatterCallback: (value) =>
+                      '${(value * _percent).round()}%',
+                  activeColor: AppColors.accentMint,
+                  inactiveColor: AppColors.glassStrong,
+                ),
               ),
             ),
           ),

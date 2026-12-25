@@ -6,6 +6,7 @@ import '../progress.dart';
 import '../settings.dart';
 import 'app_theme.dart';
 import 'game_screen.dart';
+import 'escape_to_go_back.dart';
 import 'glass_page.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -109,72 +110,82 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       body: Stack(
         children: [
           const GlowBackground(),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) => ListView(
-                padding: pagePadding(constraints.maxWidth),
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      RoundIconButton(
-                        icon: Icons.bar_chart_rounded,
-                        tooltip: 'Stats',
-                        onPressed: _openStats,
-                      ),
-                      const SizedBox(width: 8),
-                      RoundIconButton(
-                        icon: Icons.palette_outlined,
-                        tooltip: 'Themes',
-                        onPressed: () => _push(
-                          (_) => ThemesScreen(
-                            progress: widget.progress,
-                            settings: widget.settings,
-                            sounds: widget.sounds,
+          EscapeToGoBack(
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) => ListView(
+                  padding: pagePadding(constraints.maxWidth),
+                  children: [
+                    Row(
+                      children: [
+                        const PageBackButton(),
+                        const Spacer(),
+                        RoundIconButton(
+                          icon: Icons.bar_chart_rounded,
+                          tooltip: 'Stats',
+                          onPressed: _openStats,
+                        ),
+                        const SizedBox(width: 8),
+                        RoundIconButton(
+                          icon: Icons.palette_outlined,
+                          tooltip: 'Themes',
+                          onPressed: () => _push(
+                            (_) => ThemesScreen(
+                              progress: widget.progress,
+                              settings: widget.settings,
+                              sounds: widget.sounds,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      RoundIconButton(
-                        icon: Icons.settings_outlined,
-                        tooltip: 'Settings',
-                        onPressed: () => _push(
-                          (_) => SettingsScreen(settings: widget.settings),
+                        const SizedBox(width: 8),
+                        RoundIconButton(
+                          icon: Icons.settings_outlined,
+                          tooltip: 'Settings',
+                          onPressed: () => _push(
+                            (_) => SettingsScreen(settings: widget.settings),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        const Flexible(
-                          child: Text('Color Flow', style: AppText.display),
-                        ),
-                        const SizedBox(width: 12),
-                        StarCountPill(stars: widget.progress.totalStars),
                       ],
                     ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
-                    child: Text('Pick a mode.', style: AppText.body),
-                  ),
-                  for (final mode in GameMode.values) ...[
-                    _ModeCard(
-                      icon: _icons[mode]!,
-                      title: mode.title,
-                      description: mode.description,
-                      status: _status(mode, today),
-                      enabled:
-                          mode != GameMode.daily ||
-                          !widget.progress.dailySolved(today),
-                      onTap: () => _open(mode),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Semantics(
+                              container: true,
+                              header: true,
+                              child: const Text(
+                                'Color Flow',
+                                style: AppText.display,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          StarCountPill(stars: widget.progress.totalStars),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
+                      child: Text('Pick a mode.', style: AppText.body),
+                    ),
+                    for (final mode in GameMode.values) ...[
+                      _ModeCard(
+                        icon: _icons[mode]!,
+                        title: mode.title,
+                        description: mode.description,
+                        status: _status(mode, today),
+                        enabled:
+                            mode != GameMode.daily ||
+                            !widget.progress.dailySolved(today),
+                        onTap: () => _open(mode),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

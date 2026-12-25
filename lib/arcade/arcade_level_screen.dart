@@ -900,14 +900,16 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: Text(
-                _pillText,
-                style: AppText.caption.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.text,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _pillText,
+                  style: AppText.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                  maxLines: 1,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             if (canPick)

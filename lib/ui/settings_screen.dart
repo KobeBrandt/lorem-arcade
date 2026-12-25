@@ -260,13 +260,26 @@ class _MotionChoice extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Reduce motion', style: AppText.title.copyWith(fontSize: 18)),
-          const SizedBox(height: 2),
-          Text(
-            reduced
-                ? 'On: no screen shake, calm wins, still backgrounds.'
-                : 'Off: screen shake, win celebrations, moving backgrounds.',
-            style: AppText.caption,
+          // One item of its own, read right before the choices.
+          Semantics(
+            container: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Reduce motion',
+                  style: AppText.title.copyWith(fontSize: 18),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  reduced
+                      ? 'On: no screen shake, calm wins, still backgrounds.'
+                      : 'Off: screen shake, win celebrations, moving '
+                            'backgrounds.',
+                  style: AppText.caption,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           SegmentedButton<MotionSetting>(

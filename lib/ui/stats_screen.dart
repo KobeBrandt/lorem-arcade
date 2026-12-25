@@ -66,9 +66,12 @@ class StatsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(8, 8, 8, 8),
-          child: Text('Color Flow', style: AppText.title),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          child: Semantics(
+            header: true,
+            child: const Text('Color Flow', style: AppText.title),
+          ),
         ),
         for (final mode in GameMode.values) ...[
           GlassCard(
