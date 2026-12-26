@@ -19,6 +19,7 @@ Future<int?> showLevelPicker(
   required int reached,
   required int current,
   required LevelStars starsOf,
+  List<int> startLevels = const [],
 }) => showModalBottomSheet<int>(
   context: context,
   backgroundColor: AppColors.bgMid,
@@ -29,6 +30,7 @@ Future<int?> showLevelPicker(
     reached: reached,
     current: current,
     starsOf: starsOf,
+    startLevels: startLevels,
     onPick: (level) => Navigator.of(context).pop(level),
   ),
 );
@@ -42,6 +44,7 @@ class LevelPicker extends StatelessWidget {
     required this.current,
     required this.starsOf,
     required this.onPick,
+    this.startLevels = const [],
   });
 
   final String title;
@@ -53,6 +56,37 @@ class LevelPicker extends StatelessWidget {
   final int current;
   final LevelStars starsOf;
   final ValueChanged<int> onPick;
+
+  /// Harder levels to jump to; those already [reached] are left out.
+  final List<int> startLevels;
+
+  List<int> get _ahead => [
+    for (final level in startLevels)
+      if (level > reached) level,
+  ];
+
+  Widget _jumpRow() => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+    child: Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        const Text('Too easy? Start at level', style: AppText.caption),
+        for (final level in _ahead)
+          TextButton(
+            onPressed: () => onPick(level),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.accentMint,
+              minimumSize: const Size.square(minTapTarget),
+            ),
+            child: Text('$level', semanticsLabel: 'Start at level $level'),
+          ),
+      ],
+    ),
+  );
+
+  /// Smallest tap target, in logical pixels.
+  static const double minTapTarget = 48;
 
   /// Widest a level tile grows, in logical pixels.
   static const double tileWidth = 72;
@@ -85,6 +119,7 @@ class LevelPicker extends StatelessWidget {
                 style: AppText.caption,
               ),
             ),
+            if (_ahead.isNotEmpty) _jumpRow(),
             Flexible(
               child: GridView.builder(
                 shrinkWrap: true,
