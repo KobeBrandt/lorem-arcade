@@ -22,17 +22,6 @@ class GlassPage extends StatelessWidget {
   final String title;
   final List<Widget> children;
 
-  /// Shrinks with large text on a small phone, so it is always complete.
-  Widget _title() => Semantics(
-    container: true,
-    header: true,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(title, style: AppText.display, maxLines: 1),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -46,14 +35,7 @@ class GlassPage extends StatelessWidget {
                 builder: (context, constraints) => ListView(
                   padding: pagePadding(constraints.maxWidth),
                   children: [
-                    Row(
-                      children: [
-                        const PageBackButton(),
-                        const SizedBox(width: 16),
-                        Expanded(child: _title()),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
+                    GlassHeader(title: title),
                     ...children,
                   ],
                 ),
@@ -64,6 +46,36 @@ class GlassPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Back button and title above a page.
+class GlassHeader extends StatelessWidget {
+  const GlassHeader({super.key, required this.title});
+
+  final String title;
+
+  /// Shrinks with large text on a small phone, so it is always complete.
+  Widget _title() => Semantics(
+    container: true,
+    header: true,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(title, style: AppText.display, maxLines: 1),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 24),
+    child: Row(
+      children: [
+        const PageBackButton(),
+        const SizedBox(width: 16),
+        Expanded(child: _title()),
+      ],
+    ),
+  );
 }
 
 /// The Back button at the top left of a page.

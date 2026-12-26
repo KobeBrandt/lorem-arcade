@@ -2,19 +2,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../arcade/arcade_catalog.dart';
 import '../arcade/arcade_level_screen.dart';
+import '../arcade/daily_puzzle.dart';
 import '../arcade/duel_catalog.dart';
 import '../arcade/duel_screen.dart';
 import '../game/game_feedback.dart';
+import '../game/game_mode.dart';
 import '../progress.dart';
 import '../settings.dart';
 import 'app_theme.dart';
+import 'day_list_screen.dart';
 import 'glass_page.dart';
 import 'hub_screen.dart';
 
 /// Mode list of a hub game with more than its levels
 /// ([ArcadeGame.hasModes] or [ArcadeDuel.hasDuel]): Levels, Endless when
 /// the game has an endless run, Zen for the real-time games (no lives,
-/// no fail, no stars, nothing saved) and 2 players for the duel games.
+/// no fail, no stars, nothing saved), the daily puzzles of the logic games
+/// and 2 players for the duel games.
 class ArcadeModeScreen extends StatefulWidget {
   const ArcadeModeScreen({
     super.key,
@@ -154,6 +158,30 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
     ),
   );
 
+  /// The puzzles of the day. Each is a one-off, like a shared level.
+  Future<void> _openDays() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DayListScreen(
+        title: 'Daily puzzles',
+        today: DateTime.now(),
+        onOpen: _openDay,
+      ),
+    ),
+  );
+
+  Future<void> _openDay(DateTime day) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ArcadeLevelScreen(
+        game: _game,
+        progress: widget.progress,
+        settings: widget.settings,
+        sounds: widget.sounds,
+        sharedLevel: _game.dailyLevel(day),
+        day: day,
+      ),
+    ),
+  );
+
   Future<void> _open({bool endless = false, bool zen = false}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -209,6 +237,18 @@ class _ArcadeModeScreenState extends State<ArcadeModeScreen> {
             description: _zenText,
             status: 'Just play',
             onTap: () => _open(zen: true),
+          ),
+        ],
+        if (_game.hasDaily) ...[
+          const SizedBox(height: 12),
+          HubCard(
+            icon: Icons.calendar_today_rounded,
+            title: 'Daily puzzle',
+            description:
+                'The same puzzle for everyone today. All earlier days stay '
+                'open.',
+            status: weekdayNames[DateTime.now().weekday - 1],
+            onTap: _openDays,
           ),
         ],
         if (duel != null) ...[

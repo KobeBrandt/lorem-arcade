@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../achievements/unlock_watch.dart';
 import '../game/game_feedback.dart';
+import '../game/game_mode.dart';
 import '../progress.dart';
 import '../settings.dart';
 import '../ui/app_theme.dart';
@@ -86,6 +87,7 @@ class ArcadeLevelScreen extends StatefulWidget {
     this.sounds = const SilentSounds(),
     this.endless = false,
     this.sharedLevel,
+    this.day,
     this.runSeed,
     this.share = shareWithSheet,
     this.zen = false,
@@ -107,6 +109,9 @@ class ArcadeLevelScreen extends StatefulWidget {
   /// Level of a code a friend shared, played as a one-off, or null to
   /// play the level reached.
   final int? sharedLevel;
+
+  /// The day [sharedLevel] is the puzzle of, or null for a level code.
+  final DateTime? day;
 
   /// Seed of a shared endless run, or null for a new random run. Only
   /// with [endless] and a game with [ArcadeGame.hasSeededRuns].
@@ -892,7 +897,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   String get _spokenTitle => widget.endless
       ? '${widget.game.title}, endless run'
       : _oneOff
-      ? '${widget.game.title}, shared level $_level'
+      ? '${widget.game.title}, ${_oneOffText.toLowerCase()}'
       : widget.zen
       ? '${widget.game.title}, Zen, level $_level'
       : '${widget.game.title}, level $_level';
@@ -997,11 +1002,17 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           ),
   );
 
+  /// What a one-off is called: 'Shared level 4' or '26 December 2026'.
+  String get _oneOffText => switch (widget.day) {
+    null => 'Shared level $_level',
+    final day => dayName(day),
+  };
+
   /// Text of the level pill: 'Level 4', 'Shared level 4' or 'Endless'.
   String get _pillText => widget.endless
       ? 'Endless'
       : _oneOff
-      ? 'Shared level $_level'
+      ? _oneOffText
       : 'Level $_level';
 
   /// Smallest tap target of the level pill.

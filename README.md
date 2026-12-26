@@ -418,10 +418,14 @@ the same tray, one after the other; the higher score wins.
 - Remix levels in Kings and Ice Push: every 10th level borrows one twist
   from another game, marked with a "Remix" tag in the top bar and a card
   that names the game it comes from. They count like any other level.
-- Pass and play for two on one phone in Glow Town, Glyph Glow and Spoke
-  Spin (**2 players** on the game's mode list). A hand-over card asks to
+- A daily puzzle in Color Flow, Kings, Shikaku, Isle Link, Loop Turn and
+  Glyph Glow, the same for everyone. Every earlier day stays open, and
+  playing on the day itself earns nothing extra.
+- Pass and play for two on one phone in Kings, Shikaku, Isle Link, Loop
+  Turn, Glyph Glow, Glow Town and Spoke Spin (**2 players** on the game's
+  mode list). A hand-over card asks to
   pass the phone and starts the turn on a tap; the result card names the
-  winner and offers a rematch (in Glow Town and Glyph Glow on a new level,
+  winner and offers a rematch (on a new level, except in Spoke Spin,
   with the other player first). Two-player matches save no stars, levels,
   best runs or achievements.
 - Works offline. No ads, no tracking, no accounts.
