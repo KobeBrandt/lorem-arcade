@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../mastery.dart';
 import '../progress.dart';
 import 'achievement_book.dart';
@@ -16,16 +17,17 @@ class UnlockWatch {
 
   /// 'Silver mastery!' and 'Achievement unlocked: ...', each on a line of
   /// its own after a line break; empty when nothing is new.
-  String get lines {
+  String linesIn(AppLocalizations l10n) {
     final tier = progress.mastery(gameId);
     final gained = AchievementBook.gained(
       _unlocked,
       AchievementBook(progress).unlockedIds,
     );
     return [
-      if (tier.index > _tier.index) '\n${tier.reachedLabel}',
+      if (tier.index > _tier.index)
+        '\n${l10n.tierReached(l10n.tierTitle(tier))}',
       if (gained.isNotEmpty)
-        '\nAchievement unlocked: ${gained.map((a) => a.name).join(', ')}',
+        '\n${l10n.achievementUnlocked(gained.map((a) => a.name).join(', '))}',
     ].join();
   }
 }

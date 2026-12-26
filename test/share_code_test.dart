@@ -5,13 +5,15 @@ import 'package:lorem_arcade/arcade/share_code.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
 
+import 'support/english.dart';
+
 /// Expects [decodeShareCode] to reject [text] with [error].
 void _rejects(String text, ShareCodeError error) => expect(
   () => decodeShareCode(text),
   throwsA(
     isA<ShareCodeException>()
         .having((e) => e.error, 'error', error)
-        .having((e) => e.message, 'message', isNotEmpty),
+        .having((e) => e.message(englishTexts), 'message', isNotEmpty),
   ),
   reason: text,
 );
@@ -63,11 +65,14 @@ void main() {
     });
 
     test('the message names the game and level and holds the code', () {
-      final line = shareMessage(glyph42);
+      final line = shareMessage(glyph42, englishTexts);
       expect(line, contains('level 42 of Glyph Glow'));
       expect(line, contains('LA-GLYPH-42-18'));
       expect(line, isNot(contains('\n')));
-      expect(shareMessage(douseRun), contains('Douse endless run'));
+      expect(
+        shareMessage(douseRun, englishTexts),
+        contains('Douse endless run'),
+      );
     });
   });
 
@@ -91,8 +96,8 @@ void main() {
     });
 
     test('a whole shared message decodes', () {
-      expect(decodeShareCode(shareMessage(glyph42)), glyph42);
-      expect(decodeShareCode(shareMessage(douseRun)), douseRun);
+      expect(decodeShareCode(shareMessage(glyph42, englishTexts)), glyph42);
+      expect(decodeShareCode(shareMessage(douseRun, englishTexts)), douseRun);
     });
   });
 

@@ -856,8 +856,8 @@ class MergeMusterGame extends ArcadeLevelGame
     final n = config.battleCount;
     final label = planning
         ? (n > 1
-              ? 'Fight ${run.battleIndex + 1}/$n · Coins ${run.coins}'
-              : 'Fight · Coins ${run.coins}')
+              ? '${setup.l10n.fightButton} ${run.battleIndex + 1}/$n · Coins ${run.coins}'
+              : '${setup.l10n.fightButton} · Coins ${run.coins}')
         : 'Battle ${run.battleIndex + 1}/$n';
     _text.paintCentered(
       canvas,

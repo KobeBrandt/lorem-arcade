@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../audio/music_track.dart';
 import '../settings.dart';
 import 'app_theme.dart';
@@ -22,16 +23,17 @@ class MusicSection extends StatelessWidget {
     return Column(
       children: [
         _MusicOption(
-          title: 'Off',
-          label: 'Music off',
-          description: 'No background music.',
+          title: context.l10n.off,
+          label: context.l10n.musicOff,
+          description: context.l10n.musicOffAbout,
           icon: Icons.music_off_rounded,
           selected: selected == null,
           onTap: () => settings.selectMusic(null, stars),
         ),
-        for (final track in MusicTrack.values) _trackOption(track, selected),
+        for (final track in MusicTrack.values)
+          _trackOption(context.l10n, track, selected),
         VolumeSlider(
-          label: 'Music volume',
+          label: context.l10n.musicVolume,
           value: settings.musicVolume,
           onChanged: selected == null ? null : settings.setMusicVolume,
         ),
@@ -39,12 +41,16 @@ class MusicSection extends StatelessWidget {
     );
   }
 
-  Widget _trackOption(MusicTrack track, MusicTrack? selected) {
+  Widget _trackOption(
+    AppLocalizations l10n,
+    MusicTrack track,
+    MusicTrack? selected,
+  ) {
     final unlocked = track.unlockedWith(stars);
     return _MusicOption(
-      title: track.title,
-      label: '${track.title} music',
-      description: track.description,
+      title: l10n.trackTitle(track),
+      label: l10n.trackMusic(l10n.trackTitle(track)),
+      description: l10n.trackAbout(track),
       icon: unlocked ? Icons.music_note_rounded : Icons.lock,
       selected: track == selected,
       lockedCost: unlocked ? null : track.cost,
@@ -87,7 +93,7 @@ class _MusicOption extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: !locked,
-      label: locked ? '$label, locked, $cost stars' : label,
+      label: locked ? context.l10n.lockedItem(label, cost) : label,
       hint: description,
       onTap: locked ? null : onTap,
       excludeSemantics: true,

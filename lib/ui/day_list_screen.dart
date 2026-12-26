@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../game/game_mode.dart';
+import '../l10n/l10n.dart';
 import 'app_theme.dart';
 import 'escape_to_go_back.dart';
 import 'glass_page.dart';
@@ -82,8 +82,8 @@ class _DayListScreenState extends State<DayListScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: _DayTile(
-        title: back == 0 ? 'Today' : weekdayNames[day.weekday - 1],
-        date: dayName(day),
+        title: back == 0 ? context.l10n.today : context.l10n.weekday(day),
+        date: context.l10n.dayName(day),
         stars: widget.starsOf?.call(day) ?? 0,
         onTap: () => _open(day),
       ),

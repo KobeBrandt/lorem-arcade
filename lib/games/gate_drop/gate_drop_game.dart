@@ -393,9 +393,9 @@ class GateDropGame extends ArcadeLevelGame
   void stopPour() => pouring = false;
 
   @override
-  List<KeyHelp> get keyHelp => const [
-    KeyHelp('← →', 'Move the cup'),
-    KeyHelp('Space', 'Pour while held'),
+  List<KeyHelp> get keyHelp => [
+    KeyHelp('← →', (l) => l.keyCup),
+    KeyHelp('Space', (l) => l.keyPour),
   ];
 
   @override

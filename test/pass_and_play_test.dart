@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/pass_and_play.dart';
 
+import 'support/english.dart';
+
 void main() {
   group('Seat', () {
     test('names the players and finds the other one', () {

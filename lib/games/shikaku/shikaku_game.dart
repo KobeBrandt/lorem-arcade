@@ -61,8 +61,11 @@ class ShikakuGame extends ArcadeLevelGame
   bool get hasProgress => board.drawn > 0;
 
   @override
-  TurnScore get turnScore =>
-      SolveRun.timed(slips: board.mistakes, seconds: playTime, word: 'mistake');
+  TurnScore get turnScore => SolveRun.timed(
+    slips: board.mistakes,
+    seconds: playTime,
+    countIn: mistakesIn,
+  );
 
   @override
   bool get canResume => true;

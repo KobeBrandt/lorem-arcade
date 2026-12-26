@@ -1,20 +1,29 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../l10n/l10n.dart';
+
 /// A shortcut every game shares.
 enum GameCommand {
-  back('Esc', 'Pause or go back'),
-  restart('R', 'Restart'),
-  undo('Z', 'Undo'),
-  hint('H', 'Hint'),
-  rules('?', 'How to play');
+  back('Esc'),
+  restart('R'),
+  undo('Z'),
+  hint('H'),
+  rules('?');
 
-  const GameCommand(this.keyName, this.action);
+  const GameCommand(this.keyName);
 
   final String keyName;
-  final String action;
 
-  KeyHelp get help => KeyHelp(keyName, action);
+  KeyHelp get help => KeyHelp(keyName, _action);
+
+  String _action(AppLocalizations l10n) => switch (this) {
+    back => l10n.keyBack,
+    restart => l10n.restart,
+    undo => l10n.undo,
+    hint => l10n.hintWord,
+    rules => l10n.howToPlay,
+  };
 
   /// The shortcut of [event], or null. "?" goes by its character: the key
   /// it sits on differs per keyboard layout.
@@ -35,7 +44,7 @@ class KeyHelp {
   const KeyHelp(this.keys, this.action);
 
   final String keys;
-  final String action;
+  final L10nText action;
 }
 
 /// Handles a key of the game itself, pressed ([down]) or let go. Returns

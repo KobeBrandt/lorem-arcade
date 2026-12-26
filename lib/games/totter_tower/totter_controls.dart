@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../ui/app_theme.dart';
 
@@ -28,13 +29,13 @@ class TotterControls extends StatelessWidget {
         children: handed([
           RoundIconButton(
             icon: Icons.rotate_right_rounded,
-            tooltip: 'Turn',
+            tooltip: context.l10n.keyTurn,
             onPressed: onRotate,
           ),
           const SizedBox(width: 56),
           RoundIconButton(
             icon: Icons.arrow_downward_rounded,
-            tooltip: 'Drop',
+            tooltip: context.l10n.keyDrop,
             onPressed: onDrop,
           ),
         ], leftHanded: leftHanded),

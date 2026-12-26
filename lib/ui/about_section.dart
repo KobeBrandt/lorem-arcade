@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../app_info.dart';
 import 'app_theme.dart';
 
@@ -27,28 +28,28 @@ class AboutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      const _AboutRow(
+      _AboutRow(
         icon: Icons.info_outline_rounded,
-        title: 'Version $appVersion',
+        title: context.l10n.versionLabel(appVersion),
         subtitle: appLegalese,
       ),
       _AboutRow(
         icon: Icons.description_outlined,
-        title: 'Licences',
-        subtitle: 'Of the app, its fonts and its packages.',
+        title: context.l10n.licences,
+        subtitle: context.l10n.licencesAbout,
         onTap: () => _showLicences(context),
       ),
       _AboutRow(
         icon: Icons.code_rounded,
-        title: 'Source code and new versions',
-        subtitle: 'Opens in your browser.',
+        title: context.l10n.sourceCode,
+        subtitle: context.l10n.opensInBrowser,
         opensBrowser: true,
         onTap: () => _open(context, sourceUrl),
       ),
       _AboutRow(
         icon: Icons.privacy_tip_outlined,
-        title: 'Privacy policy',
-        subtitle: 'Opens in your browser.',
+        title: context.l10n.privacyPolicy,
+        subtitle: context.l10n.opensInBrowser,
         opensBrowser: true,
         onTap: () => _open(context, privacyPolicyUrl),
       ),
@@ -58,6 +59,7 @@ class AboutSection extends StatelessWidget {
   /// Opens [url] in the browser, or shows it when that fails.
   Future<void> _open(BuildContext context, Uri url) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     var opened = false;
     try {
       opened = await openUrl(url);
@@ -65,9 +67,7 @@ class AboutSection extends StatelessWidget {
       opened = false;
     }
     if (opened) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text('Could not open browser. Visit $url')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.browserFailed(url))));
   }
 }
 

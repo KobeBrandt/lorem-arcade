@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../l10n/l10n.dart';
 import '../game/game_feedback.dart';
 import 'game_keys.dart';
 
@@ -23,6 +24,7 @@ class ArcadeSetup {
     this.pace = 1,
     this.inMatch = false,
     this.textScaler = TextScaler.noScaling,
+    this.texts,
   });
 
   /// 1-based level number. Levels get harder as it grows.
@@ -71,6 +73,12 @@ class ArcadeSetup {
   /// The player's text size for text drawn on the canvas, see
   /// [canvasTextScaler].
   final TextScaler textScaler;
+
+  /// Looks up the texts in the language of the app, or null for English.
+  /// Called on use: a game is built before its screen has a language.
+  final AppLocalizations Function()? texts;
+
+  AppLocalizations get l10n => texts?.call() ?? englishTexts;
 
   /// The same without sounds and haptics, to replay a saved level.
   ArcadeSetup get silent => ArcadeSetup(

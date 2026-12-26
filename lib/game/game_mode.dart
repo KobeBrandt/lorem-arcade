@@ -3,18 +3,13 @@ import 'dart:math';
 import 'level_config.dart';
 
 enum GameMode {
-  levels('Levels', 'Sort every tube, one level after another.'),
-  moves('Move limit', 'Finish each level within a set number of taps.'),
-  timed('Timed', 'Beat the clock. Bigger levels give more time.'),
-  daily('Daily puzzle', 'One puzzle a day, the same for everyone.'),
-  endless('Endless', 'Boards keep coming. Score a point per sorted tube.'),
-  beltFull('Belt full', 'The loop starts full. Make room before you can tap.'),
-  rush('Rush', 'Blocks keep coming. Fill tubes to clear them.');
-
-  const GameMode(this.title, this.description);
-
-  final String title;
-  final String description;
+  levels,
+  moves,
+  timed,
+  daily,
+  endless,
+  beltFull,
+  rush;
 
   /// Modes that move through numbered levels and save the level reached.
   bool get hasLevels =>
@@ -74,32 +69,3 @@ int dailyLevelFor(DateTime day) => dailyLevels[day.weekday - 1];
 
 /// Date as yyyymmdd, used as the daily seed and the saved solve date.
 int dayKey(DateTime day) => day.year * 10000 + day.month * 100 + day.day;
-
-const List<String> _monthNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-/// [day] as '26 December 2026'.
-String dayName(DateTime day) =>
-    '${day.day} ${_monthNames[day.month - 1]} ${day.year}';
-
-const List<String> weekdayNames = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];

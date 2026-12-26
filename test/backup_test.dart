@@ -11,6 +11,8 @@ import 'package:lorem_arcade/ui/settings_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
+
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
   return SharedPreferences.getInstance();
@@ -172,7 +174,11 @@ void main() {
     void rejects(String text, String message) => expect(
       () => parseBackup(text),
       throwsA(
-        isA<BackupException>().having((e) => e.message, 'message', message),
+        isA<BackupException>().having(
+          (e) => e.message(englishTexts),
+          'message',
+          message,
+        ),
       ),
     );
 
@@ -313,7 +319,7 @@ void main() {
         ),
         throwsA(
           isA<BackupException>().having(
-            (e) => e.message,
+            (e) => e.message(englishTexts),
             'message',
             contains('may have changed'),
           ),
@@ -431,7 +437,7 @@ void main() {
 
     final failures = <String, (BackupPicker, String)>{
       'too large': (
-        () => throw const BackupException('This file is too large.'),
+        () => throw BackupException((_) => 'This file is too large.'),
         'This file is too large.',
       ),
       'not text': (

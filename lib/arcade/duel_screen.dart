@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../game/game_feedback.dart';
 import '../progress.dart';
 import '../settings.dart';
@@ -155,6 +156,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   ArcadeLevelGame _build() {
     final setup = ArcadeSetup(
+      texts: () => context.l10n,
       inMatch: true,
       textScaler: canvasTextScaler(context),
       level: _plan is TurnDuelPlan ? _pick : _rounds.round,
@@ -285,7 +287,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   void _pauseFromButton() {
     if (!_running) return;
     _pause();
-    _announce('Paused');
+    _announce(context.l10n.paused);
   }
 
   void _resume() {
@@ -324,10 +326,10 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
     if (wasRunning) _game?.pauseEngine();
     final ok = await showConfirmDialog(
       context,
-      title: 'Leave this match?',
-      message: 'This two-player match will end.',
-      confirmLabel: 'Leave',
-      cancelLabel: 'Stay',
+      title: context.l10n.leaveMatchTitle,
+      message: context.l10n.leaveMatchAbout,
+      confirmLabel: context.l10n.leave,
+      cancelLabel: context.l10n.stay,
     );
     _dialogOpen = false;
     // The app may have gone to the background (and paused) meanwhile.
@@ -337,75 +339,89 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   // ---------------------------------------------------------------- texts
 
-  String get _title => '${widget.game.title} · 2 players';
+  String get _title => context.l10n.gameTwoPlayers(widget.game.title);
 
   /// Whose turn it is ('Player 2'), or the round and the score of a
   /// round match ('Core 2 · 1 to 0').
   String get _turnLine => switch (_plan) {
-    TurnDuelPlan() => _seat.label,
-    RoundDuelPlan(:final roundName) =>
-      '${_capital(roundName)} ${_rounds.round} · '
-          '${_rounds.winsOf(Seat.one)} to ${_rounds.winsOf(Seat.two)}',
+    TurnDuelPlan() => _nameOf(_seat),
+    RoundDuelPlan() => context.l10n.coreScore(
+      _rounds.round,
+      _rounds.winsOf(Seat.one),
+      _rounds.winsOf(Seat.two),
+    ),
   };
+
+  String _nameOf(Seat seat) => seat.labelIn(context.l10n);
 
   /// The turn line in the player's color in a turn match; a round match
   /// changes hands every shot, so its game shows the shooter.
   Color get _turnColor =>
       _plan is TurnDuelPlan ? seatColor(_seat) : AppColors.textMuted;
 
-  String get _handOverTitle => 'Pass the phone to ${_seat.label}';
+  String get _handOverTitle => context.l10n.passPhone(_nameOf(_seat));
 
-  String get _handOverMessage => switch (_plan) {
-    TurnDuelPlan(:final puzzle, :final rule) => _turnMessage(puzzle, rule),
-    RoundDuelPlan(:final roundName, :final rule) => _roundMessage(
-      roundName,
-      rule,
-    ),
-  };
-
-  String _turnMessage(String puzzle, String rule) {
-    final before = _turns.resultOf(_turns.first);
-    if (before == null) {
-      return '${_seat.label} plays first, then ${_seat.other.label} plays the '
-          'same $puzzle. $rule';
-    }
-    return '${_turns.first.label} is done: ${before.summary}. Now '
-        '${_seat.label} plays the same $puzzle. $rule';
+  String get _handOverMessage {
+    final l10n = context.l10n;
+    return switch (_plan) {
+      TurnDuelPlan(:final puzzle, :final rule) => _turnMessage(
+        puzzle(l10n),
+        rule(l10n),
+      ),
+      RoundDuelPlan(:final rule) => _roundMessage(rule(l10n)),
+    };
   }
 
-  String _roundMessage(String roundName, String rule) {
+  String _turnMessage(String puzzle, String rule) {
+    final l10n = context.l10n;
+    final first = _nameOf(_turns.first);
+    final before = _turns.resultOf(_turns.first);
+    return before == null
+        ? l10n.turnFirst(first, _nameOf(_seat.other), puzzle, rule)
+        : l10n.turnSecond(
+            first,
+            before.summaryIn(l10n),
+            _nameOf(_seat),
+            puzzle,
+            rule,
+          );
+  }
+
+  String _roundMessage(String rule) {
+    final l10n = context.l10n;
     final one = _rounds.winsOf(Seat.one);
     final two = _rounds.winsOf(Seat.two);
+    final leader = one > two ? Seat.one : Seat.two;
     final score = _rounds.round == 1
-        ? 'Best of ${_rounds.maxRounds} ${roundName}s.'
+        ? l10n.bestOfCores(_rounds.maxRounds)
         : one == two
-        ? 'It is $one to $two.'
-        : '${(one > two ? Seat.one : Seat.two).label} leads '
-              '${max(one, two)} to ${min(one, two)}.';
-    return '${_capital(roundName)} ${_rounds.round}. $score '
-        '${_seat.label} shoots first. $rule';
+        ? l10n.scoreEven(one, two)
+        : l10n.scoreLead(_nameOf(leader), max(one, two), min(one, two));
+    return l10n.coreIntro(_rounds.round, score, _nameOf(_seat), rule);
   }
 
   Seat? get _winner => _plan is TurnDuelPlan ? _turns.winner : _rounds.winner;
 
   String get _resultTitle {
     final winner = _winner;
-    return winner == null ? 'A draw' : '${winner.label} wins';
+    return winner == null
+        ? context.l10n.draw
+        : context.l10n.playerWins(_nameOf(winner));
   }
 
   String get _resultMessage => switch (_plan) {
     TurnDuelPlan() => [
       for (final seat in Seat.values)
-        '${seat.label}: ${_turns.resultOf(seat)?.summary ?? '-'}',
+        '${_nameOf(seat)}: '
+            '${_turns.resultOf(seat)?.summaryIn(context.l10n) ?? '-'}',
     ].join('\n'),
-    RoundDuelPlan(:final roundName) =>
-      '${_capital(roundName)}s won: ${Seat.one.label} '
-          '${_rounds.winsOf(Seat.one)}, ${Seat.two.label} '
-          '${_rounds.winsOf(Seat.two)}.',
+    RoundDuelPlan() => context.l10n.coresWon(
+      _nameOf(Seat.one),
+      _rounds.winsOf(Seat.one),
+      _nameOf(Seat.two),
+      _rounds.winsOf(Seat.two),
+    ),
   };
-
-  static String _capital(String word) =>
-      word.isEmpty ? word : word[0].toUpperCase() + word.substring(1);
 
   // ---------------------------------------------------------------- build
 
@@ -525,7 +541,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       children: [
         RoundIconButton(
           icon: Icons.home_rounded,
-          tooltip: 'Home',
+          tooltip: context.l10n.home,
           onPressed: _requestLeave,
         ),
         const SizedBox(width: 12),
@@ -534,13 +550,13 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
         if (_phase == DuelPhase.playing)
           RoundIconButton(
             icon: Icons.pause_rounded,
-            tooltip: 'Pause',
+            tooltip: context.l10n.pause,
             onPressed: _pauseFromButton,
           )
         else
           RoundIconButton(
             icon: Icons.help_outline_rounded,
-            tooltip: 'How to play',
+            tooltip: context.l10n.howToPlay,
             onPressed: _openHowToPlay,
           ),
       ],
@@ -596,7 +612,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
     if (game == null || _hidesBoard) return const SizedBox.expand();
     return Semantics(
       container: true,
-      label: '${widget.game.title}, ${_seat.label}, game',
+      label: context.l10n.duelArea(widget.game.title, _nameOf(_seat)),
       value: _summary,
       child: BoardScaler(
         fullSize: game.fullSize,
@@ -673,7 +689,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
-          AccentButton(label: 'Tap to start', onPressed: _start),
+          AccentButton(label: context.l10n.tapToStart, onPressed: _start),
         ]),
       ),
     ),
@@ -681,12 +697,12 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   Widget _resultCard() => _modal(
     LevelCompleteScreen(
-      pill: '2 players',
+      pill: context.l10n.twoPlayers,
       title: _resultTitle,
       message: _resultMessage,
-      buttonLabel: 'Rematch',
+      buttonLabel: context.l10n.rematch,
       onPressed: _rematch,
-      secondaryLabel: 'Home',
+      secondaryLabel: context.l10n.home,
       onSecondary: () => Navigator.of(context).pop(),
     ),
     '$_resultTitle. $_resultMessage',
@@ -701,22 +717,22 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
         child: _cardFrame([
           Semantics(
             header: true,
-            child: const Text(
-              'Paused',
+            child: Text(
+              context.l10n.paused,
               style: AppText.display,
               textAlign: TextAlign.center,
             ),
           ),
           const SizedBox(height: 24),
-          AccentButton(label: 'Resume', onPressed: _resume),
+          AccentButton(label: context.l10n.resume, onPressed: _resume),
           const SizedBox(height: 10),
-          GlassButton(label: 'How to play', onPressed: _openHowToPlay),
+          GlassButton(label: context.l10n.howToPlay, onPressed: _openHowToPlay),
           const SizedBox(height: 10),
-          GlassButton(label: 'Home', onPressed: _requestLeave),
+          GlassButton(label: context.l10n.home, onPressed: _requestLeave),
         ]),
       ),
     ),
-    'Paused',
+    context.l10n.paused,
   );
 
   Widget _cardFrame(List<Widget> children) => SafeArea(

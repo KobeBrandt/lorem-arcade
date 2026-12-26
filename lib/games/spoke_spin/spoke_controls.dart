@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../ui/app_theme.dart';
 
 /// The fire button under the core. A tap anywhere on the game fires as
@@ -16,7 +17,7 @@ class SpokeControls extends StatelessWidget {
       child: Center(
         child: RoundIconButton(
           icon: Icons.arrow_upward_rounded,
-          tooltip: 'Fire',
+          tooltip: context.l10n.keyFire,
           onPressed: onFire,
         ),
       ),

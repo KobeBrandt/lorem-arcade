@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
 import '../progress.dart';
@@ -73,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final today = DateTime.now();
     return _push(
       (_) => DayListScreen(
-        title: 'Daily puzzles',
+        title: context.l10n.dailyPuzzles,
         today: today,
         starsOf: widget.progress.dailyStars,
         onOpen: (day) => _push<void>(
@@ -111,16 +112,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Progress.keepsState(mode) && p.hasSavedState(mode, today);
     switch (mode) {
       case GameMode.daily:
-        final weekday = weekdayNames[today.weekday - 1];
-        if (p.dailySolved(today)) return '$weekday · solved, play again';
-        return inProgress ? '$weekday · in progress' : weekday;
+        final weekday = context.l10n.weekday(today);
+        if (p.dailySolved(today)) return context.l10n.daySolved(weekday);
+        return inProgress ? context.l10n.withInProgress(weekday) : weekday;
       case GameMode.endless:
-        return 'Best ${p.endlessBest}';
+        return context.l10n.bestScore(p.endlessBest);
       case GameMode.rush:
-        return 'Best ${p.rushBest}';
+        return context.l10n.bestScore(p.rushBest);
       default:
-        final level = 'Level ${p.level(mode)}';
-        return inProgress ? '$level · in progress' : level;
+        final level = context.l10n.levelNumber(p.level(mode));
+        return inProgress ? context.l10n.withInProgress(level) : level;
     }
   }
 
@@ -144,13 +145,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         const Spacer(),
                         RoundIconButton(
                           icon: Icons.bar_chart_rounded,
-                          tooltip: 'Stats',
+                          tooltip: context.l10n.stats,
                           onPressed: _openStats,
                         ),
                         const SizedBox(width: 8),
                         RoundIconButton(
                           icon: Icons.palette_outlined,
-                          tooltip: 'Themes',
+                          tooltip: context.l10n.themes,
                           onPressed: () => _push(
                             (_) => ThemesScreen(
                               progress: widget.progress,
@@ -162,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         const SizedBox(width: 8),
                         RoundIconButton(
                           icon: Icons.settings_outlined,
-                          tooltip: 'Settings',
+                          tooltip: context.l10n.settings,
                           onPressed: () => _push(
                             (_) => SettingsScreen(settings: widget.settings),
                           ),
@@ -189,22 +190,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ],
                       ),
                     ),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
-                      child: Text('Pick a mode.', style: AppText.body),
+                      child: Text(context.l10n.pickMode, style: AppText.body),
                     ),
                     for (final mode in GameMode.values) ...[
                       _ModeCard(
                         icon: _icons[mode]!,
-                        title: mode.title,
-                        description: mode.description,
+                        title: context.l10n.modeTitle(mode),
+                        description: context.l10n.modeAbout(mode),
                         status: _status(mode, today),
                         onTap: () => _open(mode),
                       ),
                       if (mode == GameMode.daily) ...[
                         const SizedBox(height: 8),
                         GlassButton(
-                          label: 'Earlier days',
+                          label: context.l10n.earlierDays,
                           onPressed: _openDays,
                         ),
                       ],

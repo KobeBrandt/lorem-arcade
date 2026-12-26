@@ -350,7 +350,7 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
   }
 
   @override
-  List<KeyHelp> get keyHelp => const [KeyHelp('← ↑ ↓ →', 'Slide')];
+  List<KeyHelp> get keyHelp => [KeyHelp('← ↑ ↓ →', (l) => l.keySlide)];
 
   @override
   bool get hasBoardCursor => false;

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'app_theme.dart';
 import 'glass_page.dart';
 
@@ -65,13 +66,13 @@ class LevelPicker extends StatelessWidget {
       if (level > reached) level,
   ];
 
-  Widget _jumpRow() => Padding(
+  Widget _jumpRow(AppLocalizations l10n) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
     child: Wrap(
       spacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Text('Too easy? Start at level', style: AppText.caption),
+        Text(l10n.tooEasy, style: AppText.caption),
         for (final level in _ahead)
           TextButton(
             onPressed: () => onPick(level),
@@ -79,7 +80,7 @@ class LevelPicker extends StatelessWidget {
               foregroundColor: AppColors.accentMint,
               minimumSize: const Size.square(minTapTarget),
             ),
-            child: Text('$level', semanticsLabel: 'Start at level $level'),
+            child: Text('$level', semanticsLabel: l10n.startAtLevel(level)),
           ),
       ],
     ),
@@ -112,14 +113,14 @@ class LevelPicker extends StatelessWidget {
                 child: Text(title, style: AppText.title),
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
               child: Text(
-                'Play any level you reached again for more stars.',
+                context.l10n.levelPickerAbout,
                 style: AppText.caption,
               ),
             ),
-            if (_ahead.isNotEmpty) _jumpRow(),
+            if (_ahead.isNotEmpty) _jumpRow(context.l10n),
             Flexible(
               child: GridView.builder(
                 shrinkWrap: true,
@@ -160,19 +161,20 @@ class _LevelTile extends StatelessWidget {
 
   static const int maxStars = 3;
 
-  String get _label {
-    final won = stars == 0
-        ? 'not won yet'
-        : '$stars of $maxStars ${stars == 1 ? 'star' : 'stars'}';
-    return 'Level $level, $won${current ? ', playing now' : ''}';
-  }
+  String _label(AppLocalizations l10n) => [
+    l10n.pickedLevelSaid(
+      level,
+      stars == 0 ? l10n.notWonYet : l10n.levelStars(stars, maxStars),
+    ),
+    if (current) l10n.playingNow,
+  ].join(', ');
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadii.tube);
     return Semantics(
       button: true,
-      label: _label,
+      label: _label(context.l10n),
       excludeSemantics: true,
       child: Material(
         color: current ? AppColors.glassStrong : AppColors.glassFillLow,

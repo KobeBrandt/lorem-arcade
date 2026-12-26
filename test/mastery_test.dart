@@ -18,6 +18,8 @@ import 'package:lorem_arcade/ui/mastery_badge.dart';
 import 'package:lorem_arcade/ui/star_road_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
+
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
   return SharedPreferences.getInstance();
@@ -43,7 +45,10 @@ void main() {
       expect(MasteryTier.crown.stars, 90);
       expect(MasteryTier.gold.next, MasteryTier.crown);
       expect(MasteryTier.crown.next, isNull);
-      expect(MasteryTier.silver.reachedLabel, 'Silver mastery!');
+      expect(
+        englishTexts.tierReached(englishTexts.tierTitle(MasteryTier.silver)),
+        'Silver mastery!',
+      );
     });
   });
 
@@ -129,7 +134,7 @@ void main() {
 
   test('star road lists every unlock, '
       'cheapest first', () {
-    final milestones = starMilestones();
+    final milestones = starMilestones(englishTexts);
     final costs = [
       for (final t in BlockTheme.values)
         if (t.cost > 0) t.cost,
@@ -164,7 +169,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(StarRoadScreen), findsOneWidget);
     expect(find.text('Star road'), findsOneWidget);
-    final first = starMilestones().first;
+    final first = starMilestones(englishTexts).first;
     expect(find.text(first.title), findsOneWidget);
     expect(
       find.text('${first.stars - 20} more to ${first.title}'),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/color_symbol.dart';
@@ -33,8 +34,12 @@ class GlyphGlowControls extends StatelessWidget {
             children: handed([
               for (var ink = 1; ink <= inks; ink++) ...[
                 _ToolButton(
-                  label: inks == 1 ? 'Light' : 'Ink ${game.inkShape(ink)}',
-                  caption: inks == 1 ? 'Light' : game.inkShape(ink),
+                  label: inks == 1
+                      ? context.l10n.lightButton
+                      : 'Ink ${game.inkShape(ink)}',
+                  caption: inks == 1
+                      ? context.l10n.lightButton
+                      : game.inkShape(ink),
                   selected: tool == ink,
                   size: _size,
                   onTap: () => game.pickTool(ink),
@@ -43,8 +48,8 @@ class GlyphGlowControls extends StatelessWidget {
                 const SizedBox(width: _gap),
               ],
               _ToolButton(
-                label: 'Cross out',
-                caption: 'Cross',
+                label: context.l10n.crossButton,
+                caption: context.l10n.crossButton,
                 selected: tool == glyphBlank,
                 size: _size,
                 onTap: () => game.pickTool(glyphBlank),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../achievements/achievement.dart';
 import '../achievements/achievement_book.dart';
 import '../achievements/achievement_catalog.dart';
@@ -31,7 +32,9 @@ class AchievementsButton extends StatelessWidget {
       children: [
         RoundIconButton(
           icon: Icons.emoji_events_outlined,
-          tooltip: hasNew ? 'Achievements, new unlocked' : 'Achievements',
+          tooltip: hasNew
+              ? context.l10n.achievementsNew
+              : context.l10n.achievements,
           onPressed: onPressed,
         ),
         if (hasNew)
@@ -106,13 +109,13 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   Widget build(BuildContext context) {
     final titles = _book.titles;
     return GlassPage(
-      title: 'Achievements',
+      title: context.l10n.achievements,
       children: [
         _Header(unlocked: _book.unlockedCount, total: allAchievements.length),
         if (titles.isNotEmpty) ...[
           const SizedBox(height: 16),
           Semantics(
-            label: 'Titles: ${titles.join(', ')}',
+            label: context.l10n.titlesList(titles.join(', ')),
             child: ExcludeSemantics(
               child: Wrap(
                 spacing: 8,
@@ -167,7 +170,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: '$unlocked of $total achievements unlocked',
+    label: context.l10n.achievementsUnlockedOf(unlocked, total),
     child: ExcludeSemantics(
       child: GlassCard(
         padding: const EdgeInsets.all(20),
@@ -188,7 +191,7 @@ class _Header extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            const Text('achievements unlocked', style: AppText.body),
+            Text(context.l10n.achievementsUnlocked, style: AppText.body),
             const SizedBox(height: 12),
             _Bar(value: unlocked, target: total, height: 10),
           ],
@@ -209,7 +212,7 @@ class _NewPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadii.pill),
     ),
     child: Text(
-      'New',
+      context.l10n.newLabel,
       style: AppText.caption.copyWith(
         color: AppColors.textOnAccent,
         fontWeight: FontWeight.w700,
@@ -261,10 +264,11 @@ class _SetSection extends StatelessWidget {
           Semantics(
             button: true,
             expanded: open,
-            label:
-                '${set.title}, $done of $count achievements'
-                '${complete ? ', complete, title ${set.masterTitle}' : ''}'
-                '${freshCount > 0 ? ', $freshCount new' : ''}',
+            label: [
+              context.l10n.setSaid(set.title, done, count),
+              if (complete) context.l10n.setCompleteSaid(set.masterTitle),
+              if (freshCount > 0) context.l10n.freshCount(freshCount),
+            ].join(', '),
             onTap: onToggle,
             excludeSemantics: true,
             child: Material(
@@ -329,9 +333,8 @@ class _SetSection extends StatelessWidget {
                   Expanded(
                     child: Text(
                       complete
-                          ? 'All done! You are a ${set.masterTitle}.'
-                          : 'Unlock all $count for the title '
-                                '${set.masterTitle}.',
+                          ? context.l10n.setDone(set.masterTitle)
+                          : context.l10n.setGoal(count, set.masterTitle),
                       style: AppText.caption,
                     ),
                   ),
@@ -372,10 +375,16 @@ class _AchievementTile extends StatelessWidget {
     final target = achievement.target;
     return Semantics(
       container: true,
-      label:
-          '${achievement.name}. ${achievement.description}, '
-          '$value of $target'
-          '${unlocked ? ', unlocked' : ''}${fresh ? ', new' : ''}',
+      label: [
+        context.l10n.achievementSaid(
+          achievement.name,
+          achievement.description,
+          value,
+          target,
+        ),
+        if (unlocked) context.l10n.unlockedWord,
+        if (fresh) context.l10n.newWord,
+      ].join(', '),
       child: ExcludeSemantics(
         child: Container(
           key: Key('achievement_${achievement.id}'),

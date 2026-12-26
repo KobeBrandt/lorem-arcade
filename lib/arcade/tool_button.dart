@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../ui/app_theme.dart';
 
 /// Space around a row of buttons under the board, the same in every game.
@@ -11,7 +12,7 @@ class ToolButton extends StatelessWidget {
   const ToolButton({
     super.key,
     required this.icon,
-    required this.label,
+    required String this.label,
     required this.onPressed,
     this.enabled = true,
     this.selected,
@@ -22,11 +23,13 @@ class ToolButton extends StatelessWidget {
     required this.onPressed,
     this.enabled = true,
   }) : icon = Icons.undo_rounded,
-       label = 'Undo',
+       label = null,
        selected = null;
 
   final IconData icon;
-  final String label;
+
+  /// The name, or null for that of Undo.
+  final String? label;
   final VoidCallback onPressed;
   final bool enabled;
 
@@ -57,13 +60,15 @@ class ToolButton extends StatelessWidget {
               ),
               child: RoundIconButton(
                 icon: icon,
-                tooltip: label,
+                tooltip: label ?? context.l10n.undo,
                 onPressed: onPressed,
               ),
             ),
             const SizedBox(height: 4),
             // The button already says it.
-            ExcludeSemantics(child: Text(label, style: AppText.caption)),
+            ExcludeSemantics(
+              child: Text(label ?? context.l10n.undo, style: AppText.caption),
+            ),
           ],
         ),
       ),

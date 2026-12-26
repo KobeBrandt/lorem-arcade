@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/audio/sound_pack.dart';
 import 'package:lorem_arcade/audio/sound_player.dart';
 
+import 'support/english.dart';
 import 'support/fake_audio.dart';
 
 void main() {

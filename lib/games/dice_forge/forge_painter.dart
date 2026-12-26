@@ -411,7 +411,7 @@ class ForgePainter {
         placing && battle.rerollsLeft > 0 && sel != null && battle.inTray(sel);
     final rerollLabel = battle.level.rerolls == 0 && battle.rerollsLeft == 0
         ? 'No rerolls'
-        : 'Reroll ×${battle.rerollsLeft}';
+        : '${game.setup.l10n.rerollButton} ×${battle.rerollsLeft}';
     paintButton(
       canvas,
       _texts,

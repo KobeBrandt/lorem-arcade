@@ -16,6 +16,7 @@ import 'package:lorem_arcade/ui/tutorial_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
 import 'support/finders.dart';
 
 ColorFlowGame _gameOf(WidgetTester tester) => tester
@@ -353,7 +354,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         final title = switch (mode) {
-          GameMode.daily => weekdayNames[DateTime.now().weekday - 1],
+          GameMode.daily => englishTexts.weekday(DateTime.now()),
           GameMode.endless => 'Board 1',
           GameMode.rush => 'Rush',
           _ => 'Level 20',
@@ -385,12 +386,12 @@ void main() {
           await tester.tap(byTooltip('How to play'));
         }
         await tester.pump();
-        expect(find.text(tutorialText(mode)), findsOneWidget);
+        expect(find.text(tutorialText(englishTexts, mode)), findsOneWidget);
         expect(game.isPaused, isTrue);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
-        expect(find.text(tutorialText(mode)), findsNothing);
+        expect(find.text(tutorialText(englishTexts, mode)), findsNothing);
         expect(game.isPaused, mode.isRealTime);
         if (!mode.isRealTime) return;
         await tester.tap(find.text('Resume'));

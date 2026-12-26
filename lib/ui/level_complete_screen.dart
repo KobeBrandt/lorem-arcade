@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../celebration.dart';
 import 'app_theme.dart';
 import 'celebration_overlay.dart';
@@ -203,7 +204,7 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
           if (widget.onShowBoard case final onShowBoard?) ...[
             const SizedBox(height: 12),
             _smallButton(
-              'See the board',
+              context.l10n.seeBoard,
               Icons.visibility_rounded,
               onShowBoard,
             ),

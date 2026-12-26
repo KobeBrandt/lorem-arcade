@@ -187,10 +187,10 @@ class TotterTowerGame extends ArcadeLevelGame
   }
 
   @override
-  List<KeyHelp> get keyHelp => const [
-    KeyHelp('← →', 'Move the block'),
-    KeyHelp('↑', 'Turn'),
-    KeyHelp('↓ Space', 'Drop'),
+  List<KeyHelp> get keyHelp => [
+    KeyHelp('← →', (l) => l.keyMove),
+    KeyHelp('↑', (l) => l.keyTurn),
+    KeyHelp('↓ Space', (l) => l.keyDrop),
   ];
 
   @override

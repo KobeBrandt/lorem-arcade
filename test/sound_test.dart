@@ -8,6 +8,8 @@ import 'package:lorem_arcade/audio/wav_synth.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/english.dart';
+
 String _ascii(ByteData data, int offset) =>
     String.fromCharCodes(List.generate(4, (i) => data.getUint8(offset + i)));
 

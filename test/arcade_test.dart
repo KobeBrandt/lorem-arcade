@@ -13,6 +13,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
+
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
   return SharedPreferences.getInstance();
@@ -246,7 +248,11 @@ void main() {
         );
         final realTime = game.create(setup).isRealTime;
         expect(game.hasZen, realTime, reason: game.name);
-        expect(zenRule(game).isNotEmpty, realTime, reason: game.name);
+        expect(
+          zenRule(englishTexts, game).isNotEmpty,
+          realTime,
+          reason: game.name,
+        );
         if (realTime) expect(game.hasModes, isTrue, reason: game.name);
       }
     });

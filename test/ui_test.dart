@@ -16,6 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
+
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
   return SharedPreferences.getInstance();
@@ -217,18 +219,24 @@ void main() {
 
     test('level modes keep progress, runs end', () {
       expect(
-        leaveMessage(GameMode.levels),
+        leaveMessage(englishTexts, GameMode.levels),
         'Your progress on this level is kept.',
       );
       expect(
-        leaveMessage(GameMode.daily),
+        leaveMessage(englishTexts, GameMode.daily),
         'Your progress on this level is kept.',
       );
-      expect(leaveMessage(GameMode.rush), 'This run will end.');
-      expect(leaveMessage(GameMode.endless), 'This run will end.');
-      expect(restartTitle(GameMode.levels), 'Restart this level?');
-      expect(restartTitle(GameMode.endless), 'Skip this board?');
-      expect(restartTitle(GameMode.rush), 'Start a new run?');
+      expect(leaveMessage(englishTexts, GameMode.rush), 'This run will end.');
+      expect(
+        leaveMessage(englishTexts, GameMode.endless),
+        'This run will end.',
+      );
+      expect(
+        restartTitle(englishTexts, GameMode.levels),
+        'Restart this level?',
+      );
+      expect(restartTitle(englishTexts, GameMode.endless), 'Skip this board?');
+      expect(restartTitle(englishTexts, GameMode.rush), 'Start a new run?');
     });
 
     testWidgets('Leave returns true, Stay returns false', (tester) async {
@@ -241,7 +249,7 @@ void main() {
                 await showConfirmDialog(
                   context,
                   title: 'Leave this run?',
-                  message: leaveMessage(GameMode.levels),
+                  message: leaveMessage(englishTexts, GameMode.levels),
                   confirmLabel: 'Leave',
                   cancelLabel: 'Stay',
                 ),

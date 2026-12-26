@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../game/color_flow_game.dart';
 import '../game/game_mode.dart';
 import 'app_theme.dart';
@@ -13,25 +14,25 @@ bool leaveNeedsConfirm({
 
 /// Body of the leave dialog: level modes keep their saved state, unless
 /// an earlier level is played again ([kept] is false).
-String leaveMessage(GameMode mode, {bool kept = true}) =>
+String leaveMessage(AppLocalizations l10n, GameMode mode, {bool kept = true}) =>
     mode == GameMode.rush || mode == GameMode.endless
-    ? 'This run will end.'
+    ? l10n.runWillEnd
     : kept
-    ? 'Your progress on this level is kept.'
-    : 'Your progress in this level will be lost.';
+    ? l10n.progressKept
+    : l10n.progressLost;
 
 /// Title of the restart dialog for the HUD's round button.
-String restartTitle(GameMode mode) => switch (mode) {
-  GameMode.endless => 'Skip this board?',
-  GameMode.rush => 'Start a new run?',
-  _ => 'Restart this level?',
+String restartTitle(AppLocalizations l10n, GameMode mode) => switch (mode) {
+  GameMode.endless => l10n.skipBoardTitle,
+  GameMode.rush => l10n.newRunTitle,
+  _ => l10n.restartLevelTitle,
 };
 
 /// Body of the restart dialog.
-String restartMessage(GameMode mode) => switch (mode) {
-  GameMode.endless => 'You get a new board. Your score is kept.',
-  GameMode.rush => 'This run ends and a new one starts.',
-  _ => 'This level starts over from the beginning.',
+String restartMessage(AppLocalizations l10n, GameMode mode) => switch (mode) {
+  GameMode.endless => l10n.skipBoardAbout,
+  GameMode.rush => l10n.newRunAbout,
+  _ => l10n.levelStartsOver,
 };
 
 /// Glass dialog with a title, a message and two buttons. The accent
@@ -102,7 +103,7 @@ Future<bool> showConfirmDialog(
   required String title,
   required String message,
   required String confirmLabel,
-  String cancelLabel = 'Cancel',
+  String? cancelLabel,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -111,7 +112,7 @@ Future<bool> showConfirmDialog(
       title: title,
       message: message,
       confirmLabel: confirmLabel,
-      cancelLabel: cancelLabel,
+      cancelLabel: cancelLabel ?? context.l10n.cancel,
       onConfirm: () => Navigator.of(context).pop(true),
       onCancel: () => Navigator.of(context).pop(false),
     ),

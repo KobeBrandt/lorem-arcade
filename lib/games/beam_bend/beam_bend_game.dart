@@ -406,7 +406,7 @@ class BeamBendGame extends ArcadeLevelGame
   /// Nodes for every cell (a tap places or flips, a long press takes a
   /// piece back) and the tray slots (a tap picks one).
   @override
-  List<KeyHelp> get keyHelp => const [KeyHelp('Backspace', 'Remove a piece')];
+  List<KeyHelp> get keyHelp => [KeyHelp('Backspace', (l) => l.keyRemove)];
 
   @override
   List<ArcadeSemanticsNode> get semanticsNodes {

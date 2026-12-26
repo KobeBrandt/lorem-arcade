@@ -2,13 +2,15 @@
 /// phone and take turns. Nothing of a two-player match is saved.
 library;
 
+import '../l10n/l10n.dart';
+
 /// One of the two players at the phone.
 enum Seat {
   one,
   two;
 
   /// Friendly name: 'Player 1' or 'Player 2'.
-  String get label => 'Player ${index + 1}';
+  String labelIn(AppLocalizations l10n) => l10n.seatName(index + 1);
 
   /// The other player.
   Seat get other => this == one ? two : one;
@@ -23,7 +25,7 @@ abstract class TurnScore {
   int against(covariant TurnScore other);
 
   /// A short line for the result card, for example 'Score 42'.
-  String get summary;
+  String summaryIn(AppLocalizations l10n);
 }
 
 /// A game that one player plays as a whole turn of a [TurnMatch]: once
@@ -48,8 +50,17 @@ class PointsScore extends TurnScore {
   int against(PointsScore other) => points.compareTo(other.points);
 
   @override
-  String get summary => 'Score $points';
+  String summaryIn(AppLocalizations l10n) => l10n.scoreIs(points);
 }
+
+/// Says a count in words, such as '2 slips'.
+typedef CountText = String Function(AppLocalizations l10n, int count);
+
+String slipsIn(AppLocalizations l10n, int count) => l10n.slipCount(count);
+
+String mistakesIn(AppLocalizations l10n, int count) => l10n.mistakeCount(count);
+
+String tapsIn(AppLocalizations l10n, int count) => l10n.tapCount(count);
 
 /// One player's solve of a puzzle: what counts against it and the time
 /// taken.
@@ -57,7 +68,7 @@ class SolveRun extends TurnScore {
   const SolveRun({
     required this.slips,
     required this.tenths,
-    this.word = 'slip',
+    this.countIn = slipsIn,
   });
 
   /// [seconds] rounded down to tenths, as the result card shows them, so
@@ -65,14 +76,14 @@ class SolveRun extends TurnScore {
   SolveRun.timed({
     required this.slips,
     required double seconds,
-    this.word = 'slip',
+    this.countIn = slipsIn,
   }) : tenths = (seconds * 10).floor();
 
   /// Wrong moves, or every tap in a game without wrong moves.
   final int slips;
 
-  /// What one of [slips] is called.
-  final String word;
+  /// Says how many [slips] there are: '2 slips' or '2 mistakes'.
+  final CountText countIn;
 
   /// Time taken, in tenths of a second.
   final int tenths;
@@ -85,8 +96,8 @@ class SolveRun extends TurnScore {
   }
 
   @override
-  String get summary =>
-      '$slips $word${slips == 1 ? '' : 's'} · ${formatTenths(tenths)}';
+  String summaryIn(AppLocalizations l10n) =>
+      '${countIn(l10n, slips)} · ${formatTenths(tenths)}';
 }
 
 /// [tenths] of a second as '42.5 s' or '1:02.5'.

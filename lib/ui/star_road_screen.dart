@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../audio/music_track.dart';
 import '../audio/sound_pack.dart';
 import '../celebration.dart';
@@ -23,18 +24,23 @@ class StarMilestone {
 /// Every unlock bought with total stars, cheapest first. Read from the
 /// themes, backgrounds, celebrations, sound packs and music tracks, so a new one shows up here by
 /// itself.
-List<StarMilestone> starMilestones() {
+List<StarMilestone> starMilestones(AppLocalizations l10n) {
   final list = [
     for (final theme in BlockTheme.values)
-      if (theme.cost > 0) StarMilestone('${theme.title} theme', theme.cost),
+      if (theme.cost > 0)
+        StarMilestone(l10n.themeUnlock(l10n.themeTitle(theme)), theme.cost),
     for (final bg in BackgroundTheme.values)
-      if (bg.cost > 0) StarMilestone('${bg.title} background', bg.cost),
+      if (bg.cost > 0)
+        StarMilestone(l10n.backgroundUnlock(l10n.backgroundTitle(bg)), bg.cost),
     for (final c in Celebration.values)
-      if (c.cost > 0) StarMilestone('${c.title} celebration', c.cost),
+      if (c.cost > 0)
+        StarMilestone(l10n.celebrationUnlock(l10n.celebrationTitle(c)), c.cost),
     for (final pack in SoundPack.values)
-      if (pack.cost > 0) StarMilestone('${pack.title} sounds', pack.cost),
+      if (pack.cost > 0)
+        StarMilestone(l10n.packUnlock(l10n.packTitle(pack)), pack.cost),
     for (final track in MusicTrack.values)
-      if (track.cost > 0) StarMilestone('${track.title} music', track.cost),
+      if (track.cost > 0)
+        StarMilestone(l10n.trackMusic(l10n.trackTitle(track)), track.cost),
   ];
   list.sort((a, b) => a.stars.compareTo(b.stars));
   return list;
@@ -63,13 +69,13 @@ class StarRoadScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stars = progress.totalStars;
-    final milestones = starMilestones();
+    final milestones = starMilestones(context.l10n);
     return GlassPage(
-      title: 'Star road',
+      title: context.l10n.starRoad,
       children: [
         _NextCard(stars: stars, milestones: milestones),
         const SizedBox(height: 24),
-        const _Header('Unlocks'),
+        _Header(context.l10n.unlocks),
         const SizedBox(height: 8),
         GlassCard(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -86,12 +92,15 @@ class StarRoadScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        const _Header('Mastery'),
+        _Header(context.l10n.mastery),
         const SizedBox(height: 4),
         Text(
-          'Stars in one game: Bronze ${MasteryTier.bronze.stars}, '
-          'Silver ${MasteryTier.silver.stars}, Gold ${MasteryTier.gold.stars}. '
-          'Crown: levels 1-${MasteryTier.crownLevels} all at 3 stars.',
+          context.l10n.masteryAbout(
+            MasteryTier.bronze.stars,
+            MasteryTier.silver.stars,
+            MasteryTier.gold.stars,
+            MasteryTier.crownLevels,
+          ),
           style: AppText.caption,
         ),
         const SizedBox(height: 12),
@@ -153,8 +162,8 @@ class _NextCard extends StatelessWidget {
         ? 1.0
         : ((stars - from) / (next.stars - from)).clamp(0.0, 1.0);
     final text = next == null
-        ? 'Every unlock reached.'
-        : '${next.stars - stars} more to ${next.title}';
+        ? context.l10n.everyUnlock
+        : context.l10n.starsToNext(next.stars - stars, next.title);
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +175,10 @@ class _NextCard extends StatelessWidget {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('$stars stars', style: AppText.display),
+                  child: Text(
+                    context.l10n.starCount(stars),
+                    style: AppText.display,
+                  ),
                 ),
               ),
             ],
@@ -176,8 +188,8 @@ class _NextCard extends StatelessWidget {
           const SizedBox(height: 10),
           Semantics(
             label: next == null
-                ? 'All unlocks reached'
-                : '$stars of ${next.stars} stars to ${next.title}',
+                ? context.l10n.allUnlocks
+                : context.l10n.starsOfNext(stars, next.stars, next.title),
             child: ExcludeSemantics(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -217,9 +229,11 @@ class _RoadStop extends StatelessWidget {
       child: Container(width: 3, color: visible ? color : Colors.transparent),
     );
     return Semantics(
-      label:
-          '${milestone.title}, ${milestone.stars} stars, '
-          '${reached ? 'unlocked' : 'locked'}',
+      label: context.l10n.milestoneSaid(
+        milestone.title,
+        milestone.stars,
+        reached ? context.l10n.unlockedWord : context.l10n.lockedWord,
+      ),
       excludeSemantics: true,
       child: IntrinsicHeight(
         child: Row(
@@ -287,13 +301,15 @@ class _MasteryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final next = tier.next;
     final nextText = next == null
-        ? 'Mastered'
+        ? context.l10n.mastered
         : next == MasteryTier.crown
-        ? 'Crown: all 3 ★'
+        ? context.l10n.crownAbout
         : '$stars / ${next.stars} ★';
-    final tierText = tier == MasteryTier.none ? 'No tier' : tier.title;
+    final tierText = tier == MasteryTier.none
+        ? context.l10n.noTier
+        : context.l10n.tierTitle(tier);
     return Semantics(
-      label: '${game.title}, $tierText, $stars stars',
+      label: context.l10n.gameMastery(game.title, tierText, stars),
       excludeSemantics: true,
       child: GlassCard(
         padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),

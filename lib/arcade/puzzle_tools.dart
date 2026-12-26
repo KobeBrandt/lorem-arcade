@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../ui/app_theme.dart';
 import 'arcade_level_game.dart';
 import 'tool_button.dart';
@@ -163,7 +164,7 @@ void playHint(BuildContext context, PuzzleTools game) {
   unawaited(
     SemanticsService.sendAnnouncement(
       View.of(context),
-      'Hint: ${game.hintWords}',
+      context.l10n.hintSaid(game.hintWords),
       Directionality.of(context),
     ),
   );
@@ -190,8 +191,8 @@ class PuzzleToolBar extends StatelessWidget {
           ToolButton(
             icon: Icons.lightbulb_outline_rounded,
             label: game.hintsUsed == 0
-                ? 'Hint, max ${PuzzleTools.maxStarsWithHint} stars'
-                : 'Hint, ${game.hintsUsed} used',
+                ? context.l10n.hintMaxStars(PuzzleTools.maxStarsWithHint)
+                : context.l10n.hintsUsed(game.hintsUsed),
             enabled: game.toolsOpen,
             onPressed: () => playHint(context, game),
           ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/tool_button.dart';
 import '../../ui/app_theme.dart';
@@ -28,13 +29,15 @@ class InkRampControls extends StatelessWidget {
               const SizedBox(width: _gap),
               ToolButton(
                 icon: Icons.delete_outline_rounded,
-                label: 'Clear',
+                label: context.l10n.clearButton,
                 onPressed: game.clear,
               ),
               const SizedBox(width: _gap),
               Expanded(
                 child: AccentButton(
-                  label: drawing ? 'Go' : 'Reset',
+                  label: drawing
+                      ? context.l10n.goButton
+                      : context.l10n.resetButton,
                   onPressed: drawing ? game.go : game.tapReset,
                   singleLine: true,
                 ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/l10n.dart';
 import '../hub/hub_game.dart';
 import '../progress.dart';
 import '../settings.dart';
@@ -42,43 +43,41 @@ class SettingsScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => GlassPage(
-        title: 'Settings',
+        title: context.l10n.settings,
         children: [
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
               children: [
                 _Toggle(
-                  title: 'Vibration',
-                  subtitle: 'On taps and wins.',
+                  title: context.l10n.vibration,
+                  subtitle: context.l10n.vibrationAbout,
                   value: settings.haptics,
                   onChanged: settings.setHaptics,
                 ),
                 _Toggle(
-                  title: 'Sound',
-                  subtitle: 'Sound effects while playing.',
+                  title: context.l10n.sound,
+                  subtitle: context.l10n.soundAbout,
                   value: settings.sound,
                   onChanged: settings.setSound,
                 ),
                 VolumeSlider(
-                  label: 'Sound volume',
+                  label: context.l10n.soundVolume,
                   value: settings.soundVolume,
                   onChanged: settings.sound ? settings.setSoundVolume : null,
                 ),
                 _Toggle(
-                  title: 'Color-blind palette',
-                  subtitle:
-                      'Colors that are easier to tell apart, with shapes. Replaces the '
-                      'theme.',
+                  title: context.l10n.colorBlind,
+                  subtitle: context.l10n.colorBlindAbout,
                   value: settings.colorBlind,
                   onChanged: settings.setColorBlind,
                 ),
                 _MotionChoice(settings: settings),
                 _SpeedChoice(settings: settings),
+                _LanguageChoice(settings: settings),
                 _Toggle(
-                  title: 'Left-handed controls',
-                  subtitle:
-                      'Mirror the buttons under a game, main action left.',
+                  title: context.l10n.leftHanded,
+                  subtitle: context.l10n.leftHandedAbout,
                   value: settings.leftHanded,
                   onChanged: settings.setLeftHanded,
                 ),
@@ -86,7 +85,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          _sectionHeader('Music'),
+          _sectionHeader(context.l10n.music),
           const SizedBox(height: 12),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -96,28 +95,28 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          _sectionHeader('Just some games'),
+          _sectionHeader(context.l10n.justSomeGames),
           const SizedBox(height: 12),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: _justSome(),
+            child: _justSome(context.l10n),
           ),
           const SizedBox(height: 24),
-          _sectionHeader('Hidden games'),
+          _sectionHeader(context.l10n.hiddenGames),
           const SizedBox(height: 12),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: _hiddenGames(),
+            child: _hiddenGames(context.l10n),
           ),
           const SizedBox(height: 24),
-          _sectionHeader('Backup'),
+          _sectionHeader(context.l10n.backup),
           const SizedBox(height: 12),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: BackupSection(settings: settings),
           ),
           const SizedBox(height: 24),
-          _sectionHeader('About'),
+          _sectionHeader(context.l10n.about),
           const SizedBox(height: 12),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -136,18 +135,16 @@ class SettingsScreen extends StatelessWidget {
   }
 
   /// The switch, and while it is on, a check list of the games to keep.
-  Widget _justSome() {
+  Widget _justSome(AppLocalizations l10n) {
     final on = settings.justSome;
     final picked = settings.pickedGames.length;
     return Column(
       children: [
         _Toggle(
-          title: 'Just some games',
+          title: l10n.justSomeGames,
           subtitle: on
-              ? (picked == 0
-                    ? 'Pick the games to keep on the home screen.'
-                    : 'The home screen shows $picked of your games.')
-              : 'Show only the games you pick on the home screen.',
+              ? (picked == 0 ? l10n.justSomePick : l10n.justSomeShows(picked))
+              : l10n.justSomeAbout,
           value: on,
           onChanged: settings.setJustSome,
         ),
@@ -171,15 +168,12 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _hiddenGames() {
+  Widget _hiddenGames(AppLocalizations l10n) {
     final hidden = settings.hiddenGames;
     if (hidden.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Text(
-          'No hidden games. Long-press a game in the hub to hide it.',
-          style: AppText.caption,
-        ),
+        child: Text(l10n.noHiddenGames, style: AppText.caption),
       );
     }
     return Column(
@@ -197,7 +191,7 @@ class SettingsScreen extends StatelessWidget {
                 foregroundColor: AppColors.accentMint,
                 minimumSize: const Size(64, 48),
               ),
-              child: Text('Show', semanticsLabel: 'Show ${game.title}'),
+              child: Text(l10n.show, semanticsLabel: l10n.showGame(game.title)),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
           ),
@@ -228,15 +222,14 @@ class _MotionChoice extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Reduce motion',
+                  context.l10n.reduceMotion,
                   style: AppText.title.copyWith(fontSize: 18),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   reduced
-                      ? 'On: no screen shake, calm wins, still backgrounds.'
-                      : 'Off: screen shake, win celebrations, moving '
-                            'backgrounds.',
+                      ? context.l10n.reduceMotionOn
+                      : context.l10n.reduceMotionOff,
                   style: AppText.caption,
                 ),
               ],
@@ -246,8 +239,9 @@ class _MotionChoice extends StatelessWidget {
           _Choice<MotionSetting>(
             values: MotionSetting.values,
             selected: settings.motion,
-            titleOf: (choice) => choice.title,
-            spokenOf: (choice) => 'Reduce motion: ${_spoken(choice)}',
+            titleOf: context.l10n.motionTitle,
+            spokenOf: (choice) =>
+                context.l10n.reduceMotionIs(_spoken(context.l10n, choice)),
             onChanged: settings.setMotion,
           ),
         ],
@@ -255,11 +249,12 @@ class _MotionChoice extends StatelessWidget {
     );
   }
 
-  static String _spoken(MotionSetting choice) => switch (choice) {
-    MotionSetting.system => 'follow the phone setting',
-    MotionSetting.reduce => 'on',
-    MotionSetting.full => 'off',
-  };
+  static String _spoken(AppLocalizations l10n, MotionSetting choice) =>
+      switch (choice) {
+        MotionSetting.system => l10n.motionFollows,
+        MotionSetting.reduce => l10n.onWord,
+        MotionSetting.full => l10n.offWord,
+      };
 }
 
 /// Game speed: Full, Relaxed or Slow.
@@ -274,24 +269,57 @@ class _SpeedChoice extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Game speed', style: AppText.title.copyWith(fontSize: 18)),
-        const SizedBox(height: 2),
-        const Text(
-          'Slower games that move by themselves, with the same stars. '
-          'Two-player games stay at full speed.',
-          style: AppText.caption,
+        Text(
+          context.l10n.gameSpeed,
+          style: AppText.title.copyWith(fontSize: 18),
         ),
+        const SizedBox(height: 2),
+        Text(context.l10n.gameSpeedAbout, style: AppText.caption),
         const SizedBox(height: 10),
         _Choice<GameSpeed>(
           values: GameSpeed.values,
           selected: settings.gameSpeed,
-          titleOf: (choice) => choice.title,
-          spokenOf: (choice) => 'Game speed: ${choice.title.toLowerCase()}',
+          titleOf: context.l10n.speedTitle,
+          spokenOf: (choice) => context.l10n.gameSpeedIs(
+            context.l10n.speedTitle(choice).toLowerCase(),
+          ),
           onChanged: settings.setGameSpeed,
         ),
       ],
     ),
   );
+}
+
+/// Language: that of the phone, or one of the app's own.
+class _LanguageChoice extends StatelessWidget {
+  const _LanguageChoice({required this.settings});
+
+  final Settings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    String nameOf(AppLanguage choice) => choice.ownName ?? l10n.languageSystem;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.language, style: AppText.title.copyWith(fontSize: 18)),
+          const SizedBox(height: 2),
+          Text(l10n.languageAbout, style: AppText.caption),
+          const SizedBox(height: 10),
+          _Choice<AppLanguage>(
+            values: AppLanguage.values,
+            selected: settings.language,
+            titleOf: nameOf,
+            spokenOf: (choice) => l10n.languageIs(nameOf(choice)),
+            onChanged: settings.setLanguage,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A row with one button per value; the [selected] one is lit.

@@ -17,6 +17,8 @@ import 'package:lorem_arcade/ui/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
+
 final _arrows = {
   LogicalKeyboardKey.arrowUp: Offset(0, -1),
   LogicalKeyboardKey.arrowDown: Offset(0, 1),
@@ -239,7 +241,7 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pump();
     for (final KeyHelp(:action) in BoardCursor.help) {
-      expect(find.text(action), findsOneWidget);
+      expect(find.text(action(englishTexts)), findsOneWidget);
     }
     await _close(tester);
   });

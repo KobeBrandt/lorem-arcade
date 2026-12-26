@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'arcade_catalog.dart';
 
 /// Short, readable codes for one level or one endless run of a hub game,
@@ -68,10 +69,11 @@ class ShareCodeException implements Exception {
   const ShareCodeException(this.error, this.message);
 
   final ShareCodeError error;
-  final String message;
+  final L10nText message;
 
   @override
-  String toString() => 'ShareCodeException(${error.name}): $message';
+  String toString() =>
+      'ShareCodeException(${error.name}): ${message(englishTexts)}';
 }
 
 /// Lowest and highest level a code can hold.
@@ -164,12 +166,13 @@ String encodeShareCode(ShareCode code) {
 
 /// One line to send with [code], for example `Try level 42 of Glyph Glow
 /// in Lorem Arcade: LA-GLYPH-42-18 (hub, View menu, Play a code)`.
-String shareMessage(ShareCode code) {
-  final what = code.isRun
-      ? 'this ${code.game.title} endless run'
-      : 'level ${code.level} of ${code.game.title}';
-  return 'Try $what in Lorem Arcade: ${encodeShareCode(code)} '
-      '(hub, View menu, Play a code)';
+String shareMessage(ShareCode code, AppLocalizations l10n) {
+  final title = code.game.title;
+  final text = encodeShareCode(code);
+  final level = code.level;
+  return level == null
+      ? l10n.shareRunText(title, text)
+      : l10n.shareLevelText(level, title, text);
 }
 
 /// Reads a code out of [text]: the code alone, with or without the `LA`
@@ -203,10 +206,7 @@ ShareCode _decodeTokens(List<String> tokens) {
   final run = tokens.length > 1 && tokens[1] == runToken;
   final needed = run ? 4 : 3;
   if (tokens.length < needed) {
-    throw const ShareCodeException(
-      ShareCodeError.notACode,
-      'That is not a level code. A code looks like LA-GLYPH-42-18.',
-    );
+    throw ShareCodeException(ShareCodeError.notACode, (l) => l.codeNotACode);
   }
   final word = _asLetters(tokens[0]);
   final game = _gameOf(word);
@@ -223,9 +223,9 @@ ShareCode _decodeTokens(List<String> tokens) {
   return code;
 }
 
-const ShareCodeException _typo = ShareCodeException(
+final ShareCodeException _typo = ShareCodeException(
   ShareCodeError.typo,
-  'This code has a typo. Check it and try again.',
+  (l) => l.codeTypo,
 );
 
 ArcadeGame _gameOf(String word) {
@@ -234,7 +234,7 @@ ArcadeGame _gameOf(String word) {
   }
   throw ShareCodeException(
     ShareCodeError.unknownGame,
-    'There is no game called $word. Check the code for typos.',
+    (l) => l.codeUnknownGame(word),
   );
 }
 
@@ -243,8 +243,7 @@ void _checkRange(ShareCode code) {
   if (level != null && (level < minShareLevel || level > maxShareLevel)) {
     throw ShareCodeException(
       ShareCodeError.outOfRange,
-      'Levels go from $minShareLevel to $maxShareLevel. '
-      'Check the code for typos.',
+      (l) => l.codeLevelRange(minShareLevel, maxShareLevel),
     );
   }
   final seed = code.runSeed;
@@ -252,14 +251,11 @@ void _checkRange(ShareCode code) {
   if (!code.game.hasSeededRuns) {
     throw ShareCodeException(
       ShareCodeError.noRuns,
-      '${code.game.title} has no endless runs to share.',
+      (l) => l.codeNoRuns(code.game.title),
     );
   }
   if (seed > maxRunSeed) {
-    throw const ShareCodeException(
-      ShareCodeError.outOfRange,
-      'This run code is out of range. Check the code for typos.',
-    );
+    throw ShareCodeException(ShareCodeError.outOfRange, (l) => l.codeRunRange);
   }
 }
 
@@ -276,11 +272,10 @@ String _asDigits(String token) =>
 
 /// A friendly message when [code] can not be played yet, else null: a
 /// secret game in [lockedSecrets] only takes codes once it is found.
-String? shareCodeBlocker(
+L10nText? shareCodeBlocker(
   ShareCode code, {
   required Set<ArcadeGame> lockedSecrets,
 }) {
   if (!lockedSecrets.contains(code.game)) return null;
-  return 'This code is for a secret game you have not found yet. '
-      'It works once you find it.';
+  return (l) => l.codeSecret;
 }

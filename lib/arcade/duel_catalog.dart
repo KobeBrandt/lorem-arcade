@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../games/glow_town/glow_town_game.dart';
 import '../games/glyph_glow/glyph_glow_game.dart';
 import '../games/isle_link/isle_link_game.dart';
@@ -14,10 +15,10 @@ sealed class DuelPlan {
   const DuelPlan({required this.about, required this.rule});
 
   /// What the "2 players" card on the mode list says.
-  final String about;
+  final L10nText about;
 
   /// The rule that decides who wins, for the hand-over card.
-  final String rule;
+  final L10nText rule;
 }
 
 /// Each player plays the same level once, one after the other, and the
@@ -40,8 +41,8 @@ class TurnDuelPlan extends DuelPlan {
   final int firstLevel;
   final int lastLevel;
 
-  /// What both players play, in a sentence: 'town' or 'picture'.
-  final String puzzle;
+  /// What both players play, in a sentence: 'the same town'.
+  final L10nText puzzle;
 }
 
 /// Rounds on one shared game until one player wins two, see
@@ -51,16 +52,12 @@ class RoundDuelPlan extends DuelPlan {
     required super.about,
     required super.rule,
     required this.createRound,
-    required this.roundName,
   });
 
   /// Builds round [ArcadeSetup.level] of a match with [seed], opened by
   /// [starter].
   final ArcadeLevelGame Function(ArcadeSetup setup, Seat starter, int seed)
   createRound;
-
-  /// What one round is called: 'core'.
-  final String roundName;
 }
 
 ArcadeLevelGame _spokeCore(ArcadeSetup setup, Seat starter, int seed) =>
@@ -70,67 +67,58 @@ ArcadeLevelGame _spokeCore(ArcadeSetup setup, Seat starter, int seed) =>
 extension ArcadeDuel on ArcadeGame {
   /// The two-player mode of this game, or null when it has none.
   DuelPlan? get duel => switch (this) {
-    ArcadeGame.glowTown => const TurnDuelPlan(
-      about:
-          'Two players build the same town, one after the other. The '
-          'higher score wins.',
-      rule: 'The higher score wins.',
+    ArcadeGame.glowTown => TurnDuelPlan(
+      about: (l) => l.duelGlowTown,
+      rule: (l) => l.duelRuleGlowTown,
       create: GlowTownGame.new,
       firstLevel: 9,
       lastLevel: 24,
-      puzzle: 'town',
+      puzzle: (l) => l.duelSameGlowTown,
     ),
-    ArcadeGame.glyphGlow => const TurnDuelPlan(
-      about:
-          'Two players light the same picture, one after the other. Fewer '
-          'slips win; time breaks a tie.',
-      rule: 'Fewer slips win; with as many slips, the quicker one wins.',
+    ArcadeGame.glyphGlow => TurnDuelPlan(
+      about: (l) => l.duelGlyphGlow,
+      rule: (l) => l.duelRuleGlyphGlow,
       create: GlyphGlowGame.new,
       firstLevel: 4,
       lastLevel: 18,
-      puzzle: 'picture',
+      puzzle: (l) => l.duelSameGlyphGlow,
     ),
-    ArcadeGame.kings => const TurnDuelPlan(
-      about: 'Two players place the same kings, one after the other. Fewer mistakes win; time breaks a tie.',
-      rule: 'Fewer mistakes win; with as many mistakes, the quicker one wins.',
+    ArcadeGame.kings => TurnDuelPlan(
+      about: (l) => l.duelKings,
+      rule: (l) => l.duelRuleKings,
       create: KingsGame.new,
       firstLevel: 9,
       lastLevel: 24,
-      puzzle: 'board',
+      puzzle: (l) => l.duelSameKings,
     ),
-    ArcadeGame.shikaku => const TurnDuelPlan(
-      about: 'Two players split the same grid, one after the other. Fewer mistakes win; time breaks a tie.',
-      rule: 'Fewer mistakes win; with as many mistakes, the quicker one wins.',
+    ArcadeGame.shikaku => TurnDuelPlan(
+      about: (l) => l.duelShikaku,
+      rule: (l) => l.duelRuleShikaku,
       create: ShikakuGame.new,
       firstLevel: 9,
       lastLevel: 24,
-      puzzle: 'grid',
+      puzzle: (l) => l.duelSameShikaku,
     ),
-    ArcadeGame.isleLink => const TurnDuelPlan(
-      about: 'Two players link the same islands, one after the other. Fewer mistakes win; time breaks a tie.',
-      rule: 'Fewer mistakes win; with as many mistakes, the quicker one wins.',
+    ArcadeGame.isleLink => TurnDuelPlan(
+      about: (l) => l.duelIsleLink,
+      rule: (l) => l.duelRuleIsleLink,
       create: IsleLinkGame.new,
       firstLevel: 9,
       lastLevel: 24,
-      puzzle: 'map',
+      puzzle: (l) => l.duelSameIsleLink,
     ),
-    ArcadeGame.loopTurn => const TurnDuelPlan(
-      about: 'Two players close the same loops, one after the other. Fewer taps win; time breaks a tie.',
-      rule: 'Fewer taps win; with as many taps, the quicker one wins.',
+    ArcadeGame.loopTurn => TurnDuelPlan(
+      about: (l) => l.duelLoopTurn,
+      rule: (l) => l.duelRuleLoopTurn,
       create: LoopTurnGame.new,
       firstLevel: 9,
       lastLevel: 24,
-      puzzle: 'board',
+      puzzle: (l) => l.duelSameLoopTurn,
     ),
-    ArcadeGame.spokeSpin => const RoundDuelPlan(
-      about:
-          'Take turns on the same core, one shot each. Bounce a spoke and '
-          'you lose the core. Best of three cores.',
-      rule:
-          'Take turns, one shot each. The first spoke to bounce off loses '
-          'the core.',
+    ArcadeGame.spokeSpin => RoundDuelPlan(
+      about: (l) => l.duelSpokeSpin,
+      rule: (l) => l.duelRuleSpokeSpin,
       createRound: _spokeCore,
-      roundName: 'core',
     ),
     _ => null,
   };
