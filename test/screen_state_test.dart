@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flame/game.dart';
@@ -240,7 +241,7 @@ void main() {
       }
 
       await settle();
-      game.startLevel(2);
+      unawaited(game.startLevel(2));
       await tester.pump();
       await settle();
       expect(game.level, 2);
@@ -302,10 +303,10 @@ void main() {
     testWidgets('a star tap does not open over a game opened after it', (
       tester,
     ) async {
-      await pumpHub(tester, await _prefs({'hint_seen_kings': true}));
+      await pumpHub(tester, await _prefs({'hint_seen_beamBend': true}));
       await tester.tap(find.byType(StarCountPill));
       await tester.pump(const Duration(milliseconds: 20));
-      await tester.tap(find.text('Kings'), warnIfMissed: false);
+      await tester.tap(find.text('Beam Bend'), warnIfMissed: false);
       await tester.pump();
       await tester.pump(secretTapGap);
       await tester.pump(const Duration(seconds: 1));

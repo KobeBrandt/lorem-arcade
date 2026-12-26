@@ -46,7 +46,7 @@ void main() {
         progress: Progress(prefs),
         settings: Settings(prefs),
         sounds: const SilentSounds(),
-        startGame: HubGame.kings,
+        startGame: HubGame.beamBend,
       ),
     );
     await tester.pump();
@@ -55,6 +55,6 @@ void main() {
     final screen = tester.widget<ArcadeLevelScreen>(
       find.byType(ArcadeLevelScreen),
     );
-    expect(screen.game, HubGame.kings.arcade);
+    expect(screen.game, HubGame.beamBend.arcade);
   });
 }
