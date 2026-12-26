@@ -404,7 +404,10 @@ void main() {
       );
       expect(ArcadeGame.icePush.hint.rulesUpTo(21).any((r) => r.remix), false);
       for (final game in [ArcadeGame.kings, ArcadeGame.icePush]) {
-        expect(game.hint.remixOn(100)!.text, startsWith('Borrowed from '));
+        expect(
+          game.hint.remixOn(100)!.text(englishTexts),
+          startsWith('Borrowed from '),
+        );
       }
     });
 
