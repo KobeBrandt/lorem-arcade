@@ -133,28 +133,50 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
   Size get fullSize =>
       const Size(maxBoardSize + 2 * 16, maxBoardSize + _fullChrome);
 
+  static const double _pad = 16;
+  static const double _gap = 12;
+  static const double _besideCardWidth = 100;
+
+  /// A low, wide area: the cards in a column beside the board, no tip.
+  void _layoutBeside(Vector2 size, double width) {
+    final side = min(size.y - _pad * 2, width - _gap - _besideCardWidth);
+    final top = (size.y - side) / 2;
+    final left = (size.x - side - _gap - _besideCardWidth) / 2;
+    hintRect = Rect.zero;
+    cell = side / level.layout.size;
+    boardRect = Rect.fromLTWH(left, top, side, side);
+    final cardH = (side - _gap * 2) / 3;
+    cardRects = [
+      for (var i = 0; i < 3; i++)
+        Rect.fromLTWH(
+          boardRect.right + _gap,
+          top + i * (cardH + _gap),
+          _besideCardWidth,
+          cardH,
+        ),
+    ];
+  }
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    const pad = 16.0, gap = 12.0, hintH = 44.0;
+    const pad = _pad, gap = _gap, tipH = 44.0;
+    final n = level.layout.size;
     final width = min(size.x - pad * 2, maxBoardSize);
     final cardH = (width * 0.3).clamp(92.0, 140.0);
-    final side = max(
-      40.0,
-      min(width, size.y - pad * 2 - hintH - cardH - gap * 2),
-    );
-    final total = hintH + side + cardH + gap * 2;
+    final room = size.y - pad * 2 - cardH - gap;
+    if (room < ArcadeLevelGame.minSquare * n && size.x > size.y) {
+      return _layoutBeside(size, width);
+    }
+    final showTip = room - tipH - gap >= ArcadeLevelGame.minSquare * n;
+    final hintH = showTip ? tipH + gap : 0.0;
+    final side = max(40.0, min(width, room - hintH));
+    final total = hintH + side + cardH + gap;
     final top = max(pad, (size.y - total) / 2);
     final left = (size.x - width) / 2;
-    hintRect = Rect.fromLTWH(left, top, width, hintH);
-    final n = level.layout.size;
+    hintRect = Rect.fromLTWH(left, top, width, showTip ? tipH : 0);
     cell = side / n;
-    boardRect = Rect.fromLTWH(
-      (size.x - side) / 2,
-      hintRect.bottom + gap,
-      side,
-      side,
-    );
+    boardRect = Rect.fromLTWH((size.x - side) / 2, top + hintH, side, side);
     final cardW = (width - gap * 2) / 3;
     final cardTop = boardRect.bottom + gap;
     cardRects = [

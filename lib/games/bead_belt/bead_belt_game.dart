@@ -67,7 +67,7 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   @override
   void onTapDown(TapDownEvent event) {
     if (!_layoutReady) return;
-    final p = event.canvasPosition.toOffset();
+    final p = event.canvasPosition.toOffset() / _viewScale;
     for (var lane = 0; lane < _laneRects.length; lane++) {
       if (_laneRects[lane].contains(p)) {
         tapLane(lane);
@@ -162,7 +162,11 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
 
   /// One node per lane with a bucket in front; a tap docks it.
   @override
-  List<ArcadeSemanticsNode> get semanticsNodes {
+  List<ArcadeSemanticsNode> get semanticsNodes => [
+    for (final node in _layoutNodes) node.scaled(_viewScale),
+  ];
+
+  List<ArcadeSemanticsNode> get _layoutNodes {
     if (!_layoutReady) return const [];
     return [
       for (var lane = 0; lane < model.lanes.length; lane++)
@@ -216,12 +220,18 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   @override
   Size get fullSize => const Size(_fullWidth, _fullHeight);
 
+  /// Height the layout needs. On a lower screen it is drawn smaller.
+  static const double _minHeight = 340;
+
+  double _viewScale = 1;
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    final w = size.x;
-    final h = size.y;
-    if (w <= 0 || h <= 0) return;
+    if (size.x <= 0 || size.y <= 0) return;
+    _viewScale = ArcadeLevelGame.fitScale(size.y, _minHeight);
+    final w = size.x / _viewScale;
+    final h = size.y / _viewScale;
     final contentWidth = min(w - 24, 460.0);
     final left = (w - contentWidth) / 2;
     final cx = w / 2;
@@ -354,6 +364,9 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     super.render(canvas);
     if (!_layoutReady) return;
     _painter.textScaler = setup.textScaler;
+    canvas
+      ..save()
+      ..scale(_viewScale);
     _renderCard(canvas, _topCard);
     _renderCard(canvas, _bottomCard);
     _renderBelt(canvas);
@@ -362,6 +375,7 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     _renderLanes(canvas);
     _renderFlying(canvas);
     _renderRings(canvas);
+    canvas.restore();
   }
 
   void _renderCard(Canvas canvas, Rect rect) {

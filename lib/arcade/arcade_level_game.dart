@@ -238,6 +238,11 @@ abstract class ArcadeLevelGame extends FlameGame {
     result.value = outcome;
   }
 
+  /// Smallest side (dp) of a board square before the tip above the board
+  /// gives its room to the board.
+  @protected
+  static const double minSquare = 24;
+
   /// Scale that fits a layout of at least [needed] pixels high on a screen
   /// of [height]: 1 when it fits as it is.
   @protected

@@ -73,6 +73,7 @@ class GridGuardPainter {
 
   void _drawHint(Canvas canvas, GridGuardGame game) {
     final r = game.hintRect;
+    if (r.isEmpty) return;
     paintTip(canvas, _texts, game.hintText, r.center, r.width);
   }
 

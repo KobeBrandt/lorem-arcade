@@ -18,6 +18,7 @@ import '../ui/level_picker.dart';
 import '../ui/modal_card.dart';
 import '../ui/motion_scope.dart';
 import '../ui/play_code_dialog.dart';
+import '../ui/wide_layout.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
@@ -806,10 +807,51 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   Widget _topBar() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-    child: Column(children: [_titleRow(), _status()]),
+    child: switch (HeaderShape.of(MediaQuery.sizeOf(context))) {
+      HeaderShape.normal => Column(
+        children: [_buttonRow(_titleBlock()), _status()],
+      ),
+      HeaderShape.stacked => Column(
+        children: [_buttonRow(const SizedBox()), _titleBlock(), _status()],
+      ),
+      HeaderShape.low => _buttonRow(
+        Row(
+          spacing: 8,
+          children: [
+            Flexible(child: _levelPill()),
+            Flexible(child: _status()),
+          ],
+        ),
+      ),
+    },
   );
 
-  Widget _titleRow() => Row(
+  /// The title with its markers, over the level.
+  Widget _titleBlock() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [_title(), _levelPill()],
+  );
+
+  /// Shrinks as a whole when large text makes it too wide.
+  Widget _title() => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      children: [
+        // The level pill says the title to screen readers.
+        ExcludeSemantics(
+          child: Text(widget.game.title, style: AppText.title, maxLines: 1),
+        ),
+        if (widget.zen) const ZenMarker(),
+        if (_isRemix) ...[
+          const SizedBox(width: ZenMarker.gap),
+          const _RemixPill(),
+        ],
+      ],
+    ),
+  );
+
+  /// Home, [middle] and the buttons of the level.
+  Widget _buttonRow(Widget middle) => Row(
     children: [
       RoundIconButton(
         icon: Icons.home_rounded,
@@ -817,36 +859,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         onPressed: _requestLeave,
       ),
       const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                // The level pill below says the title to screen readers.
-                Flexible(
-                  child: ExcludeSemantics(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        widget.game.title,
-                        style: AppText.title,
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                ),
-                if (widget.zen) const ZenMarker(),
-                if (_isRemix) ...[
-                  const SizedBox(width: ZenMarker.gap),
-                  const _RemixPill(),
-                ],
-              ],
-            ),
-            _levelPill(),
-          ],
-        ),
-      ),
+      Expanded(child: middle),
       const SizedBox(width: 8),
       if (_game.isRealTime)
         RoundIconButton(

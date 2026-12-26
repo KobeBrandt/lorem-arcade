@@ -33,7 +33,8 @@ class GameFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = isWideWindow(MediaQuery.sizeOf(context));
+    final window = MediaQuery.sizeOf(context);
+    final wide = hasSidePanel(window);
     return ExcludeFocus(
       excluding: cardOpen,
       child: Flex(
@@ -44,7 +45,12 @@ class GameFrame extends StatelessWidget {
             : CrossAxisAlignment.center,
         children: [
           if (wide)
-            SidePanel(header: header, controls: controls, keys: keys)
+            SidePanel(
+              header: header,
+              controls: controls,
+              // A smaller window has no room for them.
+              keys: isWideWindow(window) ? keys : const [],
+            )
           else
             header,
           Expanded(
@@ -79,7 +85,7 @@ class SidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: sidePanelWidth,
+    width: sidePanelWidthIn(MediaQuery.sizeOf(context)),
     child: Padding(
       padding: _margin,
       // Without the blur of a GlassCard: it would cost every frame.
@@ -111,7 +117,7 @@ class SidePanel extends StatelessWidget {
             Padding(padding: const EdgeInsets.only(top: 24), child: controls),
         ],
       ),
-      ShortcutList(keys: keys),
+      if (keys.isNotEmpty) ShortcutList(keys: keys),
     ],
   );
 }

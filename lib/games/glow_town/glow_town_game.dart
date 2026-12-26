@@ -132,18 +132,58 @@ class GlowTownGame extends ArcadeLevelGame
     maxBoardSize + _pad * 2 + _hintHeight + _barHeight + _trayHeight + _gap * 3,
   );
 
+  static const int _besideColumns = 3;
+  static const double _besideSlotWidth = 48;
+
+  /// A low, wide area: the buildings beside the board, no tip.
+  void _layoutBeside(Vector2 size, double width) {
+    const trayW =
+        _besideColumns * _besideSlotWidth + (_besideColumns - 1) * _gap;
+    final side = min(
+      size.y - _pad * 2 - _barHeight - _gap,
+      width - _gap - trayW,
+    );
+    final top = (size.y - side - _barHeight - _gap) / 2;
+    final left = (size.x - side - _gap - trayW) / 2;
+    hintRect = Rect.zero;
+    barRect = Rect.fromLTWH(left, top, side + _gap + trayW, _barHeight);
+    cell = side / level.layout.size;
+    boardRect = Rect.fromLTWH(left, barRect.bottom + _gap, side, side);
+    final rows = (kinds.length / _besideColumns).ceil();
+    final slotH = min(_trayHeight, (side - _gap * (rows - 1)) / rows);
+    slotRects = [
+      for (var i = 0; i < kinds.length; i++)
+        Rect.fromLTWH(
+          boardRect.right +
+              _gap +
+              (i % _besideColumns) * (_besideSlotWidth + _gap),
+          boardRect.top + (i ~/ _besideColumns) * (slotH + _gap),
+          _besideSlotWidth,
+          slotH,
+        ),
+    ];
+  }
+
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     final width = min(size.x - _pad * 2, maxBoardSize);
-    final fixed = _hintHeight + _barHeight + _trayHeight;
-    final side = max(40.0, min(width, size.y - _pad * 2 - fixed - _gap * 3));
-    final total = fixed + side + _gap * 3;
+    final n = level.layout.size;
+    const fixed = _barHeight + _trayHeight + _gap * 2;
+    const tip = _hintHeight + _gap;
+    final room = size.y - _pad * 2 - fixed;
+    if (room < ArcadeLevelGame.minSquare * n && size.x > size.y) {
+      return _layoutBeside(size, width);
+    }
+    final showTip = room - tip >= ArcadeLevelGame.minSquare * n;
+    final hintH = showTip ? tip : 0.0;
+    final side = max(40.0, min(width, room - hintH));
+    final total = hintH + fixed + side;
     final top = max(_pad, (size.y - total) / 2);
     final left = (size.x - width) / 2;
-    hintRect = Rect.fromLTWH(left, top, width, _hintHeight);
-    barRect = Rect.fromLTWH(left, hintRect.bottom + _gap, width, _barHeight);
-    cell = side / level.layout.size;
+    hintRect = Rect.fromLTWH(left, top, width, showTip ? _hintHeight : 0);
+    barRect = Rect.fromLTWH(left, top + hintH, width, _barHeight);
+    cell = side / n;
     boardRect = Rect.fromLTWH(
       (size.x - side) / 2,
       barRect.bottom + _gap,
