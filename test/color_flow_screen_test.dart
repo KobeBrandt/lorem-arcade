@@ -67,11 +67,15 @@ Future<ColorFlowGame> _open(
   return _gameOf(tester);
 }
 
-/// Taps the first tube that takes a tap.
-void _play(ColorFlowGame game) {
+/// Taps the first tube that takes a tap, as soon as there is one: a full
+/// loop takes none until some blocks have landed.
+Future<void> _play(WidgetTester tester, ColorFlowGame game) async {
   final before = game.taps;
-  for (var i = 0; i < game.tubeCount && game.taps == before; i++) {
-    game.tapTube(i);
+  for (var frame = 0; frame < 200 && game.taps == before; frame++) {
+    for (var i = 0; i < game.tubeCount && game.taps == before; i++) {
+      game.tapTube(i);
+    }
+    await tester.pump(const Duration(milliseconds: 50));
   }
   expect(game.taps, before + 1);
 }
@@ -170,7 +174,7 @@ void main() {
           }
           final moves = clock || !game.isSettled;
           expect(await frames(tester), moves ? greaterThan(0) : 0);
-          _play(game);
+          await _play(tester, game);
           await tester.pump();
           expect(tester.binding.hasScheduledFrame, isTrue);
           await tester.pumpWidget(const SizedBox());
@@ -202,7 +206,7 @@ void main() {
     for (final mode in GameMode.values.where((mode) => mode.hasLevels)) {
       testWidgets('a win of ${mode.title}', (tester) async {
         final game = await _open(tester, mode);
-        _play(game);
+        await _play(tester, game);
         await _toBackground(tester);
         expect((await progress()).hasSavedState(mode, DateTime.now()), isTrue);
         await _win(tester, game);
@@ -216,7 +220,7 @@ void main() {
 
     testWidgets('a daily win', (tester) async {
       final game = await _open(tester, GameMode.daily);
-      _play(game);
+      await _play(tester, game);
       await _toBackground(tester);
       final today = DateTime.now();
       expect((await progress()).hasSavedState(GameMode.daily, today), isTrue);
@@ -255,7 +259,7 @@ void main() {
 
     testWidgets('the unfinished level when the player leaves', (tester) async {
       final game = await _open(tester, GameMode.levels);
-      _play(game);
+      await _play(tester, game);
       await tester.pumpWidget(const SizedBox());
       expect(
         (await progress()).savedState(GameMode.levels, DateTime.now()),
@@ -284,7 +288,7 @@ void main() {
       tester,
     ) async {
       final game = await _open(tester, GameMode.moves);
-      _play(game);
+      await _play(tester, game);
       await _toBackground(tester);
       for (var loss = 1; loss <= 3; loss++) {
         expect(find.text('Skip level'), findsNothing, reason: '$loss');
@@ -415,7 +419,7 @@ void main() {
   group('the unfinished level', () {
     testWidgets('goes on when it is picked again', (tester) async {
       final game = await _open(tester, GameMode.levels, saved: {'level': 9});
-      _play(game);
+      await _play(tester, game);
       await _pick(tester, 9, 2);
       expect((game.level, game.taps), (2, 0));
       await _pick(tester, 2, 9);
@@ -424,7 +428,7 @@ void main() {
 
     testWidgets('goes on when Continue reaches it', (tester) async {
       final game = await _open(tester, GameMode.levels, saved: {'level': 3});
-      _play(game);
+      await _play(tester, game);
       await _pick(tester, 3, 2);
       await game.nextLevel();
       await _settle(tester);
@@ -435,7 +439,7 @@ void main() {
 
     testWidgets('starts over when it is picked while it plays', (tester) async {
       final game = await _open(tester, GameMode.levels, saved: {'level': 3});
-      _play(game);
+      await _play(tester, game);
       await _pick(tester, 3, 2);
       await _pick(tester, 2, 3);
       await _pick(tester, 3, 3);
