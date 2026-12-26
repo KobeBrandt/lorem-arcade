@@ -405,6 +405,8 @@ the same tray, one after the other; the higher score wins.
   too, up to 1.3 times. Every hub game reads out its state; the grid and
   turn-based games can be explored and played cell by cell, and Dig Flow and
   Ink Ramp can be dug and drawn by tapping spots.
+- Two fingers zoom the board of a turn-based game up to 2.5 times; one
+  finger still plays, and a button shows the whole board again.
 - Game speed in Settings: Full, Relaxed or Slow for games that move by
   themselves. Two-player games stay at full speed.
 - Sound and music volume in Settings.

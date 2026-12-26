@@ -81,14 +81,14 @@ Future<void> _twoTaps(WidgetTester tester, Finder target) async {
   }
 }
 
-Future<void> _showKings(WidgetTester tester) async {
-  final kings = find.text('Kings');
+Future<void> _showBeamBend(WidgetTester tester) async {
+  final card = find.text('Beam Bend');
   await tester.scrollUntilVisible(
-    kings,
+    card,
     200,
     scrollable: find.byType(Scrollable).first,
   );
-  await Scrollable.ensureVisible(tester.element(kings), alignment: 0.5);
+  await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
   await tester.pump();
 }
 
@@ -118,8 +118,8 @@ void main() {
         );
         await tester.pump();
         expect(find.text(saveFailedMessage), findsNothing);
-        await _showKings(tester);
-        await tester.tap(find.text('Kings'));
+        await _showBeamBend(tester);
+        await tester.tap(find.text('Beam Bend'));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         expect(find.byType(ArcadeLevelScreen), findsOneWidget);
@@ -166,8 +166,8 @@ void main() {
           home: HubScreen(progress: Progress(prefs), settings: Settings(prefs)),
         ),
       );
-      await _showKings(tester);
-      await _twoTaps(tester, find.text('Kings'));
+      await _showBeamBend(tester);
+      await _twoTaps(tester, find.text('Beam Bend'));
       expect(
         find.byType(ArcadeLevelScreen, skipOffstage: false),
         findsOneWidget,
