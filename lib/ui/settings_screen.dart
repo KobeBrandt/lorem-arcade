@@ -4,25 +4,18 @@ import 'package:url_launcher/url_launcher.dart';
 import '../hub/hub_game.dart';
 import '../progress.dart';
 import '../settings.dart';
+import 'about_section.dart';
 import 'app_theme.dart';
 import 'backup_section.dart';
 import 'glass_page.dart';
 import 'music_section.dart';
 
-/// Public privacy policy page. Google Play requires a link to it inside the app.
-final Uri privacyPolicyUrl = Uri.parse(
-  'https://lorem-arcade.kbrandt.dev/privacy',
-);
-
-/// Opens [url] and reports whether it worked.
-typedef UrlOpener = Future<bool> Function(Uri url);
-
 Future<bool> _openInBrowser(Uri url) =>
     launchUrl(url, mode: LaunchMode.externalApplication);
 
-/// Haptics, sound, the color-blind palette, reduce motion, left-handed
-/// controls, music, just some games, hidden games, backup and the privacy
-/// link.
+/// Vibration, sound, the color-blind palette, reduce motion, left-handed
+/// controls, music, just some games, hidden games, backup and the
+/// facts about the app.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -55,8 +48,8 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 _Toggle(
-                  title: 'Haptics',
-                  subtitle: 'Vibrate on taps and wins.',
+                  title: 'Vibration',
+                  subtitle: 'On taps and wins.',
                   value: settings.haptics,
                   onChanged: settings.setHaptics,
                 ),
@@ -68,7 +61,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 _Toggle(
                   title: 'Color-blind palette',
-                  subtitle: 'Okabe-Ito colors with shapes. Replaces the theme.',
+                  subtitle:
+                      'Colors that are easier to tell apart, with shapes. Replaces the '
+                      'theme.',
                   value: settings.colorBlind,
                   onChanged: settings.setColorBlind,
                 ),
@@ -119,7 +114,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 12),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: _PrivacyLink(openUrl: openUrl),
+            child: AboutSection(openUrl: openUrl),
           ),
         ],
       ),
@@ -200,44 +195,6 @@ class SettingsScreen extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
           ),
       ],
-    );
-  }
-}
-
-/// Opens the privacy policy in the browser, or shows its URL when that fails.
-class _PrivacyLink extends StatelessWidget {
-  const _PrivacyLink({required this.openUrl});
-
-  final UrlOpener openUrl;
-
-  Future<void> _open(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    var opened = false;
-    try {
-      opened = await openUrl(privacyPolicyUrl);
-    } on Exception {
-      opened = false;
-    }
-    if (opened) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Could not open browser. Visit $privacyPolicyUrl'),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.text),
-      title: Text(
-        'Privacy policy',
-        style: AppText.title.copyWith(fontSize: 18),
-      ),
-      subtitle: const Text('Opens in your browser.', style: AppText.caption),
-      trailing: const Icon(Icons.open_in_new, color: AppColors.text),
-      onTap: () => _open(context),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
     );
   }
 }

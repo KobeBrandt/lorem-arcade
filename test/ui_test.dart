@@ -7,6 +7,7 @@ import 'package:lorem_arcade/ui/app_theme.dart';
 import 'package:lorem_arcade/ui/backgrounds.dart';
 import 'package:lorem_arcade/ui/confirm_dialog.dart';
 import 'package:lorem_arcade/ui/home_screen.dart';
+import 'package:lorem_arcade/ui/about_section.dart';
 import 'package:lorem_arcade/ui/settings_screen.dart';
 import 'package:lorem_arcade/ui/stats_screen.dart';
 import 'package:lorem_arcade/ui/themes_screen.dart';
