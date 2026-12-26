@@ -237,8 +237,31 @@ class IsleLinkGame extends ArcadeLevelGame
 
   @override
   void onTapUp(TapUpEvent event) {
-    final edge = edgeAt(event.localPosition.toOffset());
-    if (edge >= 0) cycleEdge(edge);
+    final point = event.localPosition.toOffset();
+    final edge = edgeAt(point);
+    if (edge >= 0) {
+      cycleEdge(edge);
+      return;
+    }
+    final island = islandNear(point);
+    if (island != null) showWays(island);
+  }
+
+  /// Water that lights up after a tap on an island: a bridge can go there.
+  List<int> ways = const [];
+
+  /// Strength of that light, 1 down to 0.
+  double waysGlow = 0;
+
+  /// Lights up where [island] can take a bridge. Public for tests.
+  void showWays(int island) {
+    if (result.value != null) return;
+    ways = [
+      for (final edge in puzzle.edgesOf[island])
+        if (board.canAdd(edge)) edge,
+    ];
+    waysGlow = 1;
+    setup.sounds.tap();
   }
 
   /// The edge whose water is under [point], or -1. Where a row and a
@@ -370,7 +393,7 @@ class IsleLinkGame extends ArcadeLevelGame
   }
 
   @override
-  bool get isMoving => flash > 0 || hintGlow > 0;
+  bool get isMoving => flash > 0 || hintGlow > 0 || waysGlow > 0;
 
   @override
   void update(double dt) {
@@ -378,6 +401,7 @@ class IsleLinkGame extends ArcadeLevelGame
     final step = min(dt, 0.1);
     clock += step;
     if (flash > 0) flash = max(0, flash - step * 1.5);
+    if (waysGlow > 0) waysGlow = max(0, waysGlow - step);
   }
 
   @override

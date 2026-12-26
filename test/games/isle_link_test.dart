@@ -1,3 +1,4 @@
+import 'package:flame/game.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
@@ -276,6 +277,26 @@ void main() {
   });
 
   group('IsleLinkGame', () {
+    test('a tap on an island lights the water a bridge can use', () {
+      final game = IsleLinkGame(_setup(1))..onGameResize(Vector2(400, 700));
+      game.showWays(0);
+      expect(game.ways, unorderedEquals(game.puzzle.edgesOf[0]));
+      expect(game.isMoving, isTrue);
+      expect(game.moves, isEmpty);
+      for (var i = 0; i < 20; i++) {
+        game.update(0.1);
+      }
+      expect(game.isMoving, isFalse);
+    });
+
+    test('a full island and crossed water take no bridge', () {
+      final board = IsleLinkBoard(_cross());
+      expect(board.canAdd(2), isTrue);
+      board.cycle(3);
+      expect(board.canAdd(2), isFalse, reason: 'crossed');
+      expect(board.canAdd(3), isFalse, reason: 'island 3 is full');
+    });
+
     test('status, progress and mistakes', () {
       final game = IsleLinkGame(_setup(1));
       final n = game.puzzle.islands.length;
