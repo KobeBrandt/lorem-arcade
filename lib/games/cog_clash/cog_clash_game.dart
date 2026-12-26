@@ -418,7 +418,7 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   void update(double dt) {
     super.update(dt);
     // Long frames (for example after a pause) must not jump the fight.
-    final frame = min(dt, maxFrame);
+    final frame = setup.frame(dt, maxFrame);
     _time += frame;
     _rejectAge += frame;
     _hitFlash = max(0, _hitFlash - frame);

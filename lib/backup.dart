@@ -217,6 +217,8 @@ const Map<String, BackupType> _keyTypes = {
   'setting_left_handed': BackupType.bool,
   'setting_theme': BackupType.string,
   'setting_motion': BackupType.string,
+  'setting_game_speed': BackupType.string,
+  'setting_sound_volume': BackupType.double,
   'setting_background': BackupType.string,
   'setting_celebration': BackupType.string,
   'setting_sound_pack': BackupType.string,

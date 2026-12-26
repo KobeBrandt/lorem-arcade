@@ -249,7 +249,7 @@ class SpokeSpinGame extends ArcadeLevelGame
   /// Plays [dt] seconds: the rules, the effects and the outcome.
   @visibleForTesting
   void tick(double dt) {
-    final frame = min(dt, maxFrame);
+    final frame = setup.frame(dt, maxFrame);
     clock += frame;
     shake = max(0, shake - frame * 3);
     missFlash = max(0, missFlash - frame / flashTime);

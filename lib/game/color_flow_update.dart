@@ -6,7 +6,7 @@ extension _ColorFlowUpdate on ColorFlowGame {
   void _step(double dt) {
     if (!_layoutReady || status == GameStatus.loading) return;
     final realDt = dt;
-    dt = min(dt, 1 / 20);
+    dt = min(dt, 1 / 20) * pace;
     _time += dt;
     _slideTime += dt;
     final queued = _queuedTap;
@@ -88,7 +88,7 @@ extension _ColorFlowUpdate on ColorFlowGame {
       _publishHud();
     }
 
-    _updateLimits(realDt);
+    _updateLimits(realDt * pace);
     if (mode == GameMode.rush) {
       _checkOverflow();
     } else {

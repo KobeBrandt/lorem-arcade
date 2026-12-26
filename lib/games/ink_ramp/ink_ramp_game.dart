@@ -343,7 +343,7 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
   /// Plays [dt] seconds. Frames longer than 50 ms count as 50 ms.
   @visibleForTesting
   void tick(double dt) {
-    final frame = min(dt, 0.05);
+    final frame = setup.frame(dt, 0.05);
     clock += frame;
     blockedFlash = max(0, blockedFlash - frame * 2.5);
     for (final p in puffs) {

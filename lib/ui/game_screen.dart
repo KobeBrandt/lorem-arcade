@@ -111,6 +111,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final haptics = settings.haptics;
     final reduceMotion = reduceMotionAt(context, settings);
     final sounds = widget.sounds;
+    final pace = settings.gameSpeed.pace;
     return switch (mode) {
       GameMode.daily => ColorFlowGame(
         mode: mode,
@@ -122,6 +123,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         sounds: sounds,
         haptics: haptics,
         reduceMotion: reduceMotion,
+        pace: pace,
         onWon: _onDailyWon,
       ),
       GameMode.endless => ColorFlowGame(
@@ -130,6 +132,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         sounds: sounds,
         haptics: haptics,
         reduceMotion: reduceMotion,
+        pace: pace,
         onScore: (score) {
           // Every call is one new point.
           _lastSave = Future.wait([
@@ -144,6 +147,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         sounds: sounds,
         haptics: haptics,
         reduceMotion: reduceMotion,
+        pace: pace,
         // Saved on every point, so the best score survives a quit.
         onScore: (score) => _lastSave = progress.reportRushScore(score),
       ),
@@ -156,6 +160,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         sounds: sounds,
         haptics: haptics,
         reduceMotion: reduceMotion,
+        pace: pace,
         onLevelReached: (level) => progress.reachLevel(mode, level),
         onWon: _onLevelWon,
       ),

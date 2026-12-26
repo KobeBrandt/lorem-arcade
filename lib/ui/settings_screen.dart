@@ -9,6 +9,7 @@ import 'app_theme.dart';
 import 'backup_section.dart';
 import 'glass_page.dart';
 import 'music_section.dart';
+import 'volume_slider.dart';
 
 Future<bool> _openInBrowser(Uri url) =>
     launchUrl(url, mode: LaunchMode.externalApplication);
@@ -59,6 +60,11 @@ class SettingsScreen extends StatelessWidget {
                   value: settings.sound,
                   onChanged: settings.setSound,
                 ),
+                VolumeSlider(
+                  label: 'Sound volume',
+                  value: settings.soundVolume,
+                  onChanged: settings.sound ? settings.setSoundVolume : null,
+                ),
                 _Toggle(
                   title: 'Color-blind palette',
                   subtitle:
@@ -68,6 +74,7 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: settings.setColorBlind,
                 ),
                 _MotionChoice(settings: settings),
+                _SpeedChoice(settings: settings),
                 _Toggle(
                   title: 'Left-handed controls',
                   subtitle:
@@ -205,9 +212,6 @@ class _MotionChoice extends StatelessWidget {
 
   final Settings settings;
 
-  /// Height of a choice, at the 48 dp touch minimum.
-  static const double _choiceHeight = 48;
-
   @override
   Widget build(BuildContext context) {
     final system = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -239,25 +243,12 @@ class _MotionChoice extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          SegmentedButton<MotionSetting>(
-            segments: [
-              for (final choice in MotionSetting.values)
-                ButtonSegment(
-                  value: choice,
-                  label: Text(choice.title),
-                  tooltip: 'Reduce motion: ${_spoken(choice)}',
-                ),
-            ],
-            selected: {settings.motion},
-            showSelectedIcon: false,
-            onSelectionChanged: (choice) => settings.setMotion(choice.first),
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size.fromHeight(_choiceHeight),
-              foregroundColor: AppColors.text,
-              selectedForegroundColor: AppColors.textOnAccent,
-              selectedBackgroundColor: AppColors.accentMint,
-              side: const BorderSide(color: AppColors.glassBorder),
-            ),
+          _Choice<MotionSetting>(
+            values: MotionSetting.values,
+            selected: settings.motion,
+            titleOf: (choice) => choice.title,
+            spokenOf: (choice) => 'Reduce motion: ${_spoken(choice)}',
+            onChanged: settings.setMotion,
           ),
         ],
       ),
@@ -269,6 +260,82 @@ class _MotionChoice extends StatelessWidget {
     MotionSetting.reduce => 'on',
     MotionSetting.full => 'off',
   };
+}
+
+/// Game speed: Full, Relaxed or Slow.
+class _SpeedChoice extends StatelessWidget {
+  const _SpeedChoice({required this.settings});
+
+  final Settings settings;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Game speed', style: AppText.title.copyWith(fontSize: 18)),
+        const SizedBox(height: 2),
+        const Text(
+          'Slower games that move by themselves, with the same stars. '
+          'Two-player games stay at full speed.',
+          style: AppText.caption,
+        ),
+        const SizedBox(height: 10),
+        _Choice<GameSpeed>(
+          values: GameSpeed.values,
+          selected: settings.gameSpeed,
+          titleOf: (choice) => choice.title,
+          spokenOf: (choice) => 'Game speed: ${choice.title.toLowerCase()}',
+          onChanged: settings.setGameSpeed,
+        ),
+      ],
+    ),
+  );
+}
+
+/// A row with one button per value; the [selected] one is lit.
+class _Choice<T extends Object> extends StatelessWidget {
+  const _Choice({
+    required this.values,
+    required this.selected,
+    required this.titleOf,
+    required this.spokenOf,
+    required this.onChanged,
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T value) titleOf;
+
+  /// The tooltip, for screen readers.
+  final String Function(T value) spokenOf;
+  final ValueChanged<T> onChanged;
+
+  /// The 48 dp touch minimum.
+  static const double _height = 48;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<T>(
+    segments: [
+      for (final value in values)
+        ButtonSegment(
+          value: value,
+          label: Text(titleOf(value)),
+          tooltip: spokenOf(value),
+        ),
+    ],
+    selected: {selected},
+    showSelectedIcon: false,
+    onSelectionChanged: (choice) => onChanged(choice.first),
+    style: SegmentedButton.styleFrom(
+      minimumSize: const Size.fromHeight(_height),
+      foregroundColor: AppColors.text,
+      selectedForegroundColor: AppColors.textOnAccent,
+      selectedBackgroundColor: AppColors.accentMint,
+      side: const BorderSide(color: AppColors.glassBorder),
+    ),
+  );
 }
 
 class _Toggle extends StatelessWidget {

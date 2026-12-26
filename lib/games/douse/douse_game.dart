@@ -340,7 +340,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
   /// longer than 50 ms count as 50 ms.
   @visibleForTesting
   void tick(double dt) {
-    final frame = min(dt, 0.05);
+    final frame = setup.frame(dt, 0.05);
     clock += frame;
     _steerWithKeys(frame);
     _updateEffects(frame);

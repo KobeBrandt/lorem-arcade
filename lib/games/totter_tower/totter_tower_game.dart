@@ -264,7 +264,7 @@ class TotterTowerGame extends ArcadeLevelGame
   /// Plays [dt] seconds: the physics, the effects and the outcome.
   @visibleForTesting
   void tick(double dt) {
-    final frame = min(dt, 0.05);
+    final frame = setup.frame(dt, 0.05);
     clock += frame;
     shake = max(0, shake - frame * 3);
     _moveWithKeys(frame);

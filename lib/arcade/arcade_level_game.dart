@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ class ArcadeSetup {
     this.leftHanded = false,
     this.runSeed,
     this.zen = false,
+    this.pace = 1,
     this.textScaler = TextScaler.noScaling,
   });
 
@@ -52,6 +55,14 @@ class ArcadeSetup {
   /// it.
   final bool zen;
 
+  /// Share of the full speed a real-time game runs at. The rules stay the
+  /// same, everything just takes longer.
+  final double pace;
+
+  /// Game seconds that pass in a frame of [dt] real seconds. Frames longer
+  /// than [longest] count as that long.
+  double frame(double dt, double longest) => math.min(dt, longest) * pace;
+
   /// The player's text size for text drawn on the canvas, see
   /// [canvasTextScaler].
   final TextScaler textScaler;
@@ -65,6 +76,7 @@ class ArcadeSetup {
     leftHanded: leftHanded,
     runSeed: runSeed,
     zen: zen,
+    pace: pace,
     textScaler: textScaler,
   );
 }

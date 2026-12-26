@@ -143,7 +143,7 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks {
   @override
   void update(double dt) {
     super.update(dt);
-    final frame = min(dt, 0.1);
+    final frame = setup.frame(dt, 0.1);
     if (crashFlash > 0) crashFlash = max(0, crashFlash - frame * 2);
     if (result.value != null) return;
     _clock += frame;
