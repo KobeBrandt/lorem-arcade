@@ -545,7 +545,7 @@ class MergeMusterGame extends ArcadeLevelGame
   @override
   void update(double dt) {
     super.update(dt);
-    final frame = min(dt, maxFrame);
+    final frame = setup.frame(dt, maxFrame);
     _time += frame;
     _rejectAge += frame;
     for (final b in _bursts) {

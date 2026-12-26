@@ -169,7 +169,7 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
   /// Frames longer than 50 ms count as 50 ms.
   @visibleForTesting
   void tick(double dt) {
-    final frame = min(dt, 0.05);
+    final frame = setup.frame(dt, 0.05);
     clock += frame;
     shake = max(0, shake - frame * 2.5);
     cartGlow = max(0, cartGlow - frame * 2);

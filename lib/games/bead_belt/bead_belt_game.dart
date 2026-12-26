@@ -114,7 +114,7 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
   void update(double dt) {
     super.update(dt);
     // Long frames (for example after a pause) must not skip the rules.
-    final step = min(dt, 0.1);
+    final step = setup.frame(dt, 0.1);
     _time += step;
     _rejectAge += step;
     _comboTimer = max(0, _comboTimer - step);

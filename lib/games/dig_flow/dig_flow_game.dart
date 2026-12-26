@@ -193,7 +193,7 @@ class DigFlowGame extends ArcadeLevelGame
   @override
   void update(double dt) {
     super.update(dt);
-    final frame = min(dt, 0.1);
+    final frame = setup.frame(dt, 0.1);
     clock += frame;
     if (result.value != null) return;
     _accumulator += frame;

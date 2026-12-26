@@ -247,7 +247,7 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
   /// count as 50 ms.
   @visibleForTesting
   void tick(double dt) {
-    final frame = min(dt, 0.05);
+    final frame = setup.frame(dt, 0.05);
     clock += frame;
     _updateEffects(frame);
     if (!table.moving) return;

@@ -295,6 +295,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     leftHanded: widget.settings.leftHanded,
     runSeed: widget.runSeed,
     zen: widget.zen,
+    pace: widget.settings.gameSpeed.pace,
   );
 
   ArcadeLevelGame _build() {

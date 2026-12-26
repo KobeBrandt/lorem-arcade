@@ -163,6 +163,22 @@ enum MotionSetting {
   final String title;
 }
 
+/// How fast the real-time games run. Everything is earned the same at
+/// every speed.
+enum GameSpeed {
+  full('Full', 1),
+  relaxed('Relaxed', 0.75),
+  slow('Slow', 0.5);
+
+  const GameSpeed(this.title, this.pace);
+
+  /// Short name on the settings choice.
+  final String title;
+
+  /// Share of the full speed.
+  final double pace;
+}
+
 /// Saved player settings. Listeners hear every change.
 class Settings extends ChangeNotifier {
   Settings(SharedPreferences prefs) : _prefs = SafePrefs.of(prefs);
@@ -201,6 +217,34 @@ class Settings extends ChangeNotifier {
 
   Future<void> setMotion(MotionSetting value) async {
     await _prefs.setString(_motionKey, value.name);
+    notifyListeners();
+  }
+
+  static const String _gameSpeedKey = 'setting_game_speed';
+
+  /// The speed of the real-time games (Full when nothing or something
+  /// unknown is saved).
+  GameSpeed get gameSpeed => GameSpeed.values.firstWhere(
+    (s) => s.name == _prefs.getString(_gameSpeedKey),
+    orElse: () => GameSpeed.full,
+  );
+
+  Future<void> setGameSpeed(GameSpeed value) async {
+    await _prefs.setString(_gameSpeedKey, value.name);
+    notifyListeners();
+  }
+
+  static const String _soundVolumeKey = 'setting_sound_volume';
+
+  /// Volume of the sound effects until the player changes it.
+  static const double defaultSoundVolume = 1;
+
+  /// Volume of the sound effects, 0..1.
+  double get soundVolume =>
+      (_prefs.getDouble(_soundVolumeKey) ?? defaultSoundVolume).clamp(0, 1);
+
+  Future<void> setSoundVolume(double value) async {
+    await _prefs.setDouble(_soundVolumeKey, value.clamp(0, 1));
     notifyListeners();
   }
 

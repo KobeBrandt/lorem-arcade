@@ -95,11 +95,16 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     this.reduceMotion = false,
     this.style = const BlockStyle(palette: AppColors.blocks),
     this.sounds = const SilentSounds(),
+    this.pace = 1,
   }) : _levelSource =
            levelSource ??
            (mode == GameMode.rush ? rushInBackground : generateInBackground);
 
   final GameMode mode;
+
+  /// Share of the full speed, see [ArcadeSetup.pace]. The clock of Timed
+  /// and Rush slows down with it.
+  final double pace;
   final int initialLevel;
 
   /// A game saved with [saveState]. When it matches this mode (and level,
