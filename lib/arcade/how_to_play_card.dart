@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../ui/app_theme.dart';
 import 'arcade_hints.dart';
+import 'zoom_board.dart';
 
 /// Dark glass "How to play" card over the dimmed game. It shows either
 /// the general hint of a game (with the rules met so far when opened from
@@ -14,6 +15,7 @@ class HowToPlayCard extends StatelessWidget {
     required this.onDone,
     this.rule,
     this.rules = const [],
+    this.zooms = false,
   });
 
   /// Game title, shown when the card is the general hint.
@@ -25,6 +27,9 @@ class HowToPlayCard extends StatelessWidget {
 
   /// Rules met so far, listed under the general hint.
   final List<RuleHint> rules;
+
+  /// Whether two fingers zoom the board, see [ZoomBoard].
+  final bool zooms;
   final VoidCallback onDone;
 
   @override
@@ -75,6 +80,14 @@ class HowToPlayCard extends StatelessWidget {
                           style: AppText.body,
                           textAlign: TextAlign.center,
                         ),
+                        if (rule == null && zooms) ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Small cells? Zoom in with two fingers.',
+                            style: AppText.caption,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                         if (rule == null && rules.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           for (final r in rules)

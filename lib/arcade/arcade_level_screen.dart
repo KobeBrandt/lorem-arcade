@@ -33,6 +33,7 @@ import 'loading_game.dart';
 import 'new_rule_banner.dart';
 import 'puzzle_tools.dart';
 import 'share_code.dart';
+import 'zoom_board.dart';
 
 /// Plays the levels of one hub game: top bar (home, title with the level
 /// pill and status under it, how to play or pause, restart), the game below it, pause when the app
@@ -1105,7 +1106,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     onFocusChange: (focused) => focused ? _cursor.show(_game) : _cursor.hide(),
     child: Listener(
       onPointerDown: (_) => _cursor.hide(),
-      child: _wakeOnTouch(board),
+      child: _wakeOnTouch(ZoomBoard(game: _game, child: board)),
     ),
   );
 
@@ -1167,6 +1168,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     hint: widget.game.hint,
     rule: open.rule,
     rules: open.rules,
+    zooms: !_game.isRealTime,
     onDone: _closeHint,
   );
 
