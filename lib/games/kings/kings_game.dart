@@ -9,6 +9,8 @@ import '../../arcade/arcade_level_game.dart';
 import '../../arcade/game_keys.dart';
 import '../../arcade/puzzle_tools.dart';
 import '../../arcade/tool_button.dart';
+import '../../arcade/pass_and_play.dart';
+import '../../arcade/play_clock.dart';
 import 'kings_board.dart';
 import 'kings_generator.dart';
 import 'kings_painter.dart';
@@ -28,7 +30,9 @@ import 'kings_painter.dart';
 /// Remix levels ([isKingsRemix]) borrow Glyph Glow's checked moves: the
 /// same puzzle, but a king off the solution is a slip that crosses the
 /// cell out and costs like a mistake, see [KingsBoard.checked].
-class KingsGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
+class KingsGame extends ArcadeLevelGame
+    with TapCallbacks, PuzzleTools, PlayClock
+    implements TurnGame {
   KingsGame(super.setup)
     : board = KingsBoard(
         generateKingsPuzzle(setup.level),
@@ -54,6 +58,10 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
 
   @override
   bool get hasProgress => _touched;
+
+  @override
+  TurnScore get turnScore =>
+      SolveRun.timed(slips: board.mistakes, seconds: playTime, word: 'mistake');
 
   @override
   bool get canResume => true;

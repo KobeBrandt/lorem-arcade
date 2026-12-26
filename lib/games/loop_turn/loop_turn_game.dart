@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/puzzle_tools.dart';
+import '../../arcade/pass_and_play.dart';
+import '../../arcade/play_clock.dart';
 import 'loop_turn_board.dart';
 import 'loop_turn_generator.dart';
 import 'loop_turn_painter.dart';
@@ -18,7 +20,9 @@ import 'loop_turn_painter.dart';
 /// to, and pairs of tiles that turn together. Any closed layout wins, not
 /// only the generated one. Stars come from the taps against the par, see
 /// [loopTurnStars]. There is no way to lose.
-class LoopTurnGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
+class LoopTurnGame extends ArcadeLevelGame
+    with TapCallbacks, PuzzleTools, PlayClock
+    implements TurnGame {
   LoopTurnGame(super.setup)
     : board = LoopTurnBoard(generateLoopTurnPuzzle(setup.level)) {
     final n = board.masks.length;
@@ -56,6 +60,13 @@ class LoopTurnGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
 
   @override
   bool get hasProgress => board.taps > 0 && result.value == null;
+
+  @override
+  TurnScore get turnScore =>
+      SolveRun.timed(slips: board.taps, seconds: playTime, word: 'tap');
+
+  @override
+  bool get clockRuns => solvedAt == null;
 
   @override
   bool get canResume => true;
