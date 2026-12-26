@@ -15,9 +15,53 @@
   <title>Lorem Arcade</title>
   <style>
     html, body { height: 100%; margin: 0; background: #07070B; }
+    #loading {
+      position: fixed; inset: 0; padding: 24px;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 16px; text-align: center;
+      color: #fff; font: 18px/1.5 system-ui, sans-serif;
+    }
+    #loading p { margin: 0; }
+    #loading button {
+      min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px;
+      background: #B8F5D6; color: #14121F; font: inherit; font-weight: 700;
+    }
   </style>
 </head>
 <body>
+  <!-- Shown until the app draws its first frame. -->
+  <main id="loading">
+    <img src="icons/Icon-192.png" width="96" height="96" alt="">
+    <noscript><p>The games need JavaScript. Turn it on and load the page again.</p></noscript>
+    <p id="loading-text" role="status" hidden>Loading the games…</p>
+    <button id="loading-retry" type="button" hidden>Try again</button>
+  </main>
+  <script>
+    (function () {
+      const slowAfter = 30000;
+      const text = document.getElementById('loading-text');
+      const retry = document.getElementById('loading-retry');
+      function offerRetry(message) {
+        text.textContent = message;
+        retry.hidden = false;
+      }
+      const slow = setTimeout(
+        () => offerRetry('This takes longer than usual.'), slowAfter);
+      text.hidden = false;
+      retry.addEventListener('click', () => location.reload());
+      window.addEventListener('flutter-first-frame', () => {
+        clearTimeout(slow);
+        document.getElementById('loading')?.remove();
+      });
+      // A script that does not load only tells the element itself.
+      window.addEventListener('error', (event) => {
+        if (event.target instanceof HTMLScriptElement) {
+          clearTimeout(slow);
+          offerRetry('The games could not be loaded. Check your connection.');
+        }
+      }, true);
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
