@@ -19,7 +19,7 @@ import { contactEmail, githubPrivacyUrl, repositoryUrl } from '../data/links'
         achievements, when you last played a game, unfinished levels and which tutorials you have seen.
       </li>
       <li>
-        Your settings: such as sound, music, haptics, theme, color-blind mode, and the order, favorites and
+        Your settings: such as sound, music, vibration, theme, color-blind mode, and the order, favorites and
         hidden games on the home screen.
       </li>
     </ul>

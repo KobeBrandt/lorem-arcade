@@ -39,7 +39,7 @@ describe('games', () => {
 
 describe('privacy statement', () => {
   it('is the page the app links to', () => {
-    const settings = readFileSync(path.join(repo, 'lib/ui/settings_screen.dart'), 'utf8')
+    const settings = readFileSync(path.join(repo, 'lib/ui/about_section.dart'), 'utf8')
     const link = settings.match(/privacyPolicyUrl = Uri\.parse\(\s*'([^']+)'/)?.[1]
     expect(link).toBe(`${siteUrl}/privacy`)
   })
