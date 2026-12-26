@@ -60,6 +60,7 @@ ArcadeLevelGame _game(WidgetTester tester) => tester
 Future<void> _end(WidgetTester tester, ArcadeResult result) async {
   _game(tester).result.value = result;
   await tester.pump();
+  await tester.pump(ArcadeLevelScreen.lossTime);
   await tester.pump(const Duration(milliseconds: 500));
 }
 
