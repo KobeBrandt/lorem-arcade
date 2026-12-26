@@ -327,14 +327,19 @@ void main() {
       WidgetTester tester,
       Map<String, Object> values, {
       BackupSharer? share,
+      BackupPicker? pickFile,
     }) async {
       final settings = Settings(await _prefs(values));
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: share == null
+            body: share == null && pickFile == null
                 ? SettingsScreen(settings: settings)
-                : BackupSection(settings: settings, share: share),
+                : BackupSection(
+                    settings: settings,
+                    share: share ?? (_) async {},
+                    pickFile: pickFile ?? () async => null,
+                  ),
           ),
         ),
       );
@@ -391,13 +396,64 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('with 5 level stars'), findsOneWidget);
+      expect(find.textContaining(': 5 level stars.'), findsOneWidget);
       expect(find.textContaining('This replaces'), findsOneWidget);
       await tester.tap(find.text('Replace'));
       await tester.pumpAndSettle();
 
       expect(snapshotPrefs(settings.prefs), _saved);
       expect(find.text('Backup restored.'), findsOneWidget);
+    });
+
+    Future<void> chooseFile(WidgetTester tester) async {
+      await tester.tap(find.text('Restore backup'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose file'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('restores a chosen file and warns about lost stars', (
+      tester,
+    ) async {
+      final json = exportBackupJson(await _prefs(_saved));
+      final settings = await pumpScreen(tester, const {
+        'stars_kings_1': 3,
+        'stars_kings_2': 3,
+        'stars_kings_3': 3,
+      }, pickFile: () async => json);
+      await chooseFile(tester);
+      expect(find.textContaining('Now on this device: 9'), findsOneWidget);
+      expect(find.textContaining('you will lose 4 stars'), findsOneWidget);
+      await tester.tap(find.text('Replace'));
+      await tester.pumpAndSettle();
+      expect(snapshotPrefs(settings.prefs), _saved);
+    });
+
+    final failures = <String, (BackupPicker, String)>{
+      'too large': (
+        () => throw const BackupException('This file is too large.'),
+        'This file is too large.',
+      ),
+      'not text': (
+        () => throw const FormatException(),
+        'This file can not be read.',
+      ),
+      'of another app': (() async => '{}', 'not from Lorem Arcade'),
+    };
+    for (final MapEntry(key: name, value: (picker, message))
+        in failures.entries) {
+      testWidgets('a file $name gives an error', (tester) async {
+        final settings = await pumpScreen(tester, _saved, pickFile: picker);
+        await chooseFile(tester);
+        expect(find.textContaining(message), findsOneWidget);
+        expect(snapshotPrefs(settings.prefs), _saved);
+      });
+    }
+
+    testWidgets('choosing no file keeps the dialog open', (tester) async {
+      await pumpScreen(tester, _saved, pickFile: () async => null);
+      await chooseFile(tester);
+      expect(find.text('Choose file'), findsOneWidget);
     });
 
     testWidgets('cancelling the confirm keeps progress', (tester) async {

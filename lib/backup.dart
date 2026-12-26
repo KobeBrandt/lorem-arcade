@@ -52,13 +52,16 @@ class Backup {
   final Map<String, Object> data;
 
   /// Stars from levels in this backup.
-  int get levelStars => data.entries
-      .where((e) => e.key.startsWith(_starsPrefix) && e.value is int)
-      .fold(0, (sum, e) => sum + (e.value as int));
+  int get levelStars => levelStarsIn(data);
 
   /// Number of saved values.
   int get valueCount => data.length;
 }
+
+/// Stars from levels in saved [data].
+int levelStarsIn(Map<String, Object> data) => data.entries
+    .where((e) => e.key.startsWith(_starsPrefix) && e.value is int)
+    .fold(0, (sum, e) => sum + (e.value as int));
 
 /// Every saved value in [prefs].
 Map<String, Object> snapshotPrefs(SharedPreferences prefs) {

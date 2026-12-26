@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:file_selector/file_selector.dart' show openFile;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../arcade/arcade_level_game.dart' show plural;
 import '../backup.dart';
 import '../settings.dart';
 import 'app_theme.dart';
@@ -23,14 +25,33 @@ String backupFileName(DateTime now) {
       '.json';
 }
 
-/// Text shown before restoring [backup].
-String backupSummary(Backup backup) {
+/// Text shown before restoring [backup] over progress with [starsNow]
+/// level stars.
+String backupSummary(Backup backup, {required int starsNow}) {
   final when = backup.createdAt.toLocal();
   final date = '${when.year}-${_two(when.month)}-${_two(when.day)}';
   final stars = backup.levelStars;
-  return 'Backup from $date with $stars level '
-      '${stars == 1 ? 'star' : 'stars'}. '
-      'This replaces your current progress and settings.';
+  final lost = starsNow - stars;
+  return [
+    'Backup from $date: ${plural(stars, 'level star')}.',
+    'Now on this device: ${plural(starsNow, 'level star')}.',
+    if (lost > 0) 'Careful: you will lose ${plural(lost, 'star')}.',
+    'This replaces your current progress and settings.',
+  ].join('\n');
+}
+
+/// Lets the player choose a file and returns its text, or null when none
+/// was chosen. Throws a [BackupException] when it can not be read.
+typedef BackupPicker = Future<String?> Function();
+
+Future<String?> _pickBackupFile() async {
+  // No type filter: some phones do not know the type of a .json file.
+  final file = await openFile();
+  if (file == null) return null;
+  if (await file.length() > backupMaxBytes) {
+    throw const BackupException('This file is too large for a backup.');
+  }
+  return file.readAsString();
 }
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -41,10 +62,12 @@ class BackupSection extends StatelessWidget {
     super.key,
     required this.settings,
     this.share = _shareWithSheet,
+    this.pickFile = _pickBackupFile,
   });
 
   final Settings settings;
   final BackupSharer share;
+  final BackupPicker pickFile;
 
   Future<void> _share(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -85,13 +108,16 @@ class BackupSection extends StatelessWidget {
     final backup = await showDialog<Backup>(
       context: context,
       barrierColor: AppColors.bgDeep.withValues(alpha: 0.6),
-      builder: (_) => const RestoreBackupDialog(),
+      builder: (_) => RestoreBackupDialog(pickFile: pickFile),
     );
     if (backup == null || !context.mounted) return;
     final confirmed = await showConfirmDialog(
       context,
       title: 'Replace progress?',
-      message: backupSummary(backup),
+      message: backupSummary(
+        backup,
+        starsNow: levelStarsIn(snapshotPrefs(settings.prefs)),
+      ),
       confirmLabel: 'Replace',
     );
     if (!confirmed) return;
@@ -157,7 +183,7 @@ class BackupSection extends StatelessWidget {
         _row(
           icon: Icons.restore,
           title: 'Restore backup',
-          subtitle: 'Paste a backup code or file text.',
+          subtitle: 'Choose a backup file or paste a code.',
           onTap: () => _restore(context),
         ),
       ],
@@ -188,7 +214,9 @@ class BackupSection extends StatelessWidget {
 
 /// Asks for a backup code and checks it. Pops the [Backup] when valid.
 class RestoreBackupDialog extends StatefulWidget {
-  const RestoreBackupDialog({super.key});
+  const RestoreBackupDialog({super.key, this.pickFile = _pickBackupFile});
+
+  final BackupPicker pickFile;
 
   @override
   State<RestoreBackupDialog> createState() => _RestoreBackupDialogState();
@@ -204,11 +232,23 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
     super.dispose();
   }
 
-  void _check() {
+  void _check(String text) {
     try {
-      Navigator.of(context).pop(parseBackup(_controller.text));
+      Navigator.of(context).pop(parseBackup(text));
     } on BackupException catch (e) {
       setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _chooseFile() async {
+    try {
+      final text = await widget.pickFile();
+      if (text != null && mounted) _check(text);
+    } on BackupException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on Object {
+      // No file picker, no access, or a file that is not text.
+      if (mounted) setState(() => _error = 'This file can not be read.');
     }
   }
 
@@ -236,6 +276,8 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  GlassButton(label: 'Choose file', onPressed: _chooseFile),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: _controller,
                     minLines: 3,
@@ -243,14 +285,17 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
                     style: AppText.body,
                     decoration: InputDecoration(
                       labelText: 'Backup code',
-                      hintText: 'Paste your backup code here.',
+                      hintText: 'Or paste your backup code here.',
                       errorText: _error,
                       errorMaxLines: 3,
                       border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 24),
-                  AccentButton(label: 'Continue', onPressed: _check),
+                  AccentButton(
+                    label: 'Continue',
+                    onPressed: () => _check(_controller.text),
+                  ),
                   const SizedBox(height: 10),
                   GlassButton(
                     label: 'Cancel',
