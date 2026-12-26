@@ -520,10 +520,12 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
 
   @override
   void onDragCancel(DragCancelEvent event) {
+    // First, as Flame ends the drag on a cancel, and that would play it.
+    if (event.pointerId == _pointer) {
+      _pointer = null;
+      dragDie = null;
+    }
     super.onDragCancel(event);
-    if (event.pointerId != _pointer) return;
-    _pointer = null;
-    dragDie = null;
   }
 
   /// Drops die [die] at [p]: into the part there, or back to the tray

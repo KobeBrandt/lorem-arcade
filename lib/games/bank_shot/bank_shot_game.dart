@@ -229,8 +229,9 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
 
   @override
   void onDragCancel(DragCancelEvent event) {
-    super.onDragCancel(event);
+    // First, as Flame ends the drag on a cancel, and that would play it.
     if (event.pointerId == _pointer) _endAim(fire: false);
+    super.onDragCancel(event);
   }
 
   void _endAim({required bool fire}) {
