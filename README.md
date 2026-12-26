@@ -413,6 +413,9 @@ the same tray, one after the other; the higher score wins.
 - Reduce motion in Settings (follows the phone by default, or set it on or
   off): no screen shake, no win celebrations, still backgrounds and softer
   wobbles. Gameplay and timing stay the same.
+- English and Dutch menus and How to play cards. The app follows the
+  phone, or pick a language in Settings. Game names, achievements and most
+  texts inside the games are still in English.
 - Left-handed controls in Settings mirror the button rows under a game, so
   the main action sits under your left thumb.
 - A short "How to play" card the first time a game opens and when a level
@@ -553,6 +556,7 @@ pushed branch and publishes `main` to GitHub Pages.
 | `lib/mastery.dart` | Mastery tiers per game |
 | `lib/celebration.dart` | Win celebrations unlocked with stars |
 | `lib/progress.dart` | Saved levels, stars and best runs |
+| `lib/l10n/` | Texts per language (`app_en.arb`, `app_nl.arb`); `flutter pub get` turns them into Dart |
 | `lib/settings.dart` | Settings, block themes and backgrounds |
 | `tool/` | Makes the sounds, the app icon and the README screenshots |
 | `test/` | Unit, game and widget tests |
