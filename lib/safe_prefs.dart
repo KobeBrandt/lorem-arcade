@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Saved values whose writes never throw. A browser throws when its
 /// storage is full or blocked, Android answers false; either way the write
 /// returns false and [failed] turns true, and the game goes on with the
-/// values in memory.
+/// values in memory. Reading a value of the wrong type gives null.
 class SafePrefs implements SharedPreferences {
   SafePrefs._(this._inner);
 
@@ -48,20 +48,28 @@ class SafePrefs implements SharedPreferences {
   @override
   Object? get(String key) => _inner.get(key);
 
-  @override
-  bool? getBool(String key) => _inner.getBool(key);
+  /// The value of [key], or null when it is not a [T]: a broken value
+  /// counts as none.
+  T? _read<T>(String key) => switch (_inner.get(key)) {
+    final T value => value,
+    _ => null,
+  };
 
   @override
-  int? getInt(String key) => _inner.getInt(key);
+  bool? getBool(String key) => _read(key);
 
   @override
-  double? getDouble(String key) => _inner.getDouble(key);
+  int? getInt(String key) => _read(key);
 
   @override
-  String? getString(String key) => _inner.getString(key);
+  double? getDouble(String key) => _read(key);
 
   @override
-  List<String>? getStringList(String key) => _inner.getStringList(key);
+  String? getString(String key) => _read(key);
+
+  @override
+  List<String>? getStringList(String key) =>
+      _inner.get(key) is List ? _inner.getStringList(key) : null;
 
   @override
   bool containsKey(String key) => _inner.containsKey(key);
