@@ -98,7 +98,53 @@ void _phone(WidgetTester tester, Size size, double textScale) {
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
+/// Ends the level on screen as won.
+Future<void> _win(WidgetTester tester, ColorFlowGame game) async {
+  game.onWon!(const LevelResult(taps: 10, solutionLength: 10, seconds: 20));
+  // The game itself still plays and would say so.
+  game.pauseEngine();
+  final hud = game.hud.value;
+  game.hud.value = HudState(
+    level: hud.level,
+    loopCount: hud.loopCount,
+    loopCapacity: hud.loopCapacity,
+    status: GameStatus.won,
+    blockedTaps: hud.blockedTaps,
+  );
+  game.overlays.add('won');
+  await _settle(tester);
+}
+
 void main() {
+  group('the win card', () {
+    testWidgets('names a new mastery tier and achievement', (tester) async {
+      final game = await _open(
+        tester,
+        GameMode.levels,
+        saved: {
+          'level': 14,
+          for (var level = 1; level <= 13; level++) 'stars_levels_$level': 3,
+        },
+      );
+      await _win(tester, game);
+      expect(find.textContaining('Silver mastery!'), findsOneWidget);
+      expect(find.textContaining('Achievement unlocked: '), findsOneWidget);
+    });
+
+    testWidgets('says nothing extra when nothing is new', (tester) async {
+      final game = await _open(
+        tester,
+        GameMode.levels,
+        saved: {
+          'level': 14,
+          for (var level = 1; level <= 14; level++) 'stars_levels_$level': 3,
+        },
+      );
+      await _win(tester, game);
+      expect(find.text('Every tube is sorted.'), findsOneWidget);
+    });
+  });
+
   group('the top bar', () {
     for (final mode in GameMode.values) {
       testWidgets('of ${mode.title} fits with large text', (tester) async {

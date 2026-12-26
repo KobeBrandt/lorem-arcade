@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../arcade/game_frame.dart';
 import '../arcade/game_keys.dart';
+import '../achievements/unlock_watch.dart';
 import '../game/color_flow_game.dart';
 import '../game/game_feedback.dart';
 import '../game/game_mode.dart';
@@ -85,6 +86,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _watch = _newWatch();
     _game.hud.addListener(_onHudChanged);
     // Nothing runs under the tutorial card. The game keeps this through
     // loading, so a level that is built while the card shows stays paused.
@@ -130,8 +132,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         reduceMotion: reduceMotion,
         onScore: (score) {
           // Every call is one new point.
-          progress.reportEndlessScore(score);
-          progress.addEndlessPoints(1);
+          _lastSave = Future.wait([
+            progress.reportEndlessScore(score),
+            progress.addEndlessPoints(1),
+          ]);
         },
       ),
       GameMode.rush => ColorFlowGame(
@@ -141,7 +145,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         haptics: haptics,
         reduceMotion: reduceMotion,
         // Saved on every point, so the best score survives a quit.
-        onScore: progress.reportRushScore,
+        onScore: (score) => _lastSave = progress.reportRushScore(score),
       ),
       _ => ColorFlowGame(
         mode: mode,
@@ -158,6 +162,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     };
   }
 
+  /// Made before anything is saved.
+  late UnlockWatch _watch;
+
+  /// Lines for the result card about what it unlocked, else empty.
+  String _unlockLines = '';
+
+  /// The save of the last result or point.
+  Future<void> _lastSave = Future.value();
+
+  UnlockWatch _newWatch() => UnlockWatch(widget.progress, Progress.colorFlowId);
+
+  /// Puts what the last result unlocked on its card, once it is saved.
+  Future<void> _showUnlocks() async {
+    await _lastSave;
+    if (!mounted) return;
+    setState(() => _unlockLines = _watch.lines);
+    _watch = _newWatch();
+  }
+
   /// A won or failed level has nothing left to resume. Also rebuilds the
   /// tube semantics layer, which only shows while playing.
   void _onHudChanged() {
@@ -172,7 +195,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       _countFail();
     }
     final card = _cardLabel(status);
-    if (card != null) _announce(card);
+    _unlockLines = '';
+    if (card != null) {
+      _announce(card);
+      unawaited(_showUnlocks());
+    }
     if (mounted) setState(() {});
   }
 
@@ -346,7 +373,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   void _onLevelWon(LevelResult result) {
     _lastResult = result;
-    unawaited(_saveWin(result, owned: _ownsSave));
+    _lastSave = _saveWin(result, owned: _ownsSave);
   }
 
   /// Saves the stars and the next level, so leaving on the win card moves
@@ -366,7 +393,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   void _onDailyWon(LevelResult result) {
     _lastResult = result;
-    unawaited(_saveDailyWin(result));
+    _lastSave = _saveDailyWin(result);
   }
 
   /// In the same order as [_saveWin].
@@ -485,7 +512,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           celebration: celebration,
           pill: weekdayNames[_today.weekday - 1],
           title: 'Daily solved',
-          message: 'Nicely sorted.',
+          message: 'Nicely sorted.$_unlockLines',
           stars: _lastResult?.stars,
           buttonLabel: 'Home',
           onPressed: _home,
@@ -497,7 +524,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           celebration: celebration,
           pill: 'Score ${game.hud.value.score ?? 0}',
           title: 'Board cleared',
-          message: 'The next board is a bit bigger.',
+          message: 'The next board is a bit bigger.$_unlockLines',
           buttonLabel: 'Continue',
           onPressed: game.nextLevel,
         );
@@ -506,7 +533,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           celebration: celebration,
           pill: 'Level ${game.level}',
           title: 'Level complete',
-          message: 'Every tube is sorted.',
+          message: 'Every tube is sorted.$_unlockLines',
           stars: _lastResult?.stars,
           buttonLabel: 'Continue',
           onPressed: game.nextLevel,
@@ -553,7 +580,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final endless = game.mode == GameMode.endless;
     return ResultBanner(
       title: 'Stuck',
-      message: 'No tube fits the loop and no block can land.',
+      message: 'No tube fits the loop and no block can land.$_unlockLines',
       actionLabel: endless ? 'Skip' : 'Retry',
       onAction: endless ? game.skipBoard : game.retryLevel,
       onHome: _home,
@@ -565,7 +592,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Widget _failed(BuildContext context, ColorFlowGame game) => ResultBanner(
     title: game.failReason,
     message: game.mode == GameMode.rush
-        ? 'Score ${game.hud.value.score ?? 0}. Start a new run.'
+        ? 'Score ${game.hud.value.score ?? 0}. Start a new run.$_unlockLines'
         : _canSkip
         ? 'Try again, or skip it and come back for it later.'
         : 'Try the same level again.',
