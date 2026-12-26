@@ -126,37 +126,24 @@ enum HubGame {
 
 /// How the hub shows its games.
 enum HubView {
-  list('List', Icons.view_agenda_outlined),
-  grid('Grid', Icons.grid_view_rounded),
-  compact('Compact list', Icons.view_list_rounded);
+  list(Icons.view_agenda_outlined),
+  grid(Icons.grid_view_rounded),
+  compact(Icons.view_list_rounded);
 
-  const HubView(this.title, this.icon);
+  const HubView(this.icon);
 
-  final String title;
   final IconData icon;
 }
 
 /// In which order the hub shows its games.
 enum HubSort {
   /// The player's own order.
-  custom('Custom order'),
+  custom,
 
   /// Last played first; never played games follow in the custom order.
-  recent('Recently played');
-
-  const HubSort(this.title);
-
-  final String title;
+  recent,
 }
 
 /// Kind of game: logic puzzles, timing and physics, or planning a build
 /// or an army.
-enum HubCategory {
-  puzzle('Puzzle'),
-  arcade('Arcade'),
-  strategy('Strategy');
-
-  const HubCategory(this.title);
-
-  final String title;
-}
+enum HubCategory { puzzle, arcade, strategy }

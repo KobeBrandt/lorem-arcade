@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n/l10n.dart';
 import 'achievements/achievement_book.dart';
 import 'app_info.dart';
 import 'arcade/canvas_kit.dart';
@@ -75,10 +76,6 @@ void _startMusic(Settings settings, Progress progress, SoundPlayer sounds) {
   sounds.onLongSound = music.duck;
 }
 
-/// Shown once when progress can not be saved.
-const String saveFailedMessage =
-    'Could not save your progress. Is your storage full?';
-
 class ColorFlowApp extends StatefulWidget {
   const ColorFlowApp({
     super.key,
@@ -120,9 +117,10 @@ class _ColorFlowAppState extends State<ColorFlowApp> {
   void _showSaveFailed() {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
-        _messenger.currentState?.showSnackBar(
-          const SnackBar(
-            content: Text(saveFailedMessage),
+        final messenger = _messenger.currentState;
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(messenger.context.l10n.saveFailed),
             duration: _messageTime,
           ),
         );
@@ -134,25 +132,31 @@ class _ColorFlowAppState extends State<ColorFlowApp> {
   Widget build(BuildContext context) {
     final settings = widget.settings;
     final progress = widget.progress;
-    return MaterialApp(
-      scaffoldMessengerKey: _messenger,
-      title: 'Lorem Arcade',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(useMaterial3: true)
-          .copyWith(scaffoldBackgroundColor: AppColors.bgDeep),
-      builder: (context, child) => MotionScope(
-        settings: settings,
-        child: BackgroundScope(
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => MaterialApp(
+        scaffoldMessengerKey: _messenger,
+        title: 'Lorem Arcade',
+        locale: localeOf(settings.language),
+        localizationsDelegates: textDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData.dark(useMaterial3: true)
+            .copyWith(scaffoldBackgroundColor: AppColors.bgDeep),
+        builder: (context, child) => MotionScope(
           settings: settings,
-          stars: () => progress.totalStars,
-          child: FocusRing(child: child!),
+          child: BackgroundScope(
+            settings: settings,
+            stars: () => progress.totalStars,
+            child: FocusRing(child: child!),
+          ),
         ),
-      ),
-      home: HubScreen(
-        progress: progress,
-        settings: settings,
-        sounds: widget.sounds,
-        startGame: widget.startGame,
+        home: HubScreen(
+          progress: progress,
+          settings: settings,
+          sounds: widget.sounds,
+          startGame: widget.startGame,
+        ),
       ),
     );
   }

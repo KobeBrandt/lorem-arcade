@@ -5,6 +5,8 @@ import 'package:lorem_arcade/ui/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
+
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues(values);
   return SharedPreferences.getInstance();

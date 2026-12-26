@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
 import '../achievements/unlock_watch.dart';
 import '../game/game_feedback.dart';
-import '../game/game_mode.dart';
 import '../progress.dart';
 import '../settings.dart';
 import '../ui/app_theme.dart';
@@ -294,6 +294,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   }
 
   ArcadeSetup _setup() => ArcadeSetup(
+    texts: () => context.l10n,
     textScaler: canvasTextScaler(context),
     level: _level,
     style: widget.settings.blockStyle(widget.progress.totalStars),
@@ -544,9 +545,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   /// Saves the score of an ended endless run.
   Future<void> _saveRun(ArcadeResult result) async {
+    final l10n = context.l10n;
     final watch = UnlockWatch(widget.progress, widget.game.id);
     await _reportRun(result.score);
-    _unlockLines = watch.lines;
+    _unlockLines = watch.linesIn(l10n);
     if (result.score > _bestBefore) {
       widget.sounds.win();
     } else {
@@ -558,6 +560,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// mastery tier and new achievements for the win card.
   Future<void> _saveWin(ArcadeResult result) async {
     widget.sounds.win();
+    final l10n = context.l10n;
     final watch = UnlockWatch(widget.progress, widget.game.id);
     if (_starsCount) {
       await widget.progress.recordGameStars(
@@ -569,20 +572,19 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (!_oneOff) {
       await widget.progress.reachGameLevel(widget.game.id, _level + 1);
     }
-    _unlockLines = watch.lines;
+    _unlockLines = watch.linesIn(l10n);
   }
 
   /// What a screen reader says when the level ends.
   String _resultLabel(ArcadeResult result) {
     if (widget.endless) {
-      return 'Run over. ${result.reason}. Score ${result.score}.';
+      return context.l10n.runOverSaid(result.reason, result.score);
     }
-    if (widget.zen) return 'Level $_level cleared.';
+    if (widget.zen) return context.l10n.levelNumberCleared(_level);
     if (result.won) {
-      return 'Level $_level complete. ${plural(result.stars, 'star')} '
-          'of 3.';
+      return context.l10n.levelDoneSaid(_level, result.stars);
     }
-    return 'Level $_level failed. ${result.reason}.';
+    return context.l10n.levelFailedSaid(_level, result.reason);
   }
 
   void _next() => _goTo(_level + 1);
@@ -639,9 +641,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     }
     if (_needsConfirm &&
         !await _confirm(
-          'Play level $picked?',
+          context.l10n.playLevelTitle(picked),
           _leaveMessage,
-          'Play level $picked',
+          context.l10n.playLevel(picked),
         )) {
       return;
     }
@@ -653,9 +655,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// open and unwon, as after [_skip].
   Future<void> _startAt(int level) async {
     final ok = await _confirm(
-      'Start at level $level?',
-      'The levels before it stay open. You can still win their stars later.',
-      'Start at level $level',
+      context.l10n.startAtTitle(level),
+      context.l10n.startAtAbout,
+      context.l10n.startAtLevel(level),
     );
     if (!ok) return;
     await _clearLevel();
@@ -679,7 +681,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   }
 
   /// 'Share level' or 'Share run'.
-  String get _shareLabel => widget.endless ? 'Share run' : 'Share level';
+  String get _shareLabel =>
+      widget.endless ? context.l10n.shareRun : context.l10n.shareLevel;
 
   /// Opens the share sheet with the code of [_shareCode].
   Future<void> _share() async {
@@ -709,7 +712,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       unawaited(
         SemanticsService.sendAnnouncement(
           View.of(context),
-          'Paused',
+          context.l10n.paused,
           Directionality.of(context),
         ),
       );
@@ -733,7 +736,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       title: title,
       message: message,
       confirmLabel: label,
-      cancelLabel: 'Stay',
+      cancelLabel: context.l10n.stay,
     );
     _dialogOpen = false;
     // The app may have gone to the background (and paused) meanwhile.
@@ -745,12 +748,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   String get _lostMessage => widget.endless
       ? _game.endlessScore > 0
-            ? 'This run will end. Your score is saved.'
-            : 'This run will end.'
-      : 'Your progress in this level will be lost.';
+            ? context.l10n.runWillEndSaved
+            : context.l10n.runWillEnd
+      : context.l10n.progressLost;
 
   String get _leaveMessage =>
-      _keepsLevel ? 'Your progress on this level is kept.' : _lostMessage;
+      _keepsLevel ? context.l10n.progressKept : _lostMessage;
 
   /// Saves the score of an endless run that has not ended: the player
   /// leaves, or the app may be closed in the background.
@@ -774,9 +777,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   Future<void> _requestLeave() async {
     if (_needsConfirm &&
         !await _confirm(
-          widget.endless ? 'Leave this run?' : 'Leave this level?',
+          widget.endless
+              ? context.l10n.leaveRunTitle
+              : context.l10n.leaveLevelTitle,
           _leaveMessage,
-          'Leave',
+          context.l10n.leave,
         )) {
       return;
     }
@@ -788,9 +793,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   Future<void> _requestRestart() async {
     if (_needsConfirm &&
         !await _confirm(
-          widget.endless ? 'Start a new run?' : 'Restart this level?',
+          widget.endless
+              ? context.l10n.newRunTitle
+              : context.l10n.restartLevelTitle,
           _lostMessage,
-          'Restart',
+          context.l10n.restart,
         )) {
       return;
     }
@@ -842,7 +849,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                 ),
               ),
               if (_paused && _result == null)
-                ModalCard(label: 'Paused', child: _pausedCard()),
+                ModalCard(label: context.l10n.paused, child: _pausedCard()),
               if (_showsLostBoard)
                 _BackToCard(onPressed: _toggleLostBoard)
               else if (_result != null)
@@ -904,12 +911,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// 'Bead Belt, level 4', 'Bead Belt, shared level 4' or 'Gate Drop,
   /// endless run', for screen readers.
   String get _spokenTitle => widget.endless
-      ? '${widget.game.title}, endless run'
+      ? context.l10n.titleEndless(widget.game.title)
       : _oneOff
       ? '${widget.game.title}, ${_oneOffText.toLowerCase()}'
       : widget.zen
-      ? '${widget.game.title}, Zen, level $_level'
-      : '${widget.game.title}, level $_level';
+      ? context.l10n.titleZen(widget.game.title, _level)
+      : context.l10n.titleLevel(widget.game.title, _level);
 
   Widget _topBar() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -961,7 +968,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     children: [
       RoundIconButton(
         icon: Icons.home_rounded,
-        tooltip: 'Home',
+        tooltip: context.l10n.home,
         onPressed: _requestLeave,
       ),
       const SizedBox(width: 12),
@@ -970,19 +977,21 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       if (_game.isRealTime)
         RoundIconButton(
           icon: Icons.pause_rounded,
-          tooltip: 'Pause',
+          tooltip: context.l10n.pause,
           onPressed: _pauseFromButton,
         )
       else
         RoundIconButton(
           icon: Icons.help_outline_rounded,
-          tooltip: 'How to play',
+          tooltip: context.l10n.howToPlay,
           onPressed: _openHowToPlay,
         ),
       const SizedBox(width: 8),
       RoundIconButton(
         icon: Icons.refresh_rounded,
-        tooltip: widget.endless ? 'New run' : 'Restart level',
+        tooltip: widget.endless
+            ? context.l10n.newRun
+            : context.l10n.restartLevel,
         onPressed: _requestRestart,
       ),
     ],
@@ -1013,16 +1022,16 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   /// What a one-off is called: 'Shared level 4' or '26 December 2026'.
   String get _oneOffText => switch (widget.day) {
-    null => 'Shared level $_level',
-    final day => dayName(day),
+    null => context.l10n.sharedLevel(_level),
+    final day => context.l10n.dayName(day),
   };
 
   /// Text of the level pill: 'Level 4', 'Shared level 4' or 'Endless'.
   String get _pillText => widget.endless
-      ? 'Endless'
+      ? context.l10n.endless
       : _oneOff
       ? _oneOffText
-      : 'Level $_level';
+      : context.l10n.levelNumber(_level);
 
   /// Smallest tap target of the level pill.
   static const double _minTapTarget = 48;
@@ -1078,7 +1087,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       header: true,
       button: true,
       label: _spokenTitle,
-      hint: 'Choose a level',
+      hint: context.l10n.chooseLevel,
       onTap: _pickLevel,
       excludeSemantics: true,
       child: InkWell(
@@ -1122,7 +1131,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// top. The nodes take no pointer events, so touches reach the game.
   Widget _gameArea() => Semantics(
     container: true,
-    label: '$_spokenTitle, game',
+    label: context.l10n.gameArea(_spokenTitle),
     value: _summary,
     child: BoardScaler(
       fullSize: _game.fullSize,
@@ -1187,15 +1196,14 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     final onShare = canShare ? _share : null;
     if (widget.endless) {
       return LevelCompleteScreen(
-        pill: 'Endless',
-        title: 'Run over',
+        pill: context.l10n.endless,
+        title: context.l10n.runOver,
         message:
-            '${result.reason}. Score ${result.score}, '
-            'best ${widget.progress.gameBest(widget.game.id)}.$_unlockLines',
-        buttonLabel: 'Play again',
+            '${context.l10n.runOverAbout(result.reason, result.score, widget.progress.gameBest(widget.game.id))}$_unlockLines',
+        buttonLabel: context.l10n.playAgain,
         onPressed: _retry,
         onShowBoard: _toggleLostBoard,
-        secondaryLabel: 'Home',
+        secondaryLabel: context.l10n.home,
         onSecondary: _home,
         shareLabel: shareLabel,
         onShare: onShare,
@@ -1204,20 +1212,20 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (!result.won) {
       return LevelCompleteScreen(
         pill: _pillText,
-        title: 'Level failed',
+        title: context.l10n.levelFailed,
         message: [
           result.reason,
           if (_game.status.value.isNotEmpty) _game.status.value,
-          if (_canSkip) 'Stuck? Skip it and come back for it later.',
+          if (_canSkip) context.l10n.stuckSkip,
         ].join('\n'),
-        buttonLabel: 'Retry',
+        buttonLabel: context.l10n.retry,
         onPressed: _retry,
         onShowBoard: _toggleLostBoard,
         extraLabel: _canTakeBack ? _takeBackLabel : null,
         onExtra: _takeBack,
-        secondaryLabel: _canSkip ? 'Skip level' : 'Home',
+        secondaryLabel: _canSkip ? context.l10n.skipLevel : context.l10n.home,
         onSecondary: _canSkip ? _skip : _home,
-        tertiaryLabel: _canSkip ? 'Home' : null,
+        tertiaryLabel: _canSkip ? context.l10n.home : null,
         onTertiary: _home,
         shareLabel: shareLabel,
         onShare: onShare,
@@ -1225,26 +1233,28 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     }
     final message =
         switch (result.stars) {
-          _ when _tookBack => 'Done. With a move taken back it is 1 star.',
-          3 => 'Perfect run.',
-          2 => 'Nice. Play it again for 3 stars.',
-          _ => 'Done. There is room for more stars.',
+          _ when _tookBack => context.l10n.doneTookBack,
+          3 => context.l10n.donePerfect,
+          2 => context.l10n.doneNice,
+          _ => context.l10n.doneMore,
         } +
         _unlockLines +
-        (_starsCount ? '' : '\nStars count once you reach this level.');
+        (_starsCount ? '' : context.l10n.starsCountLater);
     final again = result.stars < 3;
     return LevelCompleteScreen(
       pill: _pillText,
-      title: 'Level complete',
+      title: context.l10n.levelComplete,
       message: message,
       stars: result.stars,
       celebration: widget.settings.celebrationFor(widget.progress.totalStars),
       // A shared level is a one-off: no next level.
-      buttonLabel: _oneOff ? 'Home' : 'Next level',
+      buttonLabel: _oneOff ? context.l10n.home : context.l10n.nextLevel,
       onPressed: _oneOff ? _home : _next,
-      secondaryLabel: again ? 'Play again' : (_oneOff ? null : 'Home'),
+      secondaryLabel: again
+          ? context.l10n.playAgain
+          : (_oneOff ? null : context.l10n.home),
       onSecondary: again ? _retry : _home,
-      tertiaryLabel: again && !_oneOff ? 'Home' : null,
+      tertiaryLabel: again && !_oneOff ? context.l10n.home : null,
       onTertiary: _home,
       shareLabel: shareLabel,
       onShare: onShare,
@@ -1262,20 +1272,20 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   /// The card of a level cleared in Zen: no stars, nothing saved.
   Widget _zenCard() => LevelCompleteScreen(
-    pill: 'Zen · Level $_level',
-    title: 'Level cleared',
-    message: 'No stars in Zen, just the next level.',
-    buttonLabel: 'Next level',
+    pill: context.l10n.zenLevel(_level),
+    title: context.l10n.levelCleared,
+    message: context.l10n.zenDone,
+    buttonLabel: context.l10n.nextLevel,
     onPressed: _next,
-    secondaryLabel: 'Play again',
+    secondaryLabel: context.l10n.playAgain,
     onSecondary: _retry,
-    tertiaryLabel: 'Home',
+    tertiaryLabel: context.l10n.home,
     onTertiary: _home,
   );
 
   String get _takeBackLabel => widget.game.hasFreeUndo
-      ? 'Undo last building'
-      : 'Take back last move · 1 star';
+      ? context.l10n.undoBuilding
+      : context.l10n.takeBack;
 
   /// Shows the board of the lost level without the card, or the card again.
   void _toggleLostBoard() => setState(() => _showsLostBoard = !_showsLostBoard);
@@ -1300,38 +1310,52 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
                   children: [
                     Semantics(
                       header: true,
-                      child: const Text(
-                        'Paused',
+                      child: Text(
+                        context.l10n.paused,
                         style: AppText.display,
                         textAlign: TextAlign.center,
                       ),
                     ),
                     const SizedBox(height: 24),
-                    AccentButton(label: 'Resume', onPressed: _resume),
+                    AccentButton(
+                      label: context.l10n.resume,
+                      onPressed: _resume,
+                    ),
                     const SizedBox(height: 10),
                     GlassButton(
-                      label: 'How to play',
+                      label: context.l10n.howToPlay,
                       onPressed: _openHowToPlay,
                     ),
                     const SizedBox(height: 10),
                     GlassButton(
-                      label: widget.endless ? 'New run' : 'Restart level',
+                      label: widget.endless
+                          ? context.l10n.newRun
+                          : context.l10n.restartLevel,
                       onPressed: _requestRestart,
                     ),
                     if (!widget.endless && !_oneOff) ...[
                       const SizedBox(height: 10),
-                      GlassButton(label: 'Levels', onPressed: _pickLevel),
+                      GlassButton(
+                        label: context.l10n.levels,
+                        onPressed: _pickLevel,
+                      ),
                     ],
                     if (_canSkip) ...[
                       const SizedBox(height: 10),
-                      GlassButton(label: 'Skip level', onPressed: _skip),
+                      GlassButton(
+                        label: context.l10n.skipLevel,
+                        onPressed: _skip,
+                      ),
                     ],
                     if (_shareCode != null) ...[
                       const SizedBox(height: 10),
                       GlassButton(label: _shareLabel, onPressed: _share),
                     ],
                     const SizedBox(height: 10),
-                    GlassButton(label: 'Home', onPressed: _requestLeave),
+                    GlassButton(
+                      label: context.l10n.home,
+                      onPressed: _requestLeave,
+                    ),
                   ],
                 ),
               ),
@@ -1364,7 +1388,7 @@ class _BackToCard extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxWidth),
-            child: AccentButton(label: 'Back', onPressed: onPressed),
+            child: AccentButton(label: context.l10n.back, onPressed: onPressed),
           ),
         ),
       ),
@@ -1378,7 +1402,7 @@ class _RemixPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Remix level',
+    label: context.l10n.remixLevel,
     excludeSemantics: true,
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
@@ -1387,7 +1411,7 @@ class _RemixPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Text(
-        'Remix',
+        context.l10n.remix,
         style: AppText.caption.copyWith(
           fontWeight: FontWeight.w700,
           color: AppColors.textOnAccent,
@@ -1421,7 +1445,7 @@ class ZenMarker extends StatelessWidget {
         border: Border.all(color: AppColors.accentMint),
       ),
       child: Text(
-        'Zen',
+        context.l10n.zen,
         style: AppText.caption.copyWith(
           fontSize: fontSize,
           fontWeight: FontWeight.w600,

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../l10n/l10n.dart';
 import '../arcade/game_frame.dart';
 import '../arcade/game_keys.dart';
 import '../achievements/unlock_watch.dart';
@@ -27,9 +28,8 @@ import 'tutorial_card.dart';
 import 'wide_layout.dart';
 
 /// Text for the share sheet after a daily win.
-String dailyShareText(DateTime day, int taps) =>
-    'Color Flow · ${weekdayNames[day.weekday - 1]} · '
-    '${taps == 1 ? '1 tap' : '$taps taps'}';
+String dailyShareText(AppLocalizations l10n, DateTime day, int taps) =>
+    l10n.dailyShare(l10n.weekday(day), taps);
 
 /// Plays one mode. Home goes back to the mode list.
 class GameScreen extends StatefulWidget {
@@ -186,7 +186,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _showUnlocks() async {
     await _lastSave;
     if (!mounted) return;
-    setState(() => _unlockLines = _watch.lines);
+    setState(() => _unlockLines = _watch.linesIn(context.l10n));
     _watch = _newWatch();
   }
 
@@ -220,19 +220,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final seconds = _game.hud.value.secondsLeft;
     if (seconds == _announcedSeconds) return;
     _announcedSeconds = seconds;
-    if (_timeCalls.contains(seconds)) _announce('$seconds seconds left');
+    if (_timeCalls.contains(seconds)) {
+      _announce(context.l10n.secondsLeft(seconds!));
+    }
   }
 
   /// What a screen reader says for the card of [status], or null when
   /// [status] shows none.
   String? _cardLabel(GameStatus status) => switch (status) {
     GameStatus.won => switch (widget.mode) {
-      GameMode.daily => 'Daily solved',
-      GameMode.endless => 'Board cleared',
-      _ => 'Level ${_game.level} complete',
+      GameMode.daily => context.l10n.dailySolved,
+      GameMode.endless => context.l10n.boardCleared,
+      _ => context.l10n.levelNumberComplete(_game.level),
     },
     GameStatus.failed => _game.failReason,
-    GameStatus.stuck => 'Stuck',
+    GameStatus.stuck => context.l10n.stuck,
     _ => null,
   };
 
@@ -302,7 +304,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     try {
       picked = await showLevelPicker(
         context,
-        title: mode.title,
+        title: context.l10n.modeTitle(mode),
         reached: max(progress.level(mode), _game.level),
         current: _game.level,
         starsOf: (level) => progress.levelStars(mode, level),
@@ -319,11 +321,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
     if (ask &&
         !await _confirm(
-          title: 'Play level $picked?',
+          title: context.l10n.playLevelTitle(picked),
           message: again
-              ? 'This level starts over from the beginning.'
-              : leaveMessage(mode, kept: _ownsSave),
-          confirmLabel: 'Play level $picked',
+              ? context.l10n.levelStartsOver
+              : leaveMessage(context.l10n, mode, kept: _ownsSave),
+          confirmLabel: context.l10n.playLevel(picked),
         )) {
       return;
     }
@@ -445,10 +447,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       return;
     }
     final leave = await _confirm(
-      title: 'Leave this run?',
-      message: leaveMessage(widget.mode, kept: _ownsSave),
-      confirmLabel: 'Leave',
-      cancelLabel: 'Stay',
+      title: context.l10n.leaveRunTitle,
+      message: leaveMessage(context.l10n, widget.mode, kept: _ownsSave),
+      confirmLabel: context.l10n.leave,
+      cancelLabel: context.l10n.stay,
     );
     if (leave && mounted) _home();
   }
@@ -459,9 +461,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (_game.hasProgress) {
       final mode = widget.mode;
       final restart = await _confirm(
-        title: restartTitle(mode),
-        message: restartMessage(mode),
-        confirmLabel: 'Restart',
+        title: restartTitle(context.l10n, mode),
+        message: restartMessage(context.l10n, mode),
+        confirmLabel: context.l10n.restart,
       );
       if (!restart || !mounted) return;
     }
@@ -473,7 +475,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     required String title,
     required String message,
     required String confirmLabel,
-    String cancelLabel = 'Cancel',
+    String? cancelLabel,
   }) async {
     _dialogOpen = true;
     final wasPaused = _game.isPaused;
@@ -504,14 +506,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   Future<void> _shareDaily() async {
     final messenger = ScaffoldMessenger.of(context);
-    final text = dailyShareText(_day, _lastResult?.taps ?? 0);
+    final l10n = context.l10n;
+    final text = dailyShareText(l10n, _day, _lastResult?.taps ?? 0);
     try {
       await SharePlus.instance.share(ShareParams(text: text));
     } on Exception {
       await Clipboard.setData(ClipboardData(text: text));
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not share. Result copied.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailedCopied)));
     }
   }
 
@@ -523,32 +524,32 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       case GameMode.daily:
         return LevelCompleteScreen(
           celebration: celebration,
-          pill: weekdayNames[_day.weekday - 1],
-          title: 'Daily solved',
-          message: 'Nicely sorted.$_unlockLines',
+          pill: context.l10n.weekday(_day),
+          title: context.l10n.dailySolved,
+          message: '${context.l10n.nicelySorted}$_unlockLines',
           stars: _lastResult?.stars,
-          buttonLabel: 'Home',
+          buttonLabel: context.l10n.home,
           onPressed: _home,
-          secondaryLabel: 'Share',
+          secondaryLabel: context.l10n.share,
           onSecondary: _shareDaily,
         );
       case GameMode.endless:
         return LevelCompleteScreen(
           celebration: celebration,
-          pill: 'Score ${game.hud.value.score ?? 0}',
-          title: 'Board cleared',
-          message: 'The next board is a bit bigger.$_unlockLines',
-          buttonLabel: 'Continue',
+          pill: context.l10n.scoreIs(game.hud.value.score ?? 0),
+          title: context.l10n.boardCleared,
+          message: '${context.l10n.nextBoardBigger}$_unlockLines',
+          buttonLabel: context.l10n.continueLabel,
           onPressed: game.nextLevel,
         );
       default:
         return LevelCompleteScreen(
           celebration: celebration,
-          pill: 'Level ${game.level}',
-          title: 'Level complete',
-          message: 'Every tube is sorted.$_unlockLines',
+          pill: context.l10n.levelNumber(game.level),
+          title: context.l10n.levelComplete,
+          message: '${context.l10n.everyTubeSorted}$_unlockLines',
           stars: _lastResult?.stars,
-          buttonLabel: 'Continue',
+          buttonLabel: context.l10n.continueLabel,
           onPressed: game.nextLevel,
         );
     }
@@ -556,8 +557,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   Widget _loading(BuildContext context, ColorFlowGame game) {
     final text = game.mode == GameMode.rush || game.mode == GameMode.endless
-        ? 'Building board'
-        : 'Building level ${game.hud.value.level}';
+        ? context.l10n.buildingBoard
+        : context.l10n.buildingLevel(game.hud.value.level);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -592,12 +593,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Widget _stuck(BuildContext context, ColorFlowGame game) {
     final endless = game.mode == GameMode.endless;
     return ResultBanner(
-      title: 'Stuck',
-      message: 'No tube fits the loop and no block can land.$_unlockLines',
-      actionLabel: endless ? 'Skip' : 'Retry',
+      title: context.l10n.stuck,
+      message: '${context.l10n.stuckAbout}$_unlockLines',
+      actionLabel: endless ? context.l10n.skip : context.l10n.retry,
       onAction: endless ? game.skipBoard : game.retryLevel,
       onHome: _home,
-      secondaryLabel: _canSkip ? 'Skip level' : null,
+      secondaryLabel: _canSkip ? context.l10n.skipLevel : null,
       onSecondary: _skip,
     );
   }
@@ -605,14 +606,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Widget _failed(BuildContext context, ColorFlowGame game) => ResultBanner(
     title: game.failReason,
     message: game.mode == GameMode.rush
-        ? 'Score ${game.hud.value.score ?? 0}. Start a new run.$_unlockLines'
+        ? '${context.l10n.rushFailed(game.hud.value.score ?? 0)}$_unlockLines'
         : _canSkip
-        ? 'Try again, or skip it and come back for it later.'
-        : 'Try the same level again.',
-    actionLabel: 'Retry',
+        ? context.l10n.tryOrSkip
+        : context.l10n.tryAgain,
+    actionLabel: context.l10n.retry,
     onAction: game.retryLevel,
     onHome: _home,
-    secondaryLabel: _canSkip ? 'Skip level' : null,
+    secondaryLabel: _canSkip ? context.l10n.skipLevel : null,
     onSecondary: _skip,
   );
 
@@ -652,18 +653,24 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
-                      'Paused',
+                    child: Text(
+                      context.l10n.paused,
                       style: AppText.display,
                       textAlign: TextAlign.center,
                     ),
                   ),
                   const SizedBox(height: 24),
-                  AccentButton(label: 'Resume', onPressed: _resume),
+                  AccentButton(label: context.l10n.resume, onPressed: _resume),
                   const SizedBox(height: 10),
-                  GlassButton(label: 'How to play', onPressed: _openTutorial),
+                  GlassButton(
+                    label: context.l10n.howToPlay,
+                    onPressed: _openTutorial,
+                  ),
                   const SizedBox(height: 10),
-                  GlassButton(label: 'Home', onPressed: _requestLeave),
+                  GlassButton(
+                    label: context.l10n.home,
+                    onPressed: _requestLeave,
+                  ),
                 ],
               ),
             ),
@@ -776,7 +783,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (!_playing) return;
     _game.pause();
     setState(() => _showPaused = true);
-    _announce('Paused');
+    _announce(context.l10n.paused);
   }
 
   /// Escape closes the open card, the rules first, else pauses the game,
@@ -822,12 +829,17 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               if (showTubes) Positioned.fill(child: _tubeSemantics()),
               if (_showPaused && !_showTutorial)
                 Positioned.fill(
-                  child: ModalCard(label: 'Paused', child: _pausedCard()),
+                  child: ModalCard(
+                    label: context.l10n.paused,
+                    child: _pausedCard(),
+                  ),
                 ),
               if (_showTutorial)
                 Positioned.fill(
                   child: ModalCard(
-                    label: 'How to play ${widget.mode.title}',
+                    label: context.l10n.howToPlayGame(
+                      context.l10n.modeTitle(widget.mode),
+                    ),
                     child: TutorialCard(
                       mode: widget.mode,
                       onDone: _closeTutorial,

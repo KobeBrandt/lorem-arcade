@@ -1,0 +1,1363 @@
+{
+  "@@locale": "en",
+  "saveFailed": "Could not save your progress. Is your storage full?",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "licences": "Licences",
+  "licencesAbout": "Of the app, its fonts and its packages.",
+  "sourceCode": "Source code and new versions",
+  "opensInBrowser": "Opens in your browser.",
+  "privacyPolicy": "Privacy policy",
+  "browserFailed": "Could not open browser. Visit {url}",
+  "@browserFailed": {
+    "placeholders": {
+      "url": {}
+    }
+  },
+  "achievementsNew": "Achievements, new unlocked",
+  "achievements": "Achievements",
+  "titlesList": "Titles: {titles}",
+  "@titlesList": {
+    "placeholders": {
+      "titles": {}
+    }
+  },
+  "achievementsUnlockedOf": "{count} of {total} achievements unlocked",
+  "@achievementsUnlockedOf": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "achievementsUnlocked": "achievements unlocked",
+  "newLabel": "New",
+  "setDone": "All done! You are a {title}.",
+  "@setDone": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "setGoal": "Unlock all {count} for the title {title}.",
+  "@setGoal": {
+    "placeholders": {
+      "count": {},
+      "title": {}
+    }
+  },
+  "zenBeadBelt": "A jammed belt empties back into the hopper.",
+  "zenCogClash": "Your fighter gets back up at full health.",
+  "zenGateDrop": "If the horde breaks through or the balls run out, the cup refills and the horde walks back.",
+  "zenDouse": "When your water runs out it refills, and on you go.",
+  "zenBankShot": "Shots never run out.",
+  "zenPinDrop": "A vault that goes wrong fills up again.",
+  "zenInkRamp": "Ink never runs out.",
+  "zenTotterTower": "Fallen blocks cost nothing and the blocks keep coming.",
+  "zenDigFlow": "A pour that goes wrong puts the sand back.",
+  "zenMergeMuster": "A lost battle goes back to planning, with your army as it was.",
+  "zenSpokeSpin": "A bounced spoke goes back to the quiver.",
+  "zenMooMunch": "A crash costs nothing; the cow just starts over.",
+  "introCogClash": "Link gears to your weapons while the waves walk in. Defeated enemies pay coins for more gears.",
+  "levelsCogClash": "Beat every wave of the level. Your fighter does not heal.",
+  "endlessCogClash": "Waves never stop and keep getting stronger. {count} waves give 1 star.",
+  "@endlessCogClash": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "introGateDrop": "Pour balls through multiplier gates to stop the horde. Fill the fever meter for double damage.",
+  "levelsGateDrop": "Stop the horde before it reaches the wall. Every 5th level is a boss, every 7th a bonus.",
+  "endlessGateDrop": "Wave after wave on new shafts, each horde tougher. {count} waves give 1 star.",
+  "@endlessGateDrop": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "introDouse": "Drag to steer your water through gates that add, subtract, multiply or divide it. Fires block the way.",
+  "levelsDouse": "Douse the burning fort at the end. More water left gives more stars.",
+  "endlessDouse": "Wave after wave of gates and fires, each a bit tougher. {count} waves give 1 star.",
+  "@endlessDouse": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "levelsSpokeSpin": "Clear the core. You have 3 lives.",
+  "endlessSpokeSpin": "Core after core with the same 3 lives. {count} cores give 1 star.",
+  "@endlessSpokeSpin": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "levelsTotterTower": "Hold the tower above the goal line. You have 3 lives.",
+  "endlessTotterTower": "No goal line: stack as high as you can until 3 blocks fall. Height counts in tenths of a block.",
+  "introGlowTown": "Build a night town lot by lot. Each building scores from its neighbours the moment it goes down.",
+  "levelsGlowTown": "Build the whole tray and reach the goal score.",
+  "introGlyphGlow": "Light the cells the row and column numbers call for to reveal a glyph.",
+  "levelsGlyphGlow": "Every move is checked at once. No slips give 3 stars.",
+  "introMooMunch": "Swipe or use the arrows to steer. Every carrot makes the tail longer.",
+  "levelsMooMunch": "Eat every carrot of the level. You have 3 lives.",
+  "endlessMooMunch": "One life, faster with every carrot. {count} carrots give 1 star.",
+  "@endlessMooMunch": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "levelsDefault": "Play the levels for up to 3 stars each.",
+  "zenAbout": "No lives, no fail and no stars. {rule} Nothing is saved.",
+  "@zenAbout": {
+    "placeholders": {
+      "rule": {}
+    }
+  },
+  "dailyPuzzles": "Daily puzzles",
+  "levelNumber": "Level {level}",
+  "@levelNumber": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "levels": "Levels",
+  "endless": "Endless",
+  "bestScore": "Best {score}",
+  "@bestScore": {
+    "placeholders": {
+      "score": {}
+    }
+  },
+  "zen": "Zen",
+  "justPlay": "Just play",
+  "dailyPuzzle": "Daily puzzle",
+  "dailyAbout": "The same puzzle for everyone today. All earlier days stay open.",
+  "twoPlayers": "2 players",
+  "passAndPlay": "Pass and play on one phone",
+  "backupFrom": "Backup from {date}: {stars, plural, =1{1 level star} other{{stars} level stars}}.",
+  "@backupFrom": {
+    "placeholders": {
+      "date": {},
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "backupNow": "Now on this device: {stars, plural, =1{1 level star} other{{stars} level stars}}.",
+  "@backupNow": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "backupLoss": "Careful: you will lose {stars, plural, =1{1 star} other{{stars} stars}}.",
+  "@backupLoss": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReplaces": "This replaces your current progress and settings.",
+  "backupTooLarge": "This file is too large for a backup.",
+  "backupSubject": "Lorem Arcade backup",
+  "backupShareFailed": "Could not share. Try Copy code.",
+  "backupCopied": "Backup code copied.",
+  "backupReplaceTitle": "Replace progress?",
+  "replace": "Replace",
+  "backupRestored": "Backup restored.",
+  "restoring": "Restoring",
+  "shareBackup": "Share backup",
+  "shareBackupAbout": "Save a backup file of your progress.",
+  "copyCode": "Copy code",
+  "copyCodeAbout": "Copy a backup code to paste somewhere safe.",
+  "restoreBackup": "Restore backup",
+  "restoreBackupAbout": "Choose a backup file or paste a code.",
+  "fileUnreadable": "This file can not be read.",
+  "chooseFile": "Choose file",
+  "backupCode": "Backup code",
+  "backupCodeHint": "Or paste your backup code here.",
+  "continueLabel": "Continue",
+  "cancel": "Cancel",
+  "runWillEnd": "This run will end.",
+  "progressKept": "Your progress on this level is kept.",
+  "progressLost": "Your progress in this level will be lost.",
+  "skipBoardTitle": "Skip this board?",
+  "newRunTitle": "Start a new run?",
+  "restartLevelTitle": "Restart this level?",
+  "skipBoardAbout": "You get a new board. Your score is kept.",
+  "newRunAbout": "This run ends and a new one starts.",
+  "levelStartsOver": "This level starts over from the beginning.",
+  "today": "Today",
+  "dailyShare": "Color Flow · {weekday} · {taps, plural, =1{1 tap} other{{taps} taps}}",
+  "@dailyShare": {
+    "placeholders": {
+      "weekday": {},
+      "taps": {
+        "type": "int"
+      }
+    }
+  },
+  "secondsLeft": "{count} seconds left",
+  "@secondsLeft": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "dailySolved": "Daily solved",
+  "boardCleared": "Board cleared",
+  "levelNumberComplete": "Level {level} complete",
+  "@levelNumberComplete": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "stuck": "Stuck",
+  "playLevelTitle": "Play level {level}?",
+  "@playLevelTitle": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "playLevel": "Play level {level}",
+  "@playLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "leaveRunTitle": "Leave this run?",
+  "leave": "Leave",
+  "stay": "Stay",
+  "restart": "Restart",
+  "shareFailedCopied": "Could not share. Result copied.",
+  "nicelySorted": "Nicely sorted.",
+  "home": "Home",
+  "share": "Share",
+  "scoreIs": "Score {score}",
+  "@scoreIs": {
+    "placeholders": {
+      "score": {}
+    }
+  },
+  "nextBoardBigger": "The next board is a bit bigger.",
+  "levelComplete": "Level complete",
+  "everyTubeSorted": "Every tube is sorted.",
+  "buildingBoard": "Building board",
+  "buildingLevel": "Building level {level}",
+  "@buildingLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "stuckAbout": "No tube fits the loop and no block can land.",
+  "skip": "Skip",
+  "retry": "Retry",
+  "skipLevel": "Skip level",
+  "rushFailed": "Score {score}. Start a new run.",
+  "@rushFailed": {
+    "placeholders": {
+      "score": {}
+    }
+  },
+  "tryOrSkip": "Try again, or skip it and come back for it later.",
+  "tryAgain": "Try the same level again.",
+  "paused": "Paused",
+  "resume": "Resume",
+  "howToPlay": "How to play",
+  "howToPlayGame": "How to play {title}",
+  "@howToPlayGame": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "back": "Back",
+  "starsOfMax": "{stars} of {max} stars",
+  "@starsOfMax": {
+    "placeholders": {
+      "stars": {},
+      "max": {}
+    }
+  },
+  "starCount": "{stars, plural, =1{1 star} other{{stars} stars}}",
+  "@starCount": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "openStarRoad": "Open star road",
+  "daySolved": "{weekday} · solved, play again",
+  "@daySolved": {
+    "placeholders": {
+      "weekday": {}
+    }
+  },
+  "withInProgress": "{text} · in progress",
+  "@withInProgress": {
+    "placeholders": {
+      "text": {}
+    }
+  },
+  "stats": "Stats",
+  "themes": "Themes",
+  "settings": "Settings",
+  "pickMode": "Pick a mode.",
+  "earlierDays": "Earlier days",
+  "listEmpty": "No games left on your list, so every game is back.",
+  "offYourList": "{title} is off your list.",
+  "@offYourList": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "undo": "Undo",
+  "cowWanderedIn": "A hungry cow wandered in. Say hi to Moo Munch!",
+  "gameHidden": "{title} is hidden. Show it again in Settings.",
+  "@gameHidden": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "surpriseMe": "Surprise me",
+  "starsLinedUp": "The stars lined up. Say hi to Star Stitch!",
+  "colorFlowAbout": "Sort colored blocks through a looping belt. {count} modes.",
+  "@colorFlowAbout": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "onlyCustomOrder": "Only in Custom order",
+  "favoriteRemove": "Remove from favorites",
+  "favoriteAdd": "Add to favorites",
+  "favoritesFirst": "Favorites show first.",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "removeFromMine": "Remove from my games",
+  "removeFromMineAbout": "Add it back under Just some games in Settings.",
+  "hideGame": "Hide game",
+  "showInSettings": "Show it again in Settings.",
+  "viewLabel": "View",
+  "sortLabel": "Sort",
+  "reorderGames": "Reorder games",
+  "reorderGamesAbout": "Drag games into your own order.",
+  "playCode": "Play a code",
+  "playCodeAbout": "Play a level or run a friend shared.",
+  "dragHandle": "Drag the handle to move a game.",
+  "dragToMove": "Drag to move",
+  "done": "Done",
+  "justYourGames": "{count, plural, =1{Just your game} other{Just your {count} games}}",
+  "@justYourGames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "edit": "Edit",
+  "editGames": "Edit your games",
+  "showAll": "Show all",
+  "showAllGames": "Show all games",
+  "all": "All",
+  "findGame": "Find a game",
+  "clearSearch": "Clear search",
+  "noGameCalled": "No game called \"{query}\".",
+  "@noGameCalled": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "noFilterGames": "No {filter} games to show.",
+  "@noFilterGames": {
+    "placeholders": {
+      "filter": {}
+    }
+  },
+  "pickOtherFilter": "Pick another filter, or show hidden games in Settings.",
+  "allHidden": "All games are hidden.",
+  "showThemInSettings": "Show them again in Settings.",
+  "openSettings": "Open Settings",
+  "viewAndOrder": "View and order",
+  "hubAbout": "Stars from every game unlock themes. Long-press a game to star, move or hide it.",
+  "options": "Options",
+  "masterySuffix": ", {tier} mastery",
+  "@masterySuffix": {
+    "placeholders": {
+      "tier": {}
+    }
+  },
+  "filterIs": "Filter: {label}",
+  "@filterIs": {
+    "placeholders": {
+      "label": {}
+    }
+  },
+  "filterWithCount": "Filter: {label}, {count, plural, =1{1 game} other{{count} games}}",
+  "@filterWithCount": {
+    "placeholders": {
+      "label": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skipBoard": "Skip board",
+  "newRun": "New run",
+  "retryLevel": "Retry level",
+  "pause": "Pause",
+  "movesLeft": "{count, plural, =1{1 move} other{{count} moves}}",
+  "@movesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseLevel": "Choose a level",
+  "boardNumber": "Board {level}",
+  "@boardNumber": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "loopFilled": "Loop {count} of {max}",
+  "@loopFilled": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "seeBoard": "See the board",
+  "tooEasy": "Too easy? Start at level",
+  "startAtLevel": "Start at level {level}",
+  "@startAtLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "levelPickerAbout": "Play any level you reached again for more stars.",
+  "notWonYet": "not won yet",
+  "levelStars": "{stars} of {max} {stars, plural, =1{star} other{stars}}",
+  "@levelStars": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "off": "Off",
+  "musicOff": "Music off",
+  "musicOffAbout": "No background music.",
+  "musicVolume": "Music volume",
+  "trackMusic": "{title} music",
+  "@trackMusic": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "lockedItem": "{title}, locked, {stars} stars",
+  "@lockedItem": {
+    "placeholders": {
+      "title": {},
+      "stars": {}
+    }
+  },
+  "codeSubject": "Lorem Arcade level",
+  "codeShareFailed": "Could not share. The code is copied.",
+  "playCodeDialogAbout": "Play a level or run a friend shared. It does not change your level progress.",
+  "play": "Play",
+  "levelCode": "Level code",
+  "paste": "Paste",
+  "vibration": "Vibration",
+  "vibrationAbout": "On taps and wins.",
+  "sound": "Sound",
+  "soundAbout": "Sound effects while playing.",
+  "soundVolume": "Sound volume",
+  "colorBlind": "Color-blind palette",
+  "colorBlindAbout": "Colors that are easier to tell apart, with shapes. Replaces the theme.",
+  "leftHanded": "Left-handed controls",
+  "leftHandedAbout": "Mirror the buttons under a game, main action left.",
+  "music": "Music",
+  "justSomeGames": "Just some games",
+  "hiddenGames": "Hidden games",
+  "backup": "Backup",
+  "about": "About",
+  "justSomePick": "Pick the games to keep on the home screen.",
+  "justSomeShows": "The home screen shows {count} of your games.",
+  "@justSomeShows": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "justSomeAbout": "Show only the games you pick on the home screen.",
+  "noHiddenGames": "No hidden games. Long-press a game in the hub to hide it.",
+  "show": "Show",
+  "showGame": "Show {title}",
+  "@showGame": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "reduceMotion": "Reduce motion",
+  "reduceMotionOn": "On: no screen shake, calm wins, still backgrounds.",
+  "reduceMotionOff": "Off: screen shake, win celebrations, moving backgrounds.",
+  "reduceMotionIs": "Reduce motion: {choice}",
+  "@reduceMotionIs": {
+    "placeholders": {
+      "choice": {}
+    }
+  },
+  "motionFollows": "follow the phone setting",
+  "gameSpeed": "Game speed",
+  "gameSpeedAbout": "Slower games that move by themselves, with the same stars. Two-player games stay at full speed.",
+  "gameSpeedIs": "Game speed: {choice}",
+  "@gameSpeedIs": {
+    "placeholders": {
+      "choice": {}
+    }
+  },
+  "themeUnlock": "{title} theme",
+  "@themeUnlock": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "backgroundUnlock": "{title} background",
+  "@backgroundUnlock": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "celebrationUnlock": "{title} celebration",
+  "@celebrationUnlock": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "packUnlock": "{title} sounds",
+  "@packUnlock": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "starRoad": "Star road",
+  "unlocks": "Unlocks",
+  "mastery": "Mastery",
+  "masteryAbout": "Stars in one game: Bronze {bronze}, Silver {silver}, Gold {gold}. Crown: levels 1-{levels} all at 3 stars.",
+  "@masteryAbout": {
+    "placeholders": {
+      "bronze": {},
+      "silver": {},
+      "gold": {},
+      "levels": {}
+    }
+  },
+  "everyUnlock": "Every unlock reached.",
+  "starsToNext": "{stars} more to {title}",
+  "@starsToNext": {
+    "placeholders": {
+      "stars": {},
+      "title": {}
+    }
+  },
+  "allUnlocks": "All unlocks reached",
+  "starsOfNext": "{stars} of {total} stars to {title}",
+  "@starsOfNext": {
+    "placeholders": {
+      "stars": {},
+      "total": {},
+      "title": {}
+    }
+  },
+  "mastered": "Mastered",
+  "crownAbout": "Crown: all 3 ★",
+  "noTier": "No tier",
+  "gameMastery": "{title}, {tier}, {stars, plural, =1{1 star} other{{stars} stars}}",
+  "@gameMastery": {
+    "placeholders": {
+      "title": {},
+      "tier": {},
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "statsEmpty": "Play a level to see your stats here.",
+  "playLevels": "Play Levels",
+  "levelsSolved": "Levels solved",
+  "totalStars": "Total stars",
+  "levelReached": "Level reached",
+  "stars": "Stars",
+  "bestEndless": "Best endless score",
+  "endlessPoints": "Endless points",
+  "bestScoreLabel": "Best score",
+  "pointsEarned": "Points earned",
+  "dailiesSolved": "Dailies solved",
+  "bestTime": "Best time",
+  "earnStars": "Earn stars to unlock.",
+  "allUnlocked": "Everything is unlocked.",
+  "nextUnlock": "Next unlock at {stars} stars.",
+  "@nextUnlock": {
+    "placeholders": {
+      "stars": {}
+    }
+  },
+  "colorBlindUsed": "The color-blind palette is on in Settings and is used instead.",
+  "blocks": "Blocks",
+  "backgrounds": "Backgrounds",
+  "celebrations": "Celebrations",
+  "celebrationsAbout": "Plays when you win a level.",
+  "sounds": "Sounds",
+  "soundsAbout": "Tap a pack to hear it.",
+  "soundsOff": "Sound is off in Settings.",
+  "tutorialLevels": "Tap a tube to send its top blocks into the loop. They ride the loop and drop into a tube that fits. Sort every tube.",
+  "tutorialMoves": "Same rules, but every level has a tap limit. Plan ahead: the level fails when the moves run out.",
+  "tutorialTimed": "Sort every tube before the clock runs out. The clock turns red in the last 10 seconds.",
+  "tutorialDaily": "One puzzle a day, the same for everyone. Play it whenever you like.",
+  "tutorialEndless": "Boards keep coming. Each sorted tube scores a point. Every 5 points earn a star.",
+  "tutorialBeltFull": "The loop starts full. Let blocks land to make room before you can send new ones.",
+  "tutorialRush": "New blocks drop into any free tube, so you must sort them.\nFill a tube with one color to clear it. Clears in a row score more.\nDo not let the loop overflow.",
+  "gotIt": "Got it",
+  "runOverSaid": "Run over. {reason}. Score {score}.",
+  "@runOverSaid": {
+    "placeholders": {
+      "reason": {},
+      "score": {}
+    }
+  },
+  "levelNumberCleared": "Level {level} cleared.",
+  "@levelNumberCleared": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "levelDoneSaid": "Level {level} complete. {stars, plural, =1{1 star} other{{stars} stars}} of 3.",
+  "@levelDoneSaid": {
+    "placeholders": {
+      "level": {},
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "levelFailedSaid": "Level {level} failed. {reason}.",
+  "@levelFailedSaid": {
+    "placeholders": {
+      "level": {},
+      "reason": {}
+    }
+  },
+  "startAtTitle": "Start at level {level}?",
+  "@startAtTitle": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "startAtAbout": "The levels before it stay open. You can still win their stars later.",
+  "shareRun": "Share run",
+  "shareLevel": "Share level",
+  "runWillEndSaved": "This run will end. Your score is saved.",
+  "leaveLevelTitle": "Leave this level?",
+  "titleEndless": "{title}, endless run",
+  "@titleEndless": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "titleZen": "{title}, Zen, level {level}",
+  "@titleZen": {
+    "placeholders": {
+      "title": {},
+      "level": {}
+    }
+  },
+  "titleLevel": "{title}, level {level}",
+  "@titleLevel": {
+    "placeholders": {
+      "title": {},
+      "level": {}
+    }
+  },
+  "restartLevel": "Restart level",
+  "sharedLevel": "Shared level {level}",
+  "@sharedLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "gameArea": "{title}, game",
+  "@gameArea": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "runOver": "Run over",
+  "runOverAbout": "{reason}. Score {score}, best {best}.",
+  "@runOverAbout": {
+    "placeholders": {
+      "reason": {},
+      "score": {},
+      "best": {}
+    }
+  },
+  "playAgain": "Play again",
+  "levelFailed": "Level failed",
+  "stuckSkip": "Stuck? Skip it and come back for it later.",
+  "doneTookBack": "Done. With a move taken back it is 1 star.",
+  "donePerfect": "Perfect run.",
+  "doneNice": "Nice. Play it again for 3 stars.",
+  "doneMore": "Done. There is room for more stars.",
+  "starsCountLater": "\nStars count once you reach this level.",
+  "nextLevel": "Next level",
+  "zenLevel": "Zen · Level {level}",
+  "@zenLevel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "levelCleared": "Level cleared",
+  "zenDone": "No stars in Zen, just the next level.",
+  "undoBuilding": "Undo last building",
+  "takeBack": "Take back last move · 1 star",
+  "remixLevel": "Remix level",
+  "remix": "Remix",
+  "leaveMatchTitle": "Leave this match?",
+  "leaveMatchAbout": "This two-player match will end.",
+  "gameTwoPlayers": "{title} · 2 players",
+  "@gameTwoPlayers": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "passPhone": "Pass the phone to {player}",
+  "@passPhone": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "draw": "A draw",
+  "playerWins": "{player} wins",
+  "@playerWins": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "duelArea": "{title}, {player}, game",
+  "@duelArea": {
+    "placeholders": {
+      "title": {},
+      "player": {}
+    }
+  },
+  "tapToStart": "Tap to start",
+  "rematch": "Rematch",
+  "newRule": "New rule",
+  "zoomTip": "Small cells? Zoom in with two fingers.",
+  "hintSaid": "Hint: {words}",
+  "@hintSaid": {
+    "placeholders": {
+      "words": {}
+    }
+  },
+  "hintMaxStars": "Hint, max {stars} stars",
+  "@hintMaxStars": {
+    "placeholders": {
+      "stars": {}
+    }
+  },
+  "hintsUsed": "Hint, {count} used",
+  "@hintsUsed": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "wholeBoard": "Whole board",
+  "hintBeadBelt": "Tap a bucket to put it in a free dock. It scoops up beads of its color until it is full, then leaves. Clear the belt before it jams.",
+  "ruleBeadBeltTracks2Title": "Two tracks",
+  "ruleBeadBeltTracks2": "The belt now has two tracks side by side. Each gets its own beads, and buckets scoop from both.",
+  "ruleBeadBeltTracks3Title": "Three tracks",
+  "ruleBeadBeltTracks3": "A third track joins the belt. More beads pass your buckets, and the belt holds more before it jams.",
+  "hintCogClash": "Buy gears and place them so they link to your weapons. Number gears add power, 2x and 3x gears multiply their neighbours. A chain that touches both weapons jams. Beat every wave to win.",
+  "ruleCogClashSwarmTitle": "Swarms",
+  "ruleCogClashSwarm": "A swarm is many small enemies: the burst weapon hits them all. Sockets no longer show the power a gear adds.",
+  "ruleCogClashRunnersTitle": "Runners",
+  "ruleCogClashRunners": "Runners reach you fast.",
+  "ruleCogClashArmoredTitle": "Armored",
+  "ruleCogClashArmored": "Armored enemies shrug off small hits. Make the front weapon hit hard.",
+  "hintGateDrop": "Hold and drag to pour balls into a lane. The gates in that lane multiply your balls. Every ball that reaches the pipe fires at the horde. Stop it before it breaks through.",
+  "ruleGateDropLockTitle": "Locks",
+  "ruleGateDropLock": "Pay balls to open a locked lane. It often holds stronger gates.",
+  "ruleGateDropTrapTitle": "Traps",
+  "ruleGateDropTrap": "A /2 trap halves the balls that pass it.",
+  "ruleGateDropBossTitle": "Boss",
+  "ruleGateDropBoss": "Every 5th level is a boss with a shield.",
+  "ruleGateDropTiersTitle": "Two tiers",
+  "ruleGateDropTiers": "Upper lanes funnel into the lower lanes.",
+  "ruleGateDropBonusTitle": "Bonus",
+  "ruleGateDropBonus": "Every 7th level is a bonus level without a horde. Deal as much damage as you can.",
+  "ruleGateDropRefillTitle": "Refill",
+  "ruleGateDropRefill": "A refill lane sends balls back to your cup.",
+  "ruleGateDropJackpotTitle": "Jackpot",
+  "ruleGateDropJackpot": "Buy into the locked x10 lane for a big payoff.",
+  "hintShikaku": "Drag to draw rectangles. Every rectangle holds one number and covers that many cells. Tap a rectangle to remove it. Fill the whole grid.",
+  "hintKings": "Place one king in every row, every column and every color. Kings may never touch, not even diagonally. Tap a cell to place a king, tap again to take it off. With Notes on, a tap marks a cell where no king can go.",
+  "ruleKingsRemixTitle": "Checked kings",
+  "ruleKingsRemix": "Borrowed from Glyph Glow: every king is checked at once. A wrong cell is a slip: it gets crossed out and counts as a mistake.",
+  "hintDouse": "Your water runs up the track. Drag to steer it through the gates. Gates add, subtract, multiply or divide your water. Douse the burning fort at the end.",
+  "ruleDouseFiresTitle": "Fires",
+  "ruleDouseFires": "Fires block the track and burn up water.",
+  "ruleDouseBadTitle": "Bad rows",
+  "ruleDouseBad": "In some rows every gate hurts. Pick the smaller loss.",
+  "ruleDouseTripleTitle": "×3 gates",
+  "ruleDouseTriple": "×3 gates triple your water.",
+  "ruleDouseThreeTitle": "Three gates",
+  "ruleDouseThree": "Some rows have three gates.",
+  "ruleDouseThirdTitle": "÷3 gates",
+  "ruleDouseThird": "÷3 gates cut your water to a third.",
+  "hintLoopTurn": "Tap a tile to turn it a quarter. Turn the tiles until every line end meets another one. Reach the par in taps for three stars.",
+  "ruleLoopTurnLockedTitle": "Locked tiles",
+  "ruleLoopTurnLocked": "Locked tiles never turn.",
+  "ruleLoopTurnSourceTitle": "Power source",
+  "ruleLoopTurnSource": "Every tile must connect to the power source.",
+  "ruleLoopTurnPairsTitle": "Pairs",
+  "ruleLoopTurnPairs": "Tinted tiles turn together.",
+  "hintIcePush": "Swipe or use the arrows to slide your skater. It slides until something stops it, and kicks the crate it hits. Get every crate onto a goal ring.",
+  "ruleIcePushRoughTitle": "Rough ice",
+  "ruleIcePushRough": "Rough patches stop whatever slides onto them.",
+  "ruleIcePushHolesTitle": "Holes",
+  "ruleIcePushHoles": "A crate that slides into a hole fills it and makes new ice.",
+  "ruleIcePushColorsTitle": "Colored crates",
+  "ruleIcePushColors": "Colored crates only count on rings of their color.",
+  "ruleIcePushRemixTitle": "Key ring",
+  "ruleIcePushRemix": "Borrowed from Bolt Out: the crate with a padlock stays put until a crate sits on the gold key ring.",
+  "hintRailLay": "Link each pair of same-colored stations with track. Tap the tile in hand to turn it, then tap an empty cell to lay it. Lines of different colors may never touch.",
+  "ruleRailLaySkipTitle": "Skip",
+  "ruleRailLaySkip": "Some tiles do not fit. Use your one free skip to throw one away.",
+  "ruleRailLayTeeTitle": "Tees",
+  "ruleRailLayTee": "A tee joins three sides.",
+  "ruleRailLayCrossTitle": "Crossings",
+  "ruleRailLayCross": "A crossing joins all four sides.",
+  "ruleRailLayBridgeTitle": "Bridges",
+  "ruleRailLayBridge": "A bridge lets one line pass over another without joining.",
+  "hintIsleLink": "Link the islands with straight bridges. Every island needs exactly its number of bridges. Drag from one island to the next, or tap the water between them, to add a bridge. In the end all islands must join up.",
+  "hintArrowOut": "Tap a block to slide it the way its arrow points. With a clear way it leaves the board. If another block is in the way, it bumps and costs a heart.",
+  "ruleArrowOutLongTitle": "Long blocks",
+  "ruleArrowOutLong": "Long blocks cover more cells and slide as one.",
+  "ruleArrowOutFrozenTitle": "Frozen blocks",
+  "ruleArrowOutFrozen": "Frozen blocks thaw once enough neighbours have left.",
+  "ruleArrowOutKeysTitle": "Keys and locks",
+  "ruleArrowOutKeys": "A lock only slides once its key has left the board.",
+  "ruleArrowOutStonesTitle": "Cracked stones",
+  "ruleArrowOutStones": "A cracked stone stops a block halfway and breaks.",
+  "hintBankShot": "Pull back anywhere to aim and set the power, then let go. The ball bounces off the walls and pops every orb it touches. Clear every orb within your shots.",
+  "hintDiceForge": "Roll your dice and drag them into the parts of your machine. Each part wants certain dice. The foe shows what it will do, so choose between hitting and blocking. Dice left in the tray are lost.",
+  "ruleDiceForgePlateTitle": "Plate",
+  "ruleDiceForgePlate": "The Plate blocks the value of its die.",
+  "ruleDiceForgeTwinTitle": "Twin Press",
+  "ruleDiceForgeTwin": "The Twin Press wants a pair and deals double the sum.",
+  "ruleDiceForgeRerollTitle": "Rerolls",
+  "ruleDiceForgeReroll": "Tap a die, then Reroll, to roll that die again.",
+  "ruleDiceForgeGuardTitle": "Guard",
+  "ruleDiceForgeGuard": "Some foes guard and block part of your hit.",
+  "ruleDiceForgeBellowsTitle": "Bellows",
+  "ruleDiceForgeBellows": "Bellows take an odd die and double the next part.",
+  "ruleDiceForgeChargeTitle": "Charge",
+  "ruleDiceForgeCharge": "Some foes charge up a big blow. Block it.",
+  "ruleDiceForgeFightsTitle": "More fights",
+  "ruleDiceForgeFights": "Win fight after fight, and pick a new part after each win.",
+  "ruleDiceForgeHealTitle": "Heal",
+  "ruleDiceForgeHeal": "Some foes heal.",
+  "hintGridGuard": "Every foe shows in red where it will hit. Each turn, tap a movement card, then a lit square. Walk into a foe to strike it and push it back. Clear the room within the turn limit.",
+  "ruleGridGuardShellTitle": "Shells",
+  "ruleGridGuardShell": "Shells shrug off strikes. Push them.",
+  "ruleGridGuardSpitterTitle": "Spitters",
+  "ruleGridGuardSpitter": "Spitters shoot down a line.",
+  "ruleGridGuardRamTitle": "Rams",
+  "ruleGridGuardRam": "Rams charge in a straight line.",
+  "ruleGridGuardTwoTitle": "Two guards",
+  "ruleGridGuardTwo": "You now lead two guards.",
+  "ruleGridGuardThreeTitle": "Three guards",
+  "ruleGridGuardThree": "You now lead three guards.",
+  "hintPowerClimb": "Tap a room next to one you cleared to hop there. Beat a foe with less power and its power becomes yours. Meet one as strong as you and the climb is over. Beat the boss on top of the last tower.",
+  "rulePowerClimbPotionsTitle": "Potions",
+  "rulePowerClimbPotions": "Potions add to your power.",
+  "rulePowerClimbScrollsTitle": "Scrolls",
+  "rulePowerClimbScrolls": "Scrolls multiply your power. Take them late.",
+  "rulePowerClimbTrapsTitle": "Traps",
+  "rulePowerClimbTraps": "Traps take power away. You need more power than the trap.",
+  "rulePowerClimbDoorsTitle": "Keys",
+  "rulePowerClimbDoors": "Keys open locked doors.",
+  "rulePowerClimbCursesTitle": "Curses",
+  "rulePowerClimbCurses": "Curses halve your power. Take them early.",
+  "hintPinDrop": "Tap a pin to pull it, and everything on it falls. Get the gold into the cart at the bottom. Lava burns the cart and melts gold, and water cools lava to stone.",
+  "hintBeamBend": "Pick a mirror from the tray and tap a cell to put it down. Tap it again to flip it, or drag it off the grid. Bend the light onto every target.",
+  "ruleBeamBendWallsTitle": "Walls",
+  "ruleBeamBendWalls": "Walls stop the light.",
+  "ruleBeamBendFixedTitle": "Fixed pieces",
+  "ruleBeamBendFixed": "Fixed pieces can not be moved.",
+  "ruleBeamBendDarkTitle": "Dark targets",
+  "ruleBeamBendDark": "Keep the dark targets dark.",
+  "ruleBeamBendSplittersTitle": "Splitters",
+  "ruleBeamBendSplitters": "Splitters send the light both ways.",
+  "ruleBeamBendColorsTitle": "Two colors",
+  "ruleBeamBendColors": "Each target wants light of its own color.",
+  "ruleBeamBendFiltersTitle": "Filters",
+  "ruleBeamBendFilters": "Filters tint the light.",
+  "hintInkRamp": "Draw lines with your finger, then tap Go. Balls drop from the spout and roll down your ink. Get enough of them into the cup. Less ink gives more stars.",
+  "hintTotterTower": "Drag to move the block, tap to turn it, swipe down or press Drop to drop it. Stack up to the goal line and keep the tower standing for three seconds. Blocks that fall off cost a life.",
+  "hintTileTray": "Tap a free tile to move it into the tray. Three alike clear. Clear the pile to win, but a full tray loses.",
+  "hintDigFlow": "Drag to dig tunnels through the sand. Then tap the tank to let the water run down to the sprout. Short tunnels deliver more water.",
+  "ruleDigFlowRockTitle": "Rock",
+  "ruleDigFlowRock": "Rock can not be dug.",
+  "ruleDigFlowLooseTitle": "Loose sand",
+  "ruleDigFlowLoose": "Loose sand slumps into your tunnels.",
+  "ruleDigFlowLavaTitle": "Lava",
+  "ruleDigFlowLava": "Lava turns water to stone. Lava in a cup loses the level.",
+  "ruleDigFlowSpongesTitle": "Sponges",
+  "ruleDigFlowSponges": "Sponges drink the water.",
+  "ruleDigFlowCupsTitle": "Two cups",
+  "ruleDigFlowCups": "Both cups need their share.",
+  "hintMergeMuster": "Buy units and drag two equal ones together to merge them. Put fighters in front and archers behind. Tap Fight and both armies act on their own.",
+  "hintBoltOut": "Tap a bolt to unscrew it once no plate covers it. It flies into the open box of its color, or else the spare tray. Clear every plate before the tray fills up.",
+  "ruleBoltOutPivotTitle": "Swinging plates",
+  "ruleBoltOutPivot": "Some plates swing down on their last bolt.",
+  "ruleBoltOutLockedTitle": "Locked bolts",
+  "ruleBoltOutLocked": "Locked bolts open once the key bolt is out.",
+  "ruleBoltOutGlassTitle": "Glass",
+  "ruleBoltOutGlass": "Glass plates show what lies below but still hold it.",
+  "hintGlyphGlow": "The numbers by each row and column are its runs of lit cells, in order, with a gap between two runs. Pick Light or Cross below, then tap or drag along a line. A wrong guess is a slip and shows the true cell.",
+  "ruleGlyphGlowInks2Title": "Two inks",
+  "ruleGlyphGlowInks2": "Each number now has an ink. Pick the right ink to light a cell. Runs of different inks may touch without a gap.",
+  "ruleGlyphGlowInks3Title": "Three inks",
+  "ruleGlyphGlowInks3": "A third ink joins. Its shape is on its tool and its numbers.",
+  "hintSpokeSpin": "Tap to fire a spoke straight up into the spinning core. A spoke that lands too close to another one bounces off and costs a life. Place every spoke to clear the core.",
+  "ruleSpokeSpinPinnedTitle": "Pinned spokes",
+  "ruleSpokeSpinPinned": "Some spokes are in the core from the start. Shoot between them.",
+  "ruleSpokeSpinSparksTitle": "Sparks",
+  "ruleSpokeSpinSparks": "Land a spoke on a spark to take it. A spark left on the rim costs a star.",
+  "ruleSpokeSpinSwayTitle": "Sway",
+  "ruleSpokeSpinSway": "This core turns back for a moment in every cycle.",
+  "ruleSpokeSpinSurgeTitle": "Surge",
+  "ruleSpokeSpinSurge": "This core slows to a stop, then speeds up again.",
+  "ruleSpokeSpinArmorTitle": "Armor",
+  "ruleSpokeSpinArmor": "Spokes bounce off the red armor on the rim.",
+  "ruleSpokeSpinMoonTitle": "Moons",
+  "ruleSpokeSpinMoon": "A moon circles the core and blocks every shot it meets.",
+  "ruleSpokeSpinTwinTitle": "Two moons",
+  "ruleSpokeSpinTwin": "Two moons can circle at once, going opposite ways.",
+  "hintGlowTown": "Tap a building in the tray, then a free lot. It scores right away from what is already built next to it, and those points never change. Build the whole tray and reach the goal: order matters.",
+  "ruleGlowTownRocksTitle": "Rocks",
+  "ruleGlowTownRocks": "Nothing can be built on rocks.",
+  "ruleGlowTownLampTitle": "Lamps",
+  "ruleGlowTownLamp": "A Lamp scores 1 for each building in the 8 lots around it.",
+  "ruleGlowTownParkTitle": "Parks",
+  "ruleGlowTownPark": "A Park scores 2 for each free lot next to it. Build it early.",
+  "ruleGlowTownWaterTitle": "Ponds",
+  "ruleGlowTownWater": "You cannot build on ponds, but a Garden scores 1 for each one.",
+  "ruleGlowTownMarketTitle": "Markets",
+  "ruleGlowTownMarket": "A Market scores 2 for each different kind of building next to it.",
+  "ruleGlowTownMillTitle": "Mills",
+  "ruleGlowTownMill": "A Mill scores 2 for each pond next to it and loses 2 for each Home.",
+  "ruleGlowTownTowerTitle": "Towers",
+  "ruleGlowTownTower": "A Tower scores 1 for each building in its row and its column.",
+  "ruleGlowTownGlowTitle": "Glowing lots",
+  "ruleGlowTownGlow": "A building on a glowing lot scores double.",
+  "hintMooMunch": "Steer the cow to the carrots and do not bump into its tail.",
+  "hintStarStitch": "Tap a star next to the glowing end of your line to stitch it in. Link every star in one line. Tap a linked star to step back to it; fewer step backs give more stars.",
+  "ruleStarStitchEndTitle": "End star",
+  "ruleStarStitchEnd": "The line must finish on the star in the double ring.",
+  "ruleStarStitchOrderTitle": "Numbered stars",
+  "ruleStarStitchOrder": "Link the numbered stars in order: 1 first, then 2.",
+  "ruleStarStitchOrder3Title": "Three numbers",
+  "ruleStarStitchOrder3": "Now three stars are numbered. Link them 1, 2, 3.",
+  "modeLevels": "Levels",
+  "modeLevelsAbout": "Sort every tube, one level after another.",
+  "modeMoves": "Move limit",
+  "modeMovesAbout": "Finish each level within a set number of taps.",
+  "modeTimed": "Timed",
+  "modeTimedAbout": "Beat the clock. Bigger levels give more time.",
+  "modeDaily": "Daily puzzle",
+  "modeDailyAbout": "One puzzle a day, the same for everyone.",
+  "modeEndless": "Endless",
+  "modeEndlessAbout": "Boards keep coming. Score a point per sorted tube.",
+  "modeBeltFull": "Belt full",
+  "modeBeltFullAbout": "The loop starts full. Make room before you can tap.",
+  "modeRush": "Rush",
+  "modeRushAbout": "Blocks keep coming. Fill tubes to clear them.",
+  "hubViewList": "List",
+  "hubViewGrid": "Grid",
+  "hubViewCompact": "Compact list",
+  "hubSortCustom": "Custom order",
+  "hubSortRecent": "Recently played",
+  "categoryPuzzle": "Puzzle",
+  "categoryArcade": "Arcade",
+  "categoryStrategy": "Strategy",
+  "motionSystem": "System",
+  "motionReduce": "On",
+  "motionFull": "Off",
+  "speedFull": "Full",
+  "speedRelaxed": "Relaxed",
+  "speedSlow": "Slow",
+  "themeStandard": "Default",
+  "themeNeon": "Neon",
+  "themePastel": "Pastel",
+  "themeMono": "Mono + shapes",
+  "themeSunset": "Sunset",
+  "themeOcean": "Ocean",
+  "themeForest": "Forest",
+  "themeCandy": "Candy",
+  "themeGold": "Gold",
+  "themeMidnight": "Midnight",
+  "backgroundStandard": "Glow",
+  "backgroundAurora": "Aurora",
+  "backgroundStarfield": "Starfield",
+  "backgroundDeepSea": "Deep sea",
+  "backgroundEmber": "Ember",
+  "backgroundGrid": "Grid",
+  "packClassic": "Classic",
+  "packClassicAbout": "Soft and round.",
+  "packChiptune": "Chiptune",
+  "packChiptuneAbout": "Square waves, 8-bit style.",
+  "packBells": "Soft bells",
+  "packBellsAbout": "Gentle chimes and wood.",
+  "packSynth": "Arcade synth",
+  "packSynthAbout": "Bright detuned saws.",
+  "trackSoftPad": "Soft pad",
+  "trackSoftPadAbout": "Slow warm chords.",
+  "trackLofiPluck": "Lo-fi pluck",
+  "trackLofiPluckAbout": "Mellow plucks over a soft beat.",
+  "trackGentleChip": "Gentle chiptune",
+  "trackGentleChipAbout": "A quiet 8-bit tune.",
+  "trackNightBells": "Night bells",
+  "trackNightBellsAbout": "A music box under the stars.",
+  "celebrationStandard": "Default",
+  "celebrationStandardAbout": "Just the win card.",
+  "celebrationConfetti": "Confetti",
+  "celebrationConfettiAbout": "Paper bits in block colors.",
+  "celebrationFireworks": "Fireworks",
+  "celebrationFireworksAbout": "Bursts all over the screen.",
+  "celebrationStarShower": "Star shower",
+  "celebrationStarShowerAbout": "Twinkling stars drift down.",
+  "celebrationBubbles": "Bubbles",
+  "celebrationBubblesAbout": "Bubbles float up and pop.",
+  "celebrationGoldenRain": "Golden rain",
+  "celebrationGoldenRainAbout": "Streaks of gold and glitter.",
+  "tierNone": "No",
+  "tierBronze": "Bronze",
+  "tierSilver": "Silver",
+  "tierGold": "Gold",
+  "tierCrown": "Crown",
+  "arcadeBeadBeltAbout": "Send buckets to scoop matching beads off the belt before it overflows.",
+  "arcadeCogClashAbout": "Link gears to your weapons while the waves walk in.",
+  "arcadeGateDropAbout": "Pour balls through multiplier gates to stop the horde.",
+  "arcadeShikakuAbout": "Split the grid into rectangles. Each holds one number and covers that many cells.",
+  "arcadeKingsAbout": "Crown one king in every row, column and color. Kings may never touch.",
+  "arcadeDouseAbout": "Steer your water through the better gates and douse the fires.",
+  "arcadeLoopTurnAbout": "Turn the tiles until every line meets another and no loose end is left.",
+  "arcadeIcePushAbout": "Slide across the ice and kick every crate onto a goal ring.",
+  "arcadeRailLayAbout": "Lay the tiles you draw to link each pair of same-colored stations.",
+  "arcadeIsleLinkAbout": "Build bridges so every island gets its number and all islands join up.",
+  "arcadeArrowOutAbout": "Tap arrow blocks to slide them off the board. Bumping costs a heart.",
+  "arcadeBankShotAbout": "Ricochet the ball off the walls to pop every orb within your shots.",
+  "arcadeDiceForgeAbout": "Feed your dice into the parts of your machine and fire it at the foe.",
+  "arcadeGridGuardAbout": "Play movement cards, dodge the red squares and clear the room.",
+  "arcadePowerClimbAbout": "Beat weaker foes to grow, and climb the towers in the right order.",
+  "arcadePinDropAbout": "Pull the pins in the right order and drop the gold into the cart.",
+  "arcadeBeamBendAbout": "Place mirrors, splitters and filters to bend the light onto every target.",
+  "arcadeInkRampAbout": "Draw ramps with a little ink and roll the balls into the cup.",
+  "arcadeTotterTowerAbout": "Stack wobbly blocks up to the goal line and keep the tower standing.",
+  "arcadeTileTrayAbout": "Pick free tiles off the pile into the tray. Three alike clear.",
+  "arcadeDigFlowAbout": "Dig tunnels through the sand and lead the water down to the thirsty sprouts.",
+  "arcadeMergeMusterAbout": "Buy and merge your army, place it against the foe, then watch it fight.",
+  "arcadeBoltOutAbout": "Unscrew the bolts into matching toolboxes and clear the plates.",
+  "arcadeGlyphGlowAbout": "Light the cells the row and column numbers call for to reveal a glyph.",
+  "arcadeSpokeSpinAbout": "Time your taps to fire spokes into the spinning core without a clash.",
+  "arcadeGlowTownAbout": "Build a night town lot by lot. Each building scores from its neighbours.",
+  "arcadeMooMunchAbout": "Steer a hungry cow to the carrots. Do not bump into your own tail.",
+  "arcadeStarStitchAbout": "Stitch every star of the night sky into one line.",
+  "freshCount": "{count} new",
+  "@freshCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setSaid": "{title}, {done} of {count} achievements",
+  "@setSaid": {
+    "placeholders": {
+      "title": {},
+      "done": {},
+      "count": {}
+    }
+  },
+  "setCompleteSaid": "complete, title {title}",
+  "@setCompleteSaid": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "achievementSaid": "{name}. {about}, {value} of {target}",
+  "@achievementSaid": {
+    "placeholders": {
+      "name": {},
+      "about": {},
+      "value": {},
+      "target": {}
+    }
+  },
+  "unlockedWord": "unlocked",
+  "lockedWord": "locked",
+  "newWord": "new",
+  "favoriteWord": "favorite",
+  "onWord": "on",
+  "offWord": "off",
+  "milestoneSaid": "{title}, {stars} stars, {state}",
+  "@milestoneSaid": {
+    "placeholders": {
+      "title": {},
+      "stars": {},
+      "state": {}
+    }
+  },
+  "pickedLevelSaid": "Level {level}, {won}",
+  "@pickedLevelSaid": {
+    "placeholders": {
+      "level": {},
+      "won": {}
+    }
+  },
+  "playingNow": "playing now",
+  "achievementUnlocked": "Achievement unlocked: {names}",
+  "@achievementUnlocked": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "seatName": "Player {number}",
+  "@seatName": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "slipCount": "{count, plural, =1{1 slip} other{{count} slips}}",
+  "@slipCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mistakeCount": "{count, plural, =1{1 mistake} other{{count} mistakes}}",
+  "@mistakeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tapCount": "{count, plural, =1{1 tap} other{{count} taps}}",
+  "@tapCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreScore": "Core {round} · {one} to {two}",
+  "@coreScore": {
+    "placeholders": {
+      "round": {},
+      "one": {},
+      "two": {}
+    }
+  },
+  "turnFirst": "{first} plays first, then {second} plays {puzzle}. {rule}",
+  "@turnFirst": {
+    "placeholders": {
+      "first": {},
+      "second": {},
+      "puzzle": {},
+      "rule": {}
+    }
+  },
+  "turnSecond": "{first} is done: {result}. Now {second} plays {puzzle}. {rule}",
+  "@turnSecond": {
+    "placeholders": {
+      "first": {},
+      "result": {},
+      "second": {},
+      "puzzle": {},
+      "rule": {}
+    }
+  },
+  "coreIntro": "Core {round}. {score} {player} shoots first. {rule}",
+  "@coreIntro": {
+    "placeholders": {
+      "round": {},
+      "score": {},
+      "player": {},
+      "rule": {}
+    }
+  },
+  "bestOfCores": "Best of {count} cores.",
+  "@bestOfCores": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "scoreEven": "It is {one} to {two}.",
+  "@scoreEven": {
+    "placeholders": {
+      "one": {},
+      "two": {}
+    }
+  },
+  "scoreLead": "{player} leads {most} to {least}.",
+  "@scoreLead": {
+    "placeholders": {
+      "player": {},
+      "most": {},
+      "least": {}
+    }
+  },
+  "coresWon": "Cores won: {first} {one}, {second} {two}.",
+  "@coresWon": {
+    "placeholders": {
+      "first": {},
+      "one": {},
+      "second": {},
+      "two": {}
+    }
+  },
+  "keyBack": "Pause or go back",
+  "keyChoose": "Choose a spot",
+  "keyTap": "Tap the spot",
+  "keyRemove": "Remove a piece",
+  "keySteer": "Steer",
+  "keyCup": "Move the cup",
+  "keyPour": "Pour while held",
+  "keySlide": "Slide",
+  "keyNotes": "Notes on or off",
+  "keyFire": "Fire",
+  "keyMove": "Move the block",
+  "keyTurn": "Turn",
+  "keyDrop": "Drop",
+  "hintWord": "Hint",
+  "shareRunText": "Try this {title} endless run in Lorem Arcade: {code} (hub, View menu, Play a code)",
+  "@shareRunText": {
+    "placeholders": {
+      "title": {},
+      "code": {}
+    }
+  },
+  "shareLevelText": "Try level {level} of {title} in Lorem Arcade: {code} (hub, View menu, Play a code)",
+  "@shareLevelText": {
+    "placeholders": {
+      "level": {},
+      "title": {},
+      "code": {}
+    }
+  },
+  "codeNotACode": "That is not a level code. A code looks like LA-GLYPH-42-18.",
+  "codeTypo": "This code has a typo. Check it and try again.",
+  "codeUnknownGame": "There is no game called {word}. Check the code for typos.",
+  "@codeUnknownGame": {
+    "placeholders": {
+      "word": {}
+    }
+  },
+  "codeLevelRange": "Levels go from {min} to {max}. Check the code for typos.",
+  "@codeLevelRange": {
+    "placeholders": {
+      "min": {},
+      "max": {}
+    }
+  },
+  "codeNoRuns": "{title} has no endless runs to share.",
+  "@codeNoRuns": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "codeRunRange": "This run code is out of range. Check the code for typos.",
+  "codeSecret": "This code is for a secret game you have not found yet. It works once you find it.",
+  "language": "Language",
+  "languageAbout": "The names of the games stay in English.",
+  "languageSystem": "Same as phone",
+  "languageIs": "Language: {name}",
+  "@languageIs": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "duelGlowTown": "Two players build the same town, one after the other. The higher score wins.",
+  "duelRuleGlowTown": "The higher score wins.",
+  "duelSameGlowTown": "the same town",
+  "duelGlyphGlow": "Two players light the same picture, one after the other. Fewer slips win; time breaks a tie.",
+  "duelRuleGlyphGlow": "Fewer slips win; with as many slips, the quicker one wins.",
+  "duelSameGlyphGlow": "the same picture",
+  "duelKings": "Two players place the same kings, one after the other. Fewer mistakes win; time breaks a tie.",
+  "duelRuleKings": "Fewer mistakes win; with as many mistakes, the quicker one wins.",
+  "duelSameKings": "the same board",
+  "duelShikaku": "Two players split the same grid, one after the other. Fewer mistakes win; time breaks a tie.",
+  "duelRuleShikaku": "Fewer mistakes win; with as many mistakes, the quicker one wins.",
+  "duelSameShikaku": "the same grid",
+  "duelIsleLink": "Two players link the same islands, one after the other. Fewer mistakes win; time breaks a tie.",
+  "duelRuleIsleLink": "Fewer mistakes win; with as many mistakes, the quicker one wins.",
+  "duelSameIsleLink": "the same map",
+  "duelLoopTurn": "Two players close the same loops, one after the other. Fewer taps win; time breaks a tie.",
+  "duelRuleLoopTurn": "Fewer taps win; with as many taps, the quicker one wins.",
+  "duelSameLoopTurn": "the same board",
+  "duelSpokeSpin": "Take turns on the same core, one shot each. Bounce a spoke and you lose the core. Best of three cores.",
+  "duelRuleSpokeSpin": "Take turns, one shot each. The first spoke to bounce off loses the core.",
+  "tierReached": "{tier} mastery!",
+  "@tierReached": {
+    "placeholders": {
+      "tier": {}
+    }
+  },
+  "backupEmpty": "Paste a backup code.",
+  "backupBig": "This backup is too large.",
+  "backupInvalid": "This is not a valid backup code.",
+  "backupOtherApp": "This backup is not from Lorem Arcade.",
+  "backupUnknown": "This backup has an unknown format.",
+  "backupNewer": "This backup is from a newer version. Update the app first.",
+  "backupDamaged": "This backup is damaged.",
+  "backupHalfRestored": "Could not restore, and some progress may have changed. Restore the backup again.",
+  "backupNotRestored": "Could not restore. Nothing was changed.",
+  "weekdayOf": "{day, select, d1{Monday} d2{Tuesday} d3{Wednesday} d4{Thursday} d5{Friday} d6{Saturday} other{Sunday}}",
+  "@weekdayOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "monthOf": "{month, select, m1{January} m2{February} m3{March} m4{April} m5{May} m6{June} m7{July} m8{August} m9{September} m10{October} m11{November} other{December}}",
+  "@monthOf": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateOf": "{day} {month} {year}",
+  "@dateOf": {
+    "placeholders": {
+      "day": {},
+      "month": {},
+      "year": {}
+    }
+  },
+  "fightButton": "Fight",
+  "rerollButton": "Reroll",
+  "goButton": "Go",
+  "resetButton": "Reset",
+  "clearButton": "Clear",
+  "lightButton": "Light",
+  "crossButton": "Cross",
+  "notesOn": "Notes on",
+  "notesOff": "Notes off"
+}

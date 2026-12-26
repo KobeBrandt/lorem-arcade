@@ -15,6 +15,8 @@ import 'package:lorem_arcade/ui/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
+
 Future<SharedPreferences> _prefs() {
   SharedPreferences.setMockInitialValues({
     for (final mode in GameMode.values) 'tutorial_seen_${mode.name}': true,
@@ -97,7 +99,7 @@ void main() {
     await _settle(tester);
     final now = DateTime.now();
     final day = DateTime(now.year, now.month, now.day - 2);
-    await tester.tap(find.text(dayName(day)));
+    await tester.tap(find.text(englishTexts.dayName(day)));
     await _settle(tester);
     final game = tester
         .widget<GameWidget<ArcadeLevelGame>>(
@@ -105,7 +107,7 @@ void main() {
         )
         .game!;
     expect(game.setup.level, ArcadeGame.kings.dailyLevel(day));
-    expect(find.text(dayName(day)), findsOneWidget);
+    expect(find.text(englishTexts.dayName(day)), findsOneWidget);
     game.result.value = const ArcadeResult.won(3);
     await _settle(tester);
     expect(Progress(prefs).gameLevel('kings'), 1);

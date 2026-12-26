@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/game_keys.dart';
 import '../../arcade/puzzle_tools.dart';
@@ -61,8 +62,11 @@ class KingsGame extends ArcadeLevelGame
   bool get hasProgress => _touched;
 
   @override
-  TurnScore get turnScore =>
-      SolveRun.timed(slips: board.mistakes, seconds: playTime, word: 'mistake');
+  TurnScore get turnScore => SolveRun.timed(
+    slips: board.mistakes,
+    seconds: playTime,
+    countIn: mistakesIn,
+  );
 
   @override
   bool get canResume => true;
@@ -98,7 +102,7 @@ class KingsGame extends ArcadeLevelGame
     game: this,
     leading: (_) => ToolButton(
       icon: Icons.edit_note_rounded,
-      label: notesOn ? 'Notes on' : 'Notes off',
+      label: notesOn ? context.l10n.notesOn : context.l10n.notesOff,
       enabled: toolsOpen,
       selected: notesOn,
       onPressed: toggleNotes,
@@ -106,7 +110,7 @@ class KingsGame extends ArcadeLevelGame
   );
 
   @override
-  List<KeyHelp> get keyHelp => const [KeyHelp('N', 'Notes on or off')];
+  List<KeyHelp> get keyHelp => [KeyHelp('N', (l) => l.keyNotes)];
 
   @override
   bool handleKey(LogicalKeyboardKey key, {required bool down}) {

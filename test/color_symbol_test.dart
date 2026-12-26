@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/color_symbol.dart';
 
+import 'support/english.dart';
+
 /// Contrast WCAG 2.2 (1.4.11) asks of a graphic that carries meaning.
 const double _minContrast = 3;
 

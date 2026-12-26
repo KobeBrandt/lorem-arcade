@@ -5,6 +5,8 @@ import 'package:archive/archive.dart'
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n/l10n.dart';
+
 /// Backup and restore of every saved value (progress, settings, unlocks).
 ///
 /// A backup is versioned JSON:
@@ -36,7 +38,7 @@ enum BackupType { bool, int, double, string, stringList }
 class BackupException implements Exception {
   const BackupException(this.message);
 
-  final String message;
+  final L10nText message;
 
   @override
   String toString() => 'BackupException: $message';
@@ -115,16 +117,16 @@ Map<String, Object> _encodeValue(String key, Object value) {
 /// message for the player when it is not a valid backup of this app.
 Backup parseBackup(String text) {
   final trimmed = text.trim();
-  if (trimmed.isEmpty) throw const BackupException('Paste a backup code.');
+  if (trimmed.isEmpty) throw BackupException((l) => l.backupEmpty);
   if (trimmed.length > backupMaxBytes) {
-    throw const BackupException('This backup is too large.');
+    throw BackupException((l) => l.backupBig);
   }
   final json = trimmed.startsWith('{') ? trimmed : _unzipCode(trimmed);
   final Object? decoded;
   try {
     decoded = jsonDecode(json);
   } on FormatException {
-    throw const BackupException('This is not a valid backup code.');
+    throw BackupException((l) => l.backupInvalid);
   }
   return _readBackup(decoded);
 }
@@ -140,7 +142,7 @@ String _unzipCode(String code) {
   } on BackupException {
     rethrow;
   } on Object {
-    throw const BackupException('This is not a valid backup code.');
+    throw BackupException((l) => l.backupInvalid);
   }
 }
 
@@ -155,30 +157,28 @@ List<int> _gunzipLimited(List<int> zipped) {
       maxOutputSize: backupMaxBytes,
     );
   } on ArchiveLimitException {
-    throw const BackupException('This backup is too large.');
+    throw BackupException((l) => l.backupBig);
   }
 }
 
 Backup _readBackup(Object? decoded) {
   if (decoded is! Map<String, Object?>) {
-    throw const BackupException('This is not a valid backup code.');
+    throw BackupException((l) => l.backupInvalid);
   }
   if (decoded['app'] != backupAppId) {
-    throw const BackupException('This backup is not from Lorem Arcade.');
+    throw BackupException((l) => l.backupOtherApp);
   }
   final version = decoded['version'];
   if (version is! int || version < 1) {
-    throw const BackupException('This backup has an unknown format.');
+    throw BackupException((l) => l.backupUnknown);
   }
   if (version > backupVersion) {
-    throw const BackupException(
-      'This backup is from a newer version. Update the app first.',
-    );
+    throw BackupException((l) => l.backupNewer);
   }
   final createdAt = DateTime.tryParse('${decoded['createdAt']}');
   final data = decoded['data'];
   if (createdAt == null || data is! Map<String, Object?>) {
-    throw const BackupException('This backup is damaged.');
+    throw BackupException((l) => l.backupDamaged);
   }
   return Backup(
     createdAt: createdAt,
@@ -190,7 +190,7 @@ Backup _readBackup(Object? decoded) {
 }
 
 Object _decodeValue(String key, Object? entry) {
-  const damaged = BackupException('This backup is damaged.');
+  final damaged = BackupException((l) => l.backupDamaged);
   if (key.isEmpty || entry is! Map<String, Object?>) throw damaged;
   final value = entry['v'];
   final type = BackupType.values.where((t) => t.name == entry['t']);
@@ -223,6 +223,7 @@ const Map<String, BackupType> _keyTypes = {
   'setting_celebration': BackupType.string,
   'setting_sound_pack': BackupType.string,
   'setting_music': BackupType.string,
+  'setting_language': BackupType.string,
   'setting_music_volume': BackupType.double,
   'hub_hidden': BackupType.stringList,
   'hub_order': BackupType.stringList,
@@ -297,12 +298,9 @@ Future<void> restoreBackup(SharedPreferences prefs, Backup backup) async {
     try {
       await _replaceAll(prefs, before);
     } on Object {
-      throw const BackupException(
-        'Could not restore, and some progress may have changed. '
-        'Restore the backup again.',
-      );
+      throw BackupException((l) => l.backupHalfRestored);
     }
-    throw const BackupException('Could not restore. Nothing was changed.');
+    throw BackupException((l) => l.backupNotRestored);
   }
 }
 

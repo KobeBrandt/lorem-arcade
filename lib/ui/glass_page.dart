@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'app_theme.dart';
 import 'escape_to_go_back.dart';
 
@@ -85,7 +86,7 @@ class PageBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RoundIconButton(
     icon: Icons.arrow_back_rounded,
-    tooltip: 'Back',
+    tooltip: context.l10n.back,
     onPressed: () => Navigator.of(context).pop(),
   );
 }
@@ -101,7 +102,7 @@ class StarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$filled of $max stars',
+      label: context.l10n.starsOfMax(filled, max),
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -134,15 +135,15 @@ class StarCountPill extends StatelessWidget {
     final pill = _pill();
     if (onTap == null) {
       return Semantics(
-        label: '$stars stars',
+        label: context.l10n.starCount(stars),
         child: ExcludeSemantics(child: pill),
       );
     }
     return Semantics(
       container: true,
       button: true,
-      label: '$stars stars',
-      hint: 'Open star road',
+      label: context.l10n.starCount(stars),
+      hint: context.l10n.openStarRoad,
       onTap: onTap,
       excludeSemantics: true,
       child: Material(

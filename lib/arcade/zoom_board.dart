@@ -1,6 +1,7 @@
 import 'package:flame/events.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../ui/app_theme.dart';
 import 'arcade_level_game.dart';
 import 'pinch_gate.dart';
@@ -90,7 +91,7 @@ class _ZoomBoardState extends State<ZoomBoard> {
               right: 8,
               child: RoundIconButton(
                 icon: Icons.zoom_out_map_rounded,
-                tooltip: 'Whole board',
+                tooltip: context.l10n.wholeBoard,
                 onPressed: () => setState(_reset),
               ),
             ),

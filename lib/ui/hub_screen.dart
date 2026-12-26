@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../arcade/arcade_catalog.dart';
 import '../arcade/arcade_level_screen.dart';
 import '../arcade/share_code.dart';
@@ -241,13 +242,13 @@ class _HubScreenState extends State<HubScreen> {
       SnackBar(
         content: Text(
           allBack
-              ? 'No games left on your list, so every game is back.'
-              : '${game.title} is off your list.',
+              ? context.l10n.listEmpty
+              : context.l10n.offYourList(game.title),
         ),
         persist: false,
         duration: _undoDuration,
         action: SnackBarAction(
-          label: 'Undo',
+          label: context.l10n.undo,
           onPressed: () async {
             await _settings.setPicked(game, true);
             if (allBack) await _settings.setJustSome(true);
@@ -267,19 +268,17 @@ class _HubScreenState extends State<HubScreen> {
       if (!mounted) return;
       setState(() {});
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('A hungry cow wandered in. Say hi to Moo Munch!'),
-        ),
+        SnackBar(content: Text(context.l10n.cowWanderedIn)),
       );
       return;
     }
     messenger.showSnackBar(
       SnackBar(
-        content: Text('${game.title} is hidden. Show it again in Settings.'),
+        content: Text(context.l10n.gameHidden(game.title)),
         persist: false,
         duration: _undoDuration,
         action: SnackBarAction(
-          label: 'Undo',
+          label: context.l10n.undo,
           onPressed: () => _settings.setHidden(game, false),
         ),
       ),
@@ -317,7 +316,7 @@ class _HubScreenState extends State<HubScreen> {
     curve: Curves.easeOutCubic,
     child: RoundIconButton(
       icon: Icons.shuffle_rounded,
-      tooltip: 'Surprise me',
+      tooltip: context.l10n.surpriseMe,
       onPressed: _surprise,
     ),
   );
@@ -347,26 +346,25 @@ class _HubScreenState extends State<HubScreen> {
     await _progress.unlockStarStitch();
     if (!mounted) return;
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('The stars lined up. Say hi to Star Stitch!'),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.starsLinedUp)));
   }
 
   String _status(HubGame game) {
     final p = _progress;
     final arcade = game.arcade;
-    if (arcade == null) return 'Level ${p.level(GameMode.levels)}';
+    if (arcade == null) {
+      return context.l10n.levelNumber(p.level(GameMode.levels));
+    }
     final stars = p.gameStars(arcade.id);
-    final level = 'Level ${p.gameLevel(arcade.id)}';
+    final level = context.l10n.levelNumber(p.gameLevel(arcade.id));
     return stars == 0 ? level : '$level · $stars ★';
   }
 
-  String _description(HubGame game) =>
-      game.arcade?.description ??
-      'Sort colored blocks through a looping belt. '
-          '${GameMode.values.length} modes.';
+  String _description(HubGame game) => switch (game.arcade) {
+    final arcade? => context.l10n.arcadeAbout(arcade),
+    null => context.l10n.colorFlowAbout(GameMode.values.length),
+  };
 
   Future<void> _showGameMenu(HubGame game) async {
     final custom = _settings.hubSort == HubSort.custom;
@@ -381,7 +379,7 @@ class _HubScreenState extends State<HubScreen> {
         : null;
     final above = neighbour(index - 1);
     final below = neighbour(index + 1);
-    const onlyCustom = 'Only in Custom order';
+    final onlyCustom = context.l10n.onlyCustomOrder;
     final action = await showModalBottomSheet<_GameAction>(
       context: context,
       backgroundColor: AppColors.bgMid,
@@ -404,20 +402,22 @@ class _HubScreenState extends State<HubScreen> {
                 icon: favorite
                     ? Icons.star_rounded
                     : Icons.star_outline_rounded,
-                title: favorite ? 'Remove from favorites' : 'Add to favorites',
-                subtitle: favorite ? null : 'Favorites show first.',
+                title: favorite
+                    ? context.l10n.favoriteRemove
+                    : context.l10n.favoriteAdd,
+                subtitle: favorite ? null : context.l10n.favoritesFirst,
                 onTap: () => Navigator.of(context).pop(_GameAction.favorite),
               ),
               _SheetTile(
                 icon: Icons.arrow_upward_rounded,
-                title: 'Move up',
+                title: context.l10n.moveUp,
                 subtitle: custom ? null : onlyCustom,
                 enabled: custom && above != null,
                 onTap: () => Navigator.of(context).pop(_GameAction.up),
               ),
               _SheetTile(
                 icon: Icons.arrow_downward_rounded,
-                title: 'Move down',
+                title: context.l10n.moveDown,
                 subtitle: custom ? null : onlyCustom,
                 enabled: custom && below != null,
                 onTap: () => Navigator.of(context).pop(_GameAction.down),
@@ -425,15 +425,15 @@ class _HubScreenState extends State<HubScreen> {
               if (_settings.justSomeActive)
                 _SheetTile(
                   icon: Icons.remove_circle_outline,
-                  title: 'Remove from my games',
-                  subtitle: 'Add it back under Just some games in Settings.',
+                  title: context.l10n.removeFromMine,
+                  subtitle: context.l10n.removeFromMineAbout,
                   onTap: () => Navigator.of(context).pop(_GameAction.unpick),
                 )
               else
                 _SheetTile(
                   icon: Icons.visibility_off_outlined,
-                  title: 'Hide game',
-                  subtitle: 'Show it again in Settings.',
+                  title: context.l10n.hideGame,
+                  subtitle: context.l10n.showInSettings,
                   onTap: () => Navigator.of(context).pop(_GameAction.hide),
                 ),
               const SizedBox(height: 8),
@@ -476,35 +476,35 @@ class _HubScreenState extends State<HubScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _SheetHeader('View'),
+                _SheetHeader(context.l10n.viewLabel),
                 for (final view in HubView.values)
                   _SheetTile(
                     icon: view.icon,
-                    title: view.title,
+                    title: context.l10n.hubViewTitle(view),
                     selected: _settings.hubView == view,
                     onTap: () => _settings.setHubView(view),
                   ),
-                const _SheetHeader('Sort'),
+                _SheetHeader(context.l10n.sortLabel),
                 for (final sort in HubSort.values)
                   _SheetTile(
                     icon: sort == HubSort.custom
                         ? Icons.drag_indicator_rounded
                         : Icons.history_rounded,
-                    title: sort.title,
+                    title: context.l10n.hubSortTitle(sort),
                     selected: _settings.hubSort == sort,
                     onTap: () => _settings.setHubSort(sort),
                   ),
                 const Divider(color: AppColors.glassBorder, height: 24),
                 _SheetTile(
                   icon: Icons.swap_vert_rounded,
-                  title: 'Reorder games',
-                  subtitle: 'Drag games into your own order.',
+                  title: context.l10n.reorderGames,
+                  subtitle: context.l10n.reorderGamesAbout,
                   onTap: () => Navigator.of(context).pop(_ViewAction.reorder),
                 ),
                 _SheetTile(
                   icon: Icons.tag_rounded,
-                  title: 'Play a code',
-                  subtitle: 'Play a level or run a friend shared.',
+                  title: context.l10n.playCode,
+                  subtitle: context.l10n.playCodeAbout,
                   onTap: () => Navigator.of(context).pop(_ViewAction.playCode),
                 ),
                 const SizedBox(height: 8),
@@ -582,13 +582,16 @@ class _HubScreenState extends State<HubScreen> {
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
                     child: Semantics(
                       header: true,
-                      child: const Text('Reorder games', style: AppText.title),
+                      child: Text(
+                        context.l10n.reorderGames,
+                        style: AppText.title,
+                      ),
                     ),
                   ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
                     child: Text(
-                      'Drag the handle to move a game.',
+                      context.l10n.dragHandle,
                       style: AppText.caption,
                     ),
                   ),
@@ -614,12 +617,12 @@ class _HubScreenState extends State<HubScreen> {
                             ),
                             trailing: ReorderableDragStartListener(
                               index: i,
-                              child: const Padding(
+                              child: Padding(
                                 padding: EdgeInsets.all(12),
                                 child: Icon(
                                   Icons.drag_handle_rounded,
                                   color: AppColors.textMuted,
-                                  semanticLabel: 'Drag to move',
+                                  semanticLabel: context.l10n.dragToMove,
                                 ),
                               ),
                             ),
@@ -634,7 +637,7 @@ class _HubScreenState extends State<HubScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
                     child: AccentButton(
-                      label: 'Done',
+                      label: context.l10n.done,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -698,10 +701,7 @@ class _HubScreenState extends State<HubScreen> {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              'Just your ${count == 1 ? 'game' : '$count games'}',
-              style: AppText.body,
-            ),
+            Text(context.l10n.justYourGames(count), style: AppText.body),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
@@ -712,7 +712,10 @@ class _HubScreenState extends State<HubScreen> {
                     foregroundColor: AppColors.accentMint,
                     minimumSize: const Size(64, 48),
                   ),
-                  child: const Text('Edit', semanticsLabel: 'Edit your games'),
+                  child: Text(
+                    context.l10n.edit,
+                    semanticsLabel: context.l10n.editGames,
+                  ),
                 ),
                 TextButton(
                   onPressed: () => _settings.setJustSome(false),
@@ -720,9 +723,9 @@ class _HubScreenState extends State<HubScreen> {
                     foregroundColor: AppColors.accentMint,
                     minimumSize: const Size(64, 48),
                   ),
-                  child: const Text(
-                    'Show all',
-                    semanticsLabel: 'Show all games',
+                  child: Text(
+                    context.l10n.showAll,
+                    semanticsLabel: context.l10n.showAllGames,
                   ),
                 ),
               ],
@@ -744,7 +747,9 @@ class _HubScreenState extends State<HubScreen> {
           for (final (i, filter) in [null, ...HubCategory.values].indexed) ...[
             if (i > 0) const SizedBox(width: 8),
             HubFilterChip(
-              label: filter?.title ?? 'All',
+              label: filter == null
+                  ? context.l10n.all
+                  : context.l10n.categoryTitle(filter),
               count: _countOf(filter),
               selected: _settings.hubFilter == filter,
               onTap: () => _settings.setHubFilter(filter),
@@ -773,7 +778,7 @@ class _HubScreenState extends State<HubScreen> {
     style: AppText.body.copyWith(color: AppColors.text),
     textInputAction: TextInputAction.search,
     decoration: InputDecoration(
-      hintText: 'Find a game',
+      hintText: context.l10n.findGame,
       hintStyle: AppText.body,
       prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted),
       suffixIcon: _query.isEmpty
@@ -781,7 +786,7 @@ class _HubScreenState extends State<HubScreen> {
           : IconButton(
               icon: const Icon(Icons.close_rounded),
               color: AppColors.textMuted,
-              tooltip: 'Clear search',
+              tooltip: context.l10n.clearSearch,
               onPressed: () => setState(_search.clear),
             ),
       filled: true,
@@ -806,13 +811,13 @@ class _HubScreenState extends State<HubScreen> {
     child: Column(
       children: [
         Text(
-          'No game called "${_query.trim()}".',
+          context.l10n.noGameCalled(_query.trim()),
           style: AppText.title,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
         AccentButton(
-          label: 'Clear search',
+          label: context.l10n.clearSearch,
           onPressed: () => setState(_search.clear),
         ),
       ],
@@ -829,19 +834,21 @@ class _HubScreenState extends State<HubScreen> {
           child: Column(
             children: [
               Text(
-                'No ${filter.title.toLowerCase()} games to show.',
+                context.l10n.noFilterGames(
+                  context.l10n.categoryTitle(filter).toLowerCase(),
+                ),
                 style: AppText.title,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Pick another filter, or show hidden games in Settings.',
+              Text(
+                context.l10n.pickOtherFilter,
                 style: AppText.body,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
               AccentButton(
-                label: 'Show all games',
+                label: context.l10n.showAllGames,
                 onPressed: () => _settings.setHubFilter(null),
               ),
             ],
@@ -854,19 +861,22 @@ class _HubScreenState extends State<HubScreen> {
         GlassCard(
           child: Column(
             children: [
-              const Text(
-                'All games are hidden.',
+              Text(
+                context.l10n.allHidden,
                 style: AppText.title,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Show them again in Settings.',
+              Text(
+                context.l10n.showThemInSettings,
                 style: AppText.body,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
-              AccentButton(label: 'Open Settings', onPressed: _openSettings),
+              AccentButton(
+                label: context.l10n.openSettings,
+                onPressed: _openSettings,
+              ),
             ],
           ),
         ),
@@ -932,19 +942,19 @@ class _HubScreenState extends State<HubScreen> {
                           children: [
                             RoundIconButton(
                               icon: Icons.tune_rounded,
-                              tooltip: 'View and order',
+                              tooltip: context.l10n.viewAndOrder,
                               onPressed: _showViewMenu,
                             ),
                             const SizedBox(width: 8),
                             RoundIconButton(
                               icon: Icons.bar_chart_rounded,
-                              tooltip: 'Stats',
+                              tooltip: context.l10n.stats,
                               onPressed: _openStats,
                             ),
                             const SizedBox(width: 8),
                             RoundIconButton(
                               icon: Icons.palette_outlined,
-                              tooltip: 'Themes',
+                              tooltip: context.l10n.themes,
                               onPressed: () => _push(
                                 (_) => ThemesScreen(
                                   progress: _progress,
@@ -963,7 +973,7 @@ class _HubScreenState extends State<HubScreen> {
                             const SizedBox(width: 8),
                             RoundIconButton(
                               icon: Icons.settings_outlined,
-                              tooltip: 'Settings',
+                              tooltip: context.l10n.settings,
                               onPressed: _openSettings,
                             ),
                           ],
@@ -991,11 +1001,10 @@ class _HubScreenState extends State<HubScreen> {
                             ],
                           ),
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
                           child: Text(
-                            'Stars from every game unlock themes. '
-                            'Long-press a game to star, move or hide it.',
+                            context.l10n.hubAbout,
                             style: AppText.body,
                           ),
                         ),
@@ -1102,7 +1111,7 @@ class _HubButton extends StatelessWidget {
       hint: hint,
       onTap: onTap,
       onLongPress: onLongPress,
-      onLongPressHint: onLongPress == null ? null : 'Options',
+      onLongPressHint: onLongPress == null ? null : context.l10n.options,
       excludeSemantics: true,
       child: Stack(
         children: [
@@ -1154,7 +1163,13 @@ class HubCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: _hubLabel(title, status, mastery, favorite: favorite),
+      label: _hubLabel(
+        context.l10n,
+        title,
+        status,
+        mastery,
+        favorite: favorite,
+      ),
       hint: description,
       onTap: onTap,
       onLongPress: onLongPress,
@@ -1176,7 +1191,7 @@ class HubCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(description, style: AppText.caption),
                   const SizedBox(height: 8),
-                  GlassPill(text: _withTier(status, mastery)),
+                  GlassPill(text: _withTier(context.l10n, status, mastery)),
                 ],
               ),
             ),
@@ -1216,7 +1231,13 @@ class HubCompactRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: _hubLabel(title, status, mastery, favorite: favorite),
+      label: _hubLabel(
+        context.l10n,
+        title,
+        status,
+        mastery,
+        favorite: favorite,
+      ),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
@@ -1235,7 +1256,7 @@ class HubCompactRow extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                _withTier(status, mastery),
+                _withTier(context.l10n, status, mastery),
                 style: AppText.caption,
                 textAlign: TextAlign.end,
               ),
@@ -1276,7 +1297,13 @@ class HubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _HubButton(
-      label: _hubLabel(title, status, mastery, favorite: favorite),
+      label: _hubLabel(
+        context.l10n,
+        title,
+        status,
+        mastery,
+        favorite: favorite,
+      ),
       onTap: onTap,
       onLongPress: onLongPress,
       child: GlassCard(
@@ -1304,7 +1331,9 @@ class HubTile extends StatelessWidget {
               const SizedBox(height: 8),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: GlassPill(text: _withTier(status, mastery)),
+                child: GlassPill(
+                  text: _withTier(context.l10n, status, mastery),
+                ),
               ),
             ],
           ),
@@ -1365,16 +1394,19 @@ class _StarredTitle extends StatelessWidget {
 }
 
 /// Screen-reader label of a hub game: 'Gate Drop, Level 3 · 3 ★', plus
-/// ', Silver mastery' once the game has a mastery tier, and ', favorite'
+/// ', Silver mastery' once the game has a mastery tier, and ', ${l10n.favoriteWord}'
 /// when the player starred it.
 String _hubLabel(
+  AppLocalizations l10n,
   String title,
   String status,
   MasteryTier mastery, {
   bool favorite = false,
 }) {
-  final tier = mastery == MasteryTier.none ? '' : ', ${mastery.title} mastery';
-  return '$title, $status$tier${favorite ? ', favorite' : ''}';
+  final tier = mastery == MasteryTier.none
+      ? ''
+      : l10n.masterySuffix(l10n.tierTitle(mastery));
+  return '$title, $status$tier${favorite ? ', ${l10n.favoriteWord}' : ''}';
 }
 
 /// One hub filter choice: a glass pill, mint when selected.
@@ -1400,8 +1432,8 @@ class HubFilterChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: count == null
-          ? 'Filter: $label'
-          : 'Filter: $label, ${count == 1 ? '1 game' : '$count games'}',
+          ? context.l10n.filterIs(label)
+          : context.l10n.filterWithCount(label, count!),
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
@@ -1436,8 +1468,10 @@ class HubFilterChip extends StatelessWidget {
 }
 
 /// Status with the short tier name added, e.g. 'Level 9 · 20 ★ · Bronze'.
-String _withTier(String status, MasteryTier mastery) =>
-    mastery == MasteryTier.none ? status : '$status · ${mastery.title}';
+String _withTier(AppLocalizations l10n, String status, MasteryTier mastery) =>
+    mastery == MasteryTier.none
+    ? status
+    : '$status · ${l10n.tierTitle(mastery)}';
 
 class _IconBadge extends StatelessWidget {
   const _IconBadge({

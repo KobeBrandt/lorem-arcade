@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../game/color_flow_game.dart';
 import '../game/game_mode.dart';
 import 'app_theme.dart';
@@ -80,7 +81,7 @@ class _HudState extends State<Hud> {
           valueListenable: game.hud,
           builder: (context, state, _) {
             _scheduleMeasure();
-            final pill = _pillText(state);
+            final pill = _pillText(context.l10n, state);
             final secondsLeft = state.secondsLeft;
             final warning = secondsLeft != null && secondsLeft <= 10;
             final pillWidget = pill == null
@@ -97,7 +98,7 @@ class _HudState extends State<Hud> {
                     children: [
                       RoundIconButton(
                         icon: Icons.home_rounded,
-                        tooltip: 'Home',
+                        tooltip: context.l10n.home,
                         onPressed: widget.onHome,
                       ),
                       const SizedBox(width: 12),
@@ -117,10 +118,10 @@ class _HudState extends State<Hud> {
                             ? Icons.skip_next_rounded
                             : Icons.refresh_rounded,
                         tooltip: endless
-                            ? 'Skip board'
+                            ? context.l10n.skipBoard
                             : (game.mode == GameMode.rush
-                                  ? 'New run'
-                                  : 'Retry level'),
+                                  ? context.l10n.newRun
+                                  : context.l10n.retryLevel),
                         onPressed: widget.onRestart,
                       ),
                     ],
@@ -155,25 +156,25 @@ class _HudState extends State<Hud> {
     return pause == null
         ? RoundIconButton(
             icon: Icons.help_outline_rounded,
-            tooltip: 'How to play',
+            tooltip: context.l10n.howToPlay,
             onPressed: widget.onRules,
           )
         : RoundIconButton(
             icon: Icons.pause_rounded,
-            tooltip: 'Pause',
+            tooltip: context.l10n.pause,
             onPressed: pause,
           );
   }
 
-  static String? _pillText(HudState state) {
+  static String? _pillText(AppLocalizations l10n, HudState state) {
     if (state.movesLeft != null) {
-      return state.movesLeft == 1 ? '1 move' : '${state.movesLeft} moves';
+      return l10n.movesLeft(state.movesLeft!);
     }
     if (state.secondsLeft != null) {
       final s = state.secondsLeft!;
       return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
     }
-    if (state.score != null) return 'Score ${state.score}';
+    if (state.score != null) return l10n.scoreIs(state.score!);
     return null;
   }
 }
@@ -198,13 +199,13 @@ class _Title extends StatelessWidget {
     final title = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
-      child: _text(),
+      child: _text(context.l10n),
     );
     final tap = onTap;
     if (tap == null) return title;
     return Semantics(
       button: true,
-      hint: 'Choose a level',
+      hint: context.l10n.chooseLevel,
       child: InkWell(
         onTap: tap,
         borderRadius: BorderRadius.circular(AppRadii.block),
@@ -223,12 +224,12 @@ class _Title extends StatelessWidget {
     );
   }
 
-  Widget _text() {
+  Widget _text(AppLocalizations l10n) {
     final title = switch (mode) {
-      GameMode.daily => weekdayNames[day.weekday - 1],
-      GameMode.endless => 'Board $level',
-      GameMode.rush => mode.title,
-      _ => 'Level $level',
+      GameMode.daily => l10n.weekday(day),
+      GameMode.endless => l10n.boardNumber(level),
+      GameMode.rush => l10n.modeTitle(mode),
+      _ => l10n.levelNumber(level),
     };
     if (mode == GameMode.levels || mode == GameMode.rush) {
       return Text(title, style: AppText.title, maxLines: 1);
@@ -237,7 +238,7 @@ class _Title extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(mode.title, style: AppText.caption, maxLines: 1),
+        Text(l10n.modeTitle(mode), style: AppText.caption, maxLines: 1),
         Text(
           title,
           style: AppText.title.copyWith(fontSize: 20, height: 1.1),
@@ -294,7 +295,7 @@ class _LoopBarState extends State<LoopBar> with SingleTickerProviderStateMixin {
         final flashColor = Color.lerp(Colors.transparent, AppColors.danger, t)!;
         return Semantics(
           container: true,
-          label: 'Loop ${widget.filled} of ${widget.capacity}',
+          label: context.l10n.loopFilled(widget.filled, widget.capacity),
           excludeSemantics: true,
           child: Row(
             children: [

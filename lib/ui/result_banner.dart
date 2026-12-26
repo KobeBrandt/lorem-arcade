@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'app_theme.dart';
 
 /// Bottom card for a level that cannot go on: stuck, out of moves or
@@ -48,7 +49,7 @@ class ResultBanner extends StatelessWidget {
                   GlassButton(label: secondaryLabel!, onPressed: onSecondary!),
                 ],
                 const SizedBox(height: 10),
-                GlassButton(label: 'Home', onPressed: onHome),
+                GlassButton(label: context.l10n.home, onPressed: onHome),
               ],
             ),
           ),

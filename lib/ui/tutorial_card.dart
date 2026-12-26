@@ -1,32 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../game/game_mode.dart';
 import 'app_theme.dart';
 
 /// Short explanation shown the first time a mode is opened.
-String tutorialText(GameMode mode) => switch (mode) {
-  GameMode.levels =>
-    'Tap a tube to send its top blocks into the loop. '
-        'They ride the loop and drop into a tube that fits. Sort every tube.',
-  GameMode.moves =>
-    'Same rules, but every level has a tap limit. '
-        'Plan ahead: the level fails when the moves run out.',
-  GameMode.timed =>
-    'Sort every tube before the clock runs out. '
-        'The clock turns red in the last 10 seconds.',
-  GameMode.daily =>
-    'One puzzle a day, the same for everyone. '
-        'Play it whenever you like.',
-  GameMode.endless =>
-    'Boards keep coming. Each sorted tube scores a point. '
-        'Every 5 points earn a star.',
-  GameMode.beltFull =>
-    'The loop starts full. Let blocks land to make room '
-        'before you can send new ones.',
-  GameMode.rush =>
-    'New blocks drop into any free tube, so you must sort them.\n'
-        'Fill a tube with one color to clear it. Clears in a row score more.\n'
-        'Do not let the loop overflow.',
+String tutorialText(AppLocalizations l10n, GameMode mode) => switch (mode) {
+  GameMode.levels => l10n.tutorialLevels,
+  GameMode.moves => l10n.tutorialMoves,
+  GameMode.timed => l10n.tutorialTimed,
+  GameMode.daily => l10n.tutorialDaily,
+  GameMode.endless => l10n.tutorialEndless,
+  GameMode.beltFull => l10n.tutorialBeltFull,
+  GameMode.rush => l10n.tutorialRush,
 };
 
 /// Glass card over a dimmed game with the tutorial text and 'Got it'.
@@ -49,21 +35,21 @@ class TutorialCard extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  GlassPill(text: 'How to play'),
+                  GlassPill(text: context.l10n.howToPlay),
                   const SizedBox(height: 16),
                   Text(
-                    mode.title,
+                    context.l10n.modeTitle(mode),
                     style: AppText.display,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    tutorialText(mode),
+                    tutorialText(context.l10n, mode),
                     style: AppText.body,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
-                  AccentButton(label: 'Got it', onPressed: onDone),
+                  AccentButton(label: context.l10n.gotIt, onPressed: onDone),
                 ],
               ),
             ),

@@ -19,6 +19,7 @@ import 'package:lorem_arcade/ui/arcade_mode_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
 import 'support/finders.dart';
 
 Future<SharedPreferences> _prefs() {

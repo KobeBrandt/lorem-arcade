@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../l10n/l10n.dart';
 import '../ui/app_theme.dart';
 import 'arcade_hints.dart';
 import 'zoom_board.dart';
@@ -43,9 +44,9 @@ class HowToPlayCard extends StatelessWidget {
           namesRoute: true,
           explicitChildNodes: true,
           label: switch (rule) {
-            null => 'How to play $title',
-            RuleHint(remix: true) => 'Remix level',
-            _ => 'New rule',
+            null => context.l10n.howToPlayGame(title),
+            RuleHint(remix: true) => context.l10n.remixLevel,
+            _ => context.l10n.newRule,
           },
           child: SafeArea(
             child: Center(
@@ -60,30 +61,30 @@ class HowToPlayCard extends StatelessWidget {
                       children: [
                         GlassPill(
                           text: switch (rule) {
-                            null => 'How to play',
-                            RuleHint(remix: true) => 'Remix',
-                            _ => 'New',
+                            null => context.l10n.howToPlay,
+                            RuleHint(remix: true) => context.l10n.remix,
+                            _ => context.l10n.newLabel,
                           },
                         ),
                         const SizedBox(height: 16),
                         Semantics(
                           header: true,
                           child: Text(
-                            rule?.title ?? title,
+                            rule?.title(context.l10n) ?? title,
                             style: AppText.display,
                             textAlign: TextAlign.center,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          rule?.text ?? hint.text,
+                          (rule?.text ?? hint.text)(context.l10n),
                           style: AppText.body,
                           textAlign: TextAlign.center,
                         ),
                         if (rule == null && zooms) ...[
                           const SizedBox(height: 8),
-                          const Text(
-                            'Small cells? Zoom in with two fingers.',
+                          Text(
+                            context.l10n.zoomTip,
                             style: AppText.caption,
                             textAlign: TextAlign.center,
                           ),
@@ -94,14 +95,17 @@ class HowToPlayCard extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                '${r.title}: ${r.text}',
+                                '${r.title(context.l10n)}: ${r.text(context.l10n)}',
                                 style: AppText.caption,
                                 textAlign: TextAlign.center,
                               ),
                             ),
                         ],
                         const SizedBox(height: 24),
-                        AccentButton(label: 'Got it', onPressed: onDone),
+                        AccentButton(
+                          label: context.l10n.gotIt,
+                          onPressed: onDone,
+                        ),
                       ],
                     ),
                   ),

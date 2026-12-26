@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../l10n/l10n.dart';
 import '../ui/app_theme.dart';
 import '../ui/wide_layout.dart';
 import 'game_keys.dart';
@@ -149,7 +150,9 @@ class _KeyLine extends StatelessWidget {
   Widget build(BuildContext context) => MergeSemantics(
     child: Row(
       children: [
-        Expanded(child: Text(help.action, style: AppText.caption)),
+        Expanded(
+          child: Text(help.action(context.l10n), style: AppText.caption),
+        ),
         const SizedBox(width: 12),
         Container(
           constraints: const BoxConstraints(minWidth: _capMinWidth),

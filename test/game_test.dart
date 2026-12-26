@@ -16,6 +16,8 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/english.dart';
+
 /// Level 1 sizes: tube size 4, loop capacity 3, 5 tubes.
 Board _board() => Board(
   tubes: [

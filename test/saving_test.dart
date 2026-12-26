@@ -16,6 +16,7 @@ import 'package:lorem_arcade/ui/level_picker.dart' show skipAfterFails;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
 import 'support/fake_prefs.dart';
 import 'support/finders.dart';
 
@@ -117,13 +118,13 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(find.text(saveFailedMessage), findsNothing);
+        expect(find.text(englishTexts.saveFailed), findsNothing);
         await _showBeamBend(tester);
         await tester.tap(find.text('Beam Bend'));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         expect(find.byType(ArcadeLevelScreen), findsOneWidget);
-        expect(find.text(saveFailedMessage), findsOneWidget);
+        expect(find.text(englishTexts.saveFailed), findsOneWidget);
 
         await _end(tester, const ArcadeResult.won(3));
         expect(find.text('Level complete'), findsOneWidget);
@@ -140,7 +141,7 @@ void main() {
         // One message, however many writes failed.
         await tester.pump(const Duration(seconds: 9));
         await tester.pump(const Duration(seconds: 1));
-        expect(find.text(saveFailedMessage), findsNothing);
+        expect(find.text(englishTexts.saveFailed), findsNothing);
       });
     }
   });

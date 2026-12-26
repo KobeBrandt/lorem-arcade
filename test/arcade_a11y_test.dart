@@ -11,6 +11,7 @@ import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/english.dart';
 import 'support/finders.dart';
 
 Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
@@ -160,7 +161,10 @@ void main() {
       final prefs = await _prefs();
       final game = await _pump(tester, prefs);
       expect(find.text('How to play'), findsOneWidget);
-      expect(find.text(ArcadeGame.beadBelt.hint.text), findsOneWidget);
+      expect(
+        find.text(ArcadeGame.beadBelt.hint.text(englishTexts)),
+        findsOneWidget,
+      );
       expect(game.paused, isTrue);
       await tester.tap(find.text('Got it'));
       await tester.pump();
@@ -229,13 +233,16 @@ void main() {
 
     test('every hub game has 1 to 4 short sentences', () {
       for (final game in ArcadeGame.values) {
-        final sentences = '.'.allMatches(game.hint.text).length;
+        final sentences = '.'.allMatches(game.hint.text(englishTexts)).length;
         expect(sentences, inInclusiveRange(1, 4), reason: game.title);
         for (final rule in game.hint.rules) {
           expect(rule.fromLevel, greaterThan(1), reason: rule.id);
         }
       }
-      expect('.'.allMatches(ArcadeGame.mooMunch.hint.text).length, 1);
+      expect(
+        '.'.allMatches(ArcadeGame.mooMunch.hint.text(englishTexts)).length,
+        1,
+      );
     });
   });
 
@@ -386,12 +393,15 @@ void main() {
     test('the remix twist is in play only on remix levels', () {
       final kings = ArcadeGame.kings.hint;
       expect(kings.remixOn(9), isNull);
-      expect(kings.remixOn(10)?.title, 'Checked kings');
+      expect(kings.remixOn(10)?.title(englishTexts), 'Checked kings');
       expect(kings.remixOn(11), isNull);
       expect(kings.remixOn(40), isNotNull);
       expect(kings.rulesUpTo(11), isEmpty);
       expect(ArcadeGame.icePush.hint.remixOn(10), isNull);
-      expect(ArcadeGame.icePush.hint.remixOn(20)?.title, 'Key ring');
+      expect(
+        ArcadeGame.icePush.hint.remixOn(20)?.title(englishTexts),
+        'Key ring',
+      );
       expect(ArcadeGame.icePush.hint.rulesUpTo(21).any((r) => r.remix), false);
       for (final game in [ArcadeGame.kings, ArcadeGame.icePush]) {
         expect(game.hint.remixOn(100)!.text, startsWith('Borrowed from '));

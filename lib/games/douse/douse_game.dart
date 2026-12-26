@@ -292,7 +292,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
   }
 
   @override
-  List<KeyHelp> get keyHelp => const [KeyHelp('← →', 'Steer')];
+  List<KeyHelp> get keyHelp => [KeyHelp('← →', (l) => l.keySteer)];
 
   /// Track units a second the arrow keys steer.
   static const double keySpeed = 130;

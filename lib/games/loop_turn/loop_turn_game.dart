@@ -64,7 +64,7 @@ class LoopTurnGame extends ArcadeLevelGame
 
   @override
   TurnScore get turnScore =>
-      SolveRun.timed(slips: board.taps, seconds: playTime, word: 'tap');
+      SolveRun.timed(slips: board.taps, seconds: playTime, countIn: tapsIn);
 
   @override
   bool get clockRuns => solvedAt == null;

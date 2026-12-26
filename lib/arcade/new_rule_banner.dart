@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../ui/app_theme.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
@@ -70,7 +71,8 @@ class _NewRuleBannerState extends State<NewRuleBanner> {
     );
   }
 
-  static String _words(RuleHint rule) => '${rule.title}: ${rule.text}';
+  String _words(RuleHint rule) =>
+      '${rule.title(context.l10n)}: ${rule.text(context.l10n)}';
 
   @override
   Widget build(BuildContext context) => IgnorePointer(

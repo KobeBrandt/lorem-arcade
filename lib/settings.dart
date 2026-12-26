@@ -12,8 +12,8 @@ import 'ui/app_theme.dart';
 
 /// Block color themes, unlocked with stars.
 enum BlockTheme {
-  standard('Default', 0, AppColors.blocks),
-  neon('Neon', 30, [
+  standard(0, AppColors.blocks),
+  neon(30, [
     Color(0xFFFF2E9A), // hot pink
     Color(0xFFF5FF3B), // electric yellow
     Color(0xFF2EC5FF), // cyan
@@ -21,7 +21,7 @@ enum BlockTheme {
     Color(0xFFFF8A1F), // neon orange
     Color(0xFFA35CFF), // violet
   ]),
-  pastel('Pastel', 75, [
+  pastel(75, [
     Color(0xFFFFB3D1), // rose
     Color(0xFFFFEBA3), // butter
     Color(0xFFA8D1FF), // sky
@@ -29,7 +29,7 @@ enum BlockTheme {
     Color(0xFFFFB98A), // peach
     Color(0xFFD6C4FF), // lilac
   ]),
-  mono('Mono + shapes', 150, [
+  mono(150, [
     Color(0xFFFAFAFA),
     Color(0xFFD4D4D4),
     Color(0xFFADADAD),
@@ -37,7 +37,7 @@ enum BlockTheme {
     Color(0xFF666666),
     Color(0xFF4A4A4A),
   ]),
-  sunset('Sunset', 225, [
+  sunset(225, [
     Color(0xFFFF5E5B), // coral red
     Color(0xFFFFA62B), // amber
     Color(0xFFFFE66D), // sun yellow
@@ -45,7 +45,7 @@ enum BlockTheme {
     Color(0xFFA77BFF), // violet
     Color(0xFF5CC8FF), // evening sky
   ]),
-  ocean('Ocean', 300, [
+  ocean(300, [
     Color(0xFF00C2FF), // lagoon
     Color(0xFF4D6BFF), // deep blue
     Color(0xFF2EE6C5), // aqua
@@ -53,7 +53,7 @@ enum BlockTheme {
     Color(0xFFFF7A8A), // coral
     Color(0xFFFFD07A), // sand
   ]),
-  forest('Forest', 400, [
+  forest(400, [
     Color(0xFFA8E05F), // leaf
     Color(0xFF2FBF71), // emerald
     Color(0xFFF2C14E), // ochre
@@ -61,7 +61,7 @@ enum BlockTheme {
     Color(0xFF4FC3C9), // stream
     Color(0xFFE05A8A), // berry
   ]),
-  candy('Candy', 525, [
+  candy(525, [
     Color(0xFFFF7EC7), // bubblegum
     Color(0xFF7FF0FF), // ice
     Color(0xFFFFF07A), // lemon
@@ -69,7 +69,7 @@ enum BlockTheme {
     Color(0xFFC79BFF), // grape
     Color(0xFFFFAE5C), // orange cream
   ]),
-  gold('Gold', 700, [
+  gold(700, [
     Color(0xFFFFD54A), // gold
     Color(0xFFC8CCD8), // silver
     Color(0xFFD9894A), // bronze
@@ -77,7 +77,7 @@ enum BlockTheme {
     Color(0xFF3FD19A), // emerald
     Color(0xFF5A8CFF), // sapphire
   ]),
-  midnight('Midnight', 900, [
+  midnight(900, [
     Color(0xFFFFF2B3), // moon
     Color(0xFF9FE4FF), // ice
     Color(0xFF7880FF), // indigo
@@ -86,9 +86,7 @@ enum BlockTheme {
     Color(0xFFFF8FB0), // rose
   ]);
 
-  const BlockTheme(this.title, this.cost, this.palette);
-
-  final String title;
+  const BlockTheme(this.cost, this.palette);
 
   /// Total stars needed to unlock.
   final int cost;
@@ -102,16 +100,14 @@ enum BlockTheme {
 /// App backgrounds (behind the hub, menus and games), unlocked with stars.
 /// Costs sit between the [BlockTheme] costs.
 enum BackgroundTheme {
-  standard('Glow', 0),
-  aurora('Aurora', 50),
-  starfield('Starfield', 110),
-  deepSea('Deep sea', 260),
-  ember('Ember', 450),
-  grid('Grid', 600);
+  standard(0),
+  aurora(50),
+  starfield(110),
+  deepSea(260),
+  ember(450),
+  grid(600);
 
-  const BackgroundTheme(this.title, this.cost);
-
-  final String title;
+  const BackgroundTheme(this.cost);
 
   /// Total stars needed to unlock.
   final int cost;
@@ -149,31 +145,36 @@ const BlockStyle colorBlindStyle = BlockStyle(
 /// moving backgrounds and big squashes.
 enum MotionSetting {
   /// Follows the phone's "remove animations" setting.
-  system('System'),
+  system,
 
   /// Always reduces motion.
-  reduce('On'),
+  reduce,
 
   /// Never reduces motion, whatever the phone says.
-  full('Off');
+  full,
+}
 
-  const MotionSetting(this.title);
+/// The language of the app.
+enum AppLanguage {
+  /// The language of the phone, or English when the app does not have it.
+  system(null),
+  english('English'),
+  dutch('Nederlands');
 
-  /// Short name on the settings choice.
-  final String title;
+  const AppLanguage(this.ownName);
+
+  /// The name in the language itself, so everyone finds their own back.
+  final String? ownName;
 }
 
 /// How fast the real-time games run. Everything is earned the same at
 /// every speed.
 enum GameSpeed {
-  full('Full', 1),
-  relaxed('Relaxed', 0.75),
-  slow('Slow', 0.5);
+  full(1),
+  relaxed(0.75),
+  slow(0.5);
 
-  const GameSpeed(this.title, this.pace);
-
-  /// Short name on the settings choice.
-  final String title;
+  const GameSpeed(this.pace);
 
   /// Share of the full speed.
   final double pace;
@@ -217,6 +218,20 @@ class Settings extends ChangeNotifier {
 
   Future<void> setMotion(MotionSetting value) async {
     await _prefs.setString(_motionKey, value.name);
+    notifyListeners();
+  }
+
+  static const String _languageKey = 'setting_language';
+
+  /// The language (that of the phone when nothing or something unknown is
+  /// saved).
+  AppLanguage get language => AppLanguage.values.firstWhere(
+    (l) => l.name == _prefs.getString(_languageKey),
+    orElse: () => AppLanguage.system,
+  );
+
+  Future<void> setLanguage(AppLanguage value) async {
+    await _prefs.setString(_languageKey, value.name);
     notifyListeners();
   }
 

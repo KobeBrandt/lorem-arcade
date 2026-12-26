@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
+import '../../l10n/l10n.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/game_keys.dart';
 import '../../arcade/pass_and_play.dart';
@@ -170,7 +171,9 @@ class SpokeSpinGame extends ArcadeLevelGame
   String get hint {
     final turn = shooter;
     if (turn != null) {
-      return result.value == null ? '${turn.label}, your shot' : '';
+      return result.value == null
+          ? '${turn.labelIn(englishTexts)}, your shot'
+          : '';
     }
     if (play.fired > 0) return '';
     if (endless) return 'Clear as many cores as you can';
@@ -226,7 +229,7 @@ class SpokeSpinGame extends ArcadeLevelGame
   }
 
   @override
-  List<KeyHelp> get keyHelp => const [KeyHelp('Space', 'Fire')];
+  List<KeyHelp> get keyHelp => [KeyHelp('Space', (l) => l.keyFire)];
 
   @override
   bool handleKey(LogicalKeyboardKey key, {required bool down}) {
@@ -335,7 +338,9 @@ class SpokeSpinGame extends ArcadeLevelGame
   void _updateStatus() {
     final turn = shooter;
     if (turn != null) {
-      _setStatus('${turn.label} to shoot · Spokes ${play.placed}');
+      _setStatus(
+        '${turn.labelIn(englishTexts)} to shoot · Spokes ${play.placed}',
+      );
       return;
     }
     final sparks = play.core.sparks.length;
@@ -374,7 +379,7 @@ class SpokeSpinGame extends ArcadeLevelGame
   String get semanticsSummary {
     final turn = shooter;
     if (turn != null) {
-      return '${turn.label} to shoot, '
+      return '${turn.labelIn(englishTexts)} to shoot, '
           '${plural(play.placed, 'spoke')} placed, $shotWords';
     }
     return _soloSummary;

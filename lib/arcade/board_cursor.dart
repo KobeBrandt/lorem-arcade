@@ -8,9 +8,9 @@ import 'game_keys.dart';
 /// Plays a turn-based board with keys: the arrows walk over the spots a
 /// screen reader can tap, Enter or Space taps the marked one.
 class BoardCursor {
-  static const List<KeyHelp> help = [
-    KeyHelp('← ↑ ↓ →', 'Choose a spot'),
-    KeyHelp('Enter', 'Tap the spot'),
+  static final List<KeyHelp> help = [
+    KeyHelp('← ↑ ↓ →', (l) => l.keyChoose),
+    KeyHelp('Enter', (l) => l.keyTap),
   ];
 
   static final Map<LogicalKeyboardKey, Offset> _directions = {

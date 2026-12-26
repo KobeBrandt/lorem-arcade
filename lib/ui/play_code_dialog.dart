@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../l10n/l10n.dart';
 import '../arcade/arcade_catalog.dart';
 import '../arcade/share_code.dart';
 import 'app_theme.dart';
@@ -22,15 +23,14 @@ Future<void> shareLevelCode(
   CodeSharer share = shareWithSheet,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = context.l10n;
   try {
     await share(
-      ShareParams(text: shareMessage(code), subject: 'Lorem Arcade level'),
+      ShareParams(text: shareMessage(code, l10n), subject: l10n.codeSubject),
     );
   } on Exception {
     await Clipboard.setData(ClipboardData(text: encodeShareCode(code)));
-    messenger?.showSnackBar(
-      const SnackBar(content: Text('Could not share. The code is copied.')),
-    );
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.codeShareFailed)));
   }
 }
 
@@ -64,12 +64,12 @@ class _PlayCodeDialogState extends State<PlayCodeDialog> {
         lockedSecrets: widget.lockedSecrets,
       );
       if (blocker != null) {
-        setState(() => _error = blocker);
+        setState(() => _error = blocker(context.l10n));
         return;
       }
       Navigator.of(context).pop(code);
     } on ShareCodeException catch (e) {
-      setState(() => _error = e.message);
+      setState(() => _error = e.message(context.l10n));
     }
   }
 
@@ -100,26 +100,25 @@ class _PlayCodeDialogState extends State<PlayCodeDialog> {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
-                      'Play a code',
+                    child: Text(
+                      context.l10n.playCode,
                       style: AppText.title,
                       textAlign: TextAlign.center,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Play a level or run a friend shared. It does not '
-                    'change your level progress.',
+                  Text(
+                    context.l10n.playCodeDialogAbout,
                     style: AppText.caption,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
                   _field(),
                   const SizedBox(height: 24),
-                  AccentButton(label: 'Play', onPressed: _check),
+                  AccentButton(label: context.l10n.play, onPressed: _check),
                   const SizedBox(height: 10),
                   GlassButton(
-                    label: 'Cancel',
+                    label: context.l10n.cancel,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -140,14 +139,14 @@ class _PlayCodeDialogState extends State<PlayCodeDialog> {
     textInputAction: TextInputAction.go,
     onSubmitted: (_) => _check(),
     decoration: InputDecoration(
-      labelText: 'Level code',
+      labelText: context.l10n.levelCode,
       hintText: 'LA-GLYPH-42-18',
       errorText: _error,
       errorMaxLines: 3,
       border: const OutlineInputBorder(),
       suffixIcon: IconButton(
         icon: const Icon(Icons.content_paste_rounded),
-        tooltip: 'Paste',
+        tooltip: context.l10n.paste,
         onPressed: _paste,
       ),
     ),

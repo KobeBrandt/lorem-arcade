@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../arcade/arcade_catalog.dart';
 import '../game/game_mode.dart';
 import '../progress.dart';
@@ -26,20 +27,20 @@ class StatsScreen extends StatelessWidget {
     final p = progress;
     if (!p.hasPlayed) {
       return GlassPage(
-        title: 'Stats',
+        title: context.l10n.stats,
         children: [
           GlassCard(
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const Text(
-                  'Play a level to see your stats here.',
+                Text(
+                  context.l10n.statsEmpty,
                   style: AppText.body,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 20),
                 AccentButton(
-                  label: 'Play Levels',
+                  label: context.l10n.playLevels,
                   onPressed: () =>
                       Navigator.of(context).pop<GameMode>(GameMode.levels),
                 ),
@@ -50,17 +51,23 @@ class StatsScreen extends StatelessWidget {
       );
     }
     return GlassPage(
-      title: 'Stats',
+      title: context.l10n.stats,
       children: [
         GlassCard(
           padding: const EdgeInsets.all(20),
           child: Row(
             children: [
               Expanded(
-                child: _Big(label: 'Levels solved', value: '${p.levelsSolved}'),
+                child: _Big(
+                  label: context.l10n.levelsSolved,
+                  value: '${p.levelsSolved}',
+                ),
               ),
               Expanded(
-                child: _Big(label: 'Total stars', value: '${p.totalStars}'),
+                child: _Big(
+                  label: context.l10n.totalStars,
+                  value: '${p.totalStars}',
+                ),
               ),
             ],
           ),
@@ -79,9 +86,12 @@ class StatsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(mode.title, style: AppText.title.copyWith(fontSize: 18)),
+                Text(
+                  context.l10n.modeTitle(mode),
+                  style: AppText.title.copyWith(fontSize: 18),
+                ),
                 const SizedBox(height: 8),
-                ..._rows(mode),
+                ..._rows(context.l10n, mode),
               ],
             ),
           ),
@@ -97,11 +107,14 @@ class StatsScreen extends StatelessWidget {
                 children: [
                   Text(game.title, style: AppText.title.copyWith(fontSize: 18)),
                   const SizedBox(height: 8),
-                  _Row('Level reached', '${p.gameLevel(game.id)}'),
-                  _Row('Stars', '${p.gameStars(game.id)}'),
+                  _Row(context.l10n.levelReached, '${p.gameLevel(game.id)}'),
+                  _Row(context.l10n.stars, '${p.gameStars(game.id)}'),
                   if (game.hasEndless) ...[
-                    _Row('Best endless score', '${p.gameBest(game.id)}'),
-                    _Row('Endless points', '${p.gamePoints(game.id)}'),
+                    _Row(context.l10n.bestEndless, '${p.gameBest(game.id)}'),
+                    _Row(
+                      context.l10n.endlessPoints,
+                      '${p.gamePoints(game.id)}',
+                    ),
                   ],
                 ],
               ),
@@ -112,25 +125,25 @@ class StatsScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _rows(GameMode mode) {
+  List<Widget> _rows(AppLocalizations l10n, GameMode mode) {
     final p = progress;
     switch (mode) {
       case GameMode.endless:
         return [
-          _Row('Best score', '${p.endlessBest}'),
-          _Row('Points earned', '${p.endlessPoints}'),
+          _Row(l10n.bestScoreLabel, '${p.endlessBest}'),
+          _Row(l10n.pointsEarned, '${p.endlessPoints}'),
         ];
       case GameMode.rush:
-        return [_Row('Best score', '${p.rushBest}')];
+        return [_Row(l10n.bestScoreLabel, '${p.rushBest}')];
       case GameMode.daily:
         return [
-          _Row('Dailies solved', '${p.dailiesSolved}'),
-          _Row('Best time', formatTime(p.bestTime(mode))),
+          _Row(l10n.dailiesSolved, '${p.dailiesSolved}'),
+          _Row(l10n.bestTime, formatTime(p.bestTime(mode))),
         ];
       default:
         return [
-          _Row('Level reached', '${p.level(mode)}'),
-          _Row('Best time', formatTime(p.bestTime(mode))),
+          _Row(l10n.levelReached, '${p.level(mode)}'),
+          _Row(l10n.bestTime, formatTime(p.bestTime(mode))),
         ];
     }
   }

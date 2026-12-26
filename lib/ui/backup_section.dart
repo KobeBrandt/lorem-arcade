@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../arcade/arcade_level_game.dart' show plural;
+import '../l10n/l10n.dart';
 import '../backup.dart';
 import '../settings.dart';
 import 'app_theme.dart';
@@ -27,16 +27,20 @@ String backupFileName(DateTime now) {
 
 /// Text shown before restoring [backup] over progress with [starsNow]
 /// level stars.
-String backupSummary(Backup backup, {required int starsNow}) {
+String backupSummary(
+  AppLocalizations l10n,
+  Backup backup, {
+  required int starsNow,
+}) {
   final when = backup.createdAt.toLocal();
   final date = '${when.year}-${_two(when.month)}-${_two(when.day)}';
   final stars = backup.levelStars;
   final lost = starsNow - stars;
   return [
-    'Backup from $date: ${plural(stars, 'level star')}.',
-    'Now on this device: ${plural(starsNow, 'level star')}.',
-    if (lost > 0) 'Careful: you will lose ${plural(lost, 'star')}.',
-    'This replaces your current progress and settings.',
+    l10n.backupFrom(date, stars),
+    l10n.backupNow(starsNow),
+    if (lost > 0) l10n.backupLoss(lost),
+    l10n.backupReplaces,
   ].join('\n');
 }
 
@@ -49,7 +53,7 @@ Future<String?> _pickBackupFile() async {
   final file = await openFile();
   if (file == null) return null;
   if (await file.length() > backupMaxBytes) {
-    throw const BackupException('This file is too large for a backup.');
+    throw BackupException((l) => l.backupTooLarge);
   }
   return file.readAsString();
 }
@@ -71,6 +75,7 @@ class BackupSection extends StatelessWidget {
 
   Future<void> _share(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final now = DateTime.now();
     final json = exportBackupJson(settings.prefs, now: now);
     try {
@@ -84,23 +89,20 @@ class BackupSection extends StatelessWidget {
             ),
           ],
           fileNameOverrides: [backupFileName(now)],
-          subject: 'Lorem Arcade backup',
+          subject: l10n.backupSubject,
         ),
       );
     } on Exception {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not share. Try Copy code.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupShareFailed)));
     }
   }
 
   Future<void> _copy(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final code = exportBackupCode(settings.prefs);
     await Clipboard.setData(ClipboardData(text: code));
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Backup code copied.')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.backupCopied)));
   }
 
   Future<void> _restore(BuildContext context) async {
@@ -113,28 +115,30 @@ class BackupSection extends StatelessWidget {
     if (backup == null || !context.mounted) return;
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Replace progress?',
+      title: context.l10n.backupReplaceTitle,
       message: backupSummary(
+        context.l10n,
         backup,
         starsNow: levelStarsIn(snapshotPrefs(settings.prefs)),
       ),
-      confirmLabel: 'Replace',
+      confirmLabel: context.l10n.replace,
     );
     if (!confirmed) return;
     if (!context.mounted) return;
+    final l10n = context.l10n;
     final error = await _restoreBehindProgress(context, backup);
     settings.reload();
     if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+      messenger.showSnackBar(SnackBar(content: Text(error(l10n))));
       return;
     }
-    messenger.showSnackBar(const SnackBar(content: Text('Backup restored.')));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.backupRestored)));
   }
 
   /// Restores [backup] while a card that cannot be closed covers the app,
   /// so nothing else writes progress meanwhile. Returns the message of an
   /// error, or null when it worked.
-  Future<String?> _restoreBehindProgress(
+  Future<L10nText?> _restoreBehindProgress(
     BuildContext context,
     Backup backup,
   ) async {
@@ -147,7 +151,7 @@ class BackupSection extends StatelessWidget {
         canPop: false,
         child: Center(
           child: Semantics(
-            label: 'Restoring',
+            label: context.l10n.restoring,
             child: const CircularProgressIndicator(color: AppColors.accentMint),
           ),
         ),
@@ -170,20 +174,20 @@ class BackupSection extends StatelessWidget {
       children: [
         _row(
           icon: Icons.ios_share,
-          title: 'Share backup',
-          subtitle: 'Save a backup file of your progress.',
+          title: context.l10n.shareBackup,
+          subtitle: context.l10n.shareBackupAbout,
           onTap: () => _share(context),
         ),
         _row(
           icon: Icons.copy,
-          title: 'Copy code',
-          subtitle: 'Copy a backup code to paste somewhere safe.',
+          title: context.l10n.copyCode,
+          subtitle: context.l10n.copyCodeAbout,
           onTap: () => _copy(context),
         ),
         _row(
           icon: Icons.restore,
-          title: 'Restore backup',
-          subtitle: 'Choose a backup file or paste a code.',
+          title: context.l10n.restoreBackup,
+          subtitle: context.l10n.restoreBackupAbout,
           onTap: () => _restore(context),
         ),
       ],
@@ -236,7 +240,7 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
     try {
       Navigator.of(context).pop(parseBackup(text));
     } on BackupException catch (e) {
-      setState(() => _error = e.message);
+      setState(() => _error = e.message(context.l10n));
     }
   }
 
@@ -245,10 +249,10 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
       final text = await widget.pickFile();
       if (text != null && mounted) _check(text);
     } on BackupException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message(context.l10n));
     } on Object {
       // No file picker, no access, or a file that is not text.
-      if (mounted) setState(() => _error = 'This file can not be read.');
+      if (mounted) setState(() => _error = context.l10n.fileUnreadable);
     }
   }
 
@@ -269,14 +273,17 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
-                      'Restore backup',
+                    child: Text(
+                      context.l10n.restoreBackup,
                       style: AppText.title,
                       textAlign: TextAlign.center,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  GlassButton(label: 'Choose file', onPressed: _chooseFile),
+                  GlassButton(
+                    label: context.l10n.chooseFile,
+                    onPressed: _chooseFile,
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _controller,
@@ -284,8 +291,8 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
                     maxLines: 6,
                     style: AppText.body,
                     decoration: InputDecoration(
-                      labelText: 'Backup code',
-                      hintText: 'Or paste your backup code here.',
+                      labelText: context.l10n.backupCode,
+                      hintText: context.l10n.backupCodeHint,
                       errorText: _error,
                       errorMaxLines: 3,
                       border: const OutlineInputBorder(),
@@ -293,12 +300,12 @@ class _RestoreBackupDialogState extends State<RestoreBackupDialog> {
                   ),
                   const SizedBox(height: 24),
                   AccentButton(
-                    label: 'Continue',
+                    label: context.l10n.continueLabel,
                     onPressed: () => _check(_controller.text),
                   ),
                   const SizedBox(height: 10),
                   GlassButton(
-                    label: 'Cancel',
+                    label: context.l10n.cancel,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],

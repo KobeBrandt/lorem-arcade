@@ -82,8 +82,11 @@ class IsleLinkGame extends ArcadeLevelGame
   bool get hasProgress => _touched;
 
   @override
-  TurnScore get turnScore =>
-      SolveRun.timed(slips: board.mistakes, seconds: playTime, word: 'mistake');
+  TurnScore get turnScore => SolveRun.timed(
+    slips: board.mistakes,
+    seconds: playTime,
+    countIn: mistakesIn,
+  );
 
   @override
   bool get canResume => true;

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../audio/sound_pack.dart';
 import '../celebration.dart';
 import '../game/game_feedback.dart';
@@ -49,32 +50,27 @@ class _ThemesScreenState extends State<ThemesScreen> {
     final next = nextUnlockCost(stars);
     final selected = widget.settings.theme;
     return GlassPage(
-      title: 'Themes',
+      title: context.l10n.themes,
       children: [
         Row(
           children: [
-            const Expanded(
-              child: Text('Earn stars to unlock.', style: AppText.body),
-            ),
+            Expanded(child: Text(context.l10n.earnStars, style: AppText.body)),
             StarCountPill(stars: stars),
           ],
         ),
         const SizedBox(height: 8),
         Text(
           next == null
-              ? 'Everything is unlocked.'
-              : 'Next unlock at $next stars.',
+              ? context.l10n.allUnlocked
+              : context.l10n.nextUnlock(next),
           style: AppText.caption,
         ),
         if (widget.settings.colorBlind) ...[
           const SizedBox(height: 8),
-          const Text(
-            'The color-blind palette is on in Settings and is used instead.',
-            style: AppText.caption,
-          ),
+          Text(context.l10n.colorBlindUsed, style: AppText.caption),
         ],
         const SizedBox(height: 16),
-        const _SectionTitle('Blocks'),
+        _SectionTitle(context.l10n.blocks),
         for (final theme in BlockTheme.values) ...[
           _ThemeCard(
             theme: theme,
@@ -85,10 +81,10 @@ class _ThemesScreenState extends State<ThemesScreen> {
           const SizedBox(height: 12),
         ],
         const SizedBox(height: 12),
-        const _SectionTitle('Backgrounds'),
+        _SectionTitle(context.l10n.backgrounds),
         for (final background in BackgroundTheme.values) ...[
           UnlockCard(
-            title: background.title,
+            title: context.l10n.backgroundTitle(background),
             cost: background.cost,
             unlocked: background.unlockedWith(stars),
             selected: background == widget.settings.backgroundTheme,
@@ -175,7 +171,7 @@ class UnlockCard extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: unlocked,
-      label: unlocked ? null : '$title, locked, $cost stars',
+      label: unlocked ? null : context.l10n.lockedItem(title, cost),
       excludeSemantics: !unlocked,
       child: Opacity(
         opacity: unlocked ? 1 : 0.6,
@@ -256,7 +252,9 @@ class _ThemeCard extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: unlocked,
-      label: unlocked ? null : '${theme.title}, locked, ${theme.cost} stars',
+      label: unlocked
+          ? null
+          : context.l10n.lockedItem(context.l10n.themeTitle(theme), theme.cost),
       excludeSemantics: !unlocked,
       child: Opacity(
         opacity: unlocked ? 1 : 0.6,
@@ -271,7 +269,7 @@ class _ThemeCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          theme.title,
+                          context.l10n.themeTitle(theme),
                           style: AppText.title.copyWith(fontSize: 18),
                         ),
                         const SizedBox(height: 10),
@@ -345,15 +343,15 @@ class _CelebrationSectionState extends State<_CelebrationSection> {
         const SizedBox(height: 12),
         Semantics(
           header: true,
-          child: const Text('Celebrations', style: AppText.title),
+          child: Text(context.l10n.celebrations, style: AppText.title),
         ),
         const SizedBox(height: 4),
-        const Text('Plays when you win a level.', style: AppText.caption),
+        Text(context.l10n.celebrationsAbout, style: AppText.caption),
         const SizedBox(height: 12),
         for (final celebration in Celebration.values) ...[
           _UnlockCard(
-            title: celebration.title,
-            description: celebration.description,
+            title: context.l10n.celebrationTitle(celebration),
+            description: context.l10n.celebrationAbout(celebration),
             cost: celebration.cost,
             unlocked: celebration.unlockedWith(widget.stars),
             selected: celebration == selected,
@@ -440,20 +438,20 @@ class _SoundPackSectionState extends State<_SoundPackSection> {
         const SizedBox(height: 12),
         Semantics(
           header: true,
-          child: const Text('Sounds', style: AppText.title),
+          child: Text(context.l10n.sounds, style: AppText.title),
         ),
         const SizedBox(height: 4),
         Text(
           widget.settings.sound
-              ? 'Tap a pack to hear it.'
-              : 'Sound is off in Settings.',
+              ? context.l10n.soundsAbout
+              : context.l10n.soundsOff,
           style: AppText.caption,
         ),
         const SizedBox(height: 12),
         for (final pack in SoundPack.values) ...[
           _UnlockCard(
-            title: pack.title,
-            description: pack.description,
+            title: context.l10n.packTitle(pack),
+            description: context.l10n.packAbout(pack),
             cost: pack.cost,
             unlocked: pack.unlockedWith(widget.stars),
             selected: pack == selected,
@@ -510,7 +508,7 @@ class _UnlockCard extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: unlocked,
-      label: unlocked ? null : '$title, locked, $cost stars',
+      label: unlocked ? null : context.l10n.lockedItem(title, cost),
       excludeSemantics: !unlocked,
       child: Opacity(
         opacity: unlocked ? 1 : 0.6,

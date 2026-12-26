@@ -43,196 +43,72 @@ import 'arcade_level_game.dart';
 /// unlocked, see [Progress.mooMunchUnlocked] and
 /// [Progress.starStitchUnlocked].
 enum ArcadeGame {
-  beadBelt(
-    'Bead Belt',
-    'Send buckets to scoop matching beads off the belt before it overflows.',
-    Icons.shopping_basket_outlined,
-    BeadBeltGame.new,
-  ),
+  beadBelt('Bead Belt', Icons.shopping_basket_outlined, BeadBeltGame.new),
   cogClash(
     'Cog Clash',
-    'Link gears to your weapons while the waves walk in.',
     Icons.settings_suggest_outlined,
     CogClashGame.new,
     CogClashGame.endless,
   ),
   gateDrop(
     'Gate Drop',
-    'Pour balls through multiplier gates to stop the horde.',
     Icons.filter_alt_outlined,
     GateDropGame.new,
     GateDropGame.endless,
   ),
-  shikaku(
-    'Shikaku',
-    'Split the grid into rectangles. Each holds one number and covers that many cells.',
-    Icons.dashboard_outlined,
-    ShikakuGame.new,
-  ),
-  kings(
-    'Kings',
-    'Crown one king in every row, column and color. Kings may never touch.',
-    Icons.workspace_premium_outlined,
-    KingsGame.new,
-  ),
-  douse(
-    'Douse',
-    'Steer your water through the better gates and douse the fires.',
-    Icons.water_drop_outlined,
-    DouseGame.new,
-    DouseGame.endless,
-  ),
-  loopTurn(
-    'Loop Turn',
-    'Turn the tiles until every line meets another and no loose end is left.',
-    Icons.all_inclusive_rounded,
-    LoopTurnGame.new,
-  ),
-  icePush(
-    'Ice Push',
-    'Slide across the ice and kick every crate onto a goal ring.',
-    Icons.ac_unit_rounded,
-    IcePushGame.new,
-  ),
-  railLay(
-    'Rail Lay',
-    'Lay the tiles you draw to link each pair of same-colored stations.',
-    Icons.train_outlined,
-    RailLayGame.new,
-  ),
-  isleLink(
-    'Isle Link',
-    'Build bridges so every island gets its number and all islands join up.',
-    Icons.hub_outlined,
-    IsleLinkGame.new,
-  ),
-  arrowOut(
-    'Arrow Out',
-    'Tap arrow blocks to slide them off the board. Bumping costs a heart.',
-    Icons.open_with_rounded,
-    ArrowOutGame.new,
-  ),
-  bankShot(
-    'Bank Shot',
-    'Ricochet the ball off the walls to pop every orb within your shots.',
-    Icons.sports_baseball_outlined,
-    BankShotGame.new,
-  ),
-  diceForge(
-    'Dice Forge',
-    'Feed your dice into the parts of your machine and fire it at the foe.',
-    Icons.casino_outlined,
-    DiceForgeGame.new,
-  ),
-  gridGuard(
-    'Grid Guard',
-    'Play movement cards, dodge the red squares and clear the room.',
-    Icons.shield_outlined,
-    GridGuardGame.new,
-  ),
-  powerClimb(
-    'Power Climb',
-    'Beat weaker foes to grow, and climb the towers in the right order.',
-    Icons.stairs_outlined,
-    PowerClimbGame.new,
-  ),
-  pinDrop(
-    'Pin Drop',
-    'Pull the pins in the right order and drop the gold into the cart.',
-    Icons.vertical_align_bottom_rounded,
-    PinDropGame.new,
-  ),
-  beamBend(
-    'Beam Bend',
-    'Place mirrors, splitters and filters to bend the light onto every target.',
-    Icons.flare_rounded,
-    BeamBendGame.new,
-  ),
-  inkRamp(
-    'Ink Ramp',
-    'Draw ramps with a little ink and roll the balls into the cup.',
-    Icons.gesture_rounded,
-    InkRampGame.new,
-  ),
+  shikaku('Shikaku', Icons.dashboard_outlined, ShikakuGame.new),
+  kings('Kings', Icons.workspace_premium_outlined, KingsGame.new),
+  douse('Douse', Icons.water_drop_outlined, DouseGame.new, DouseGame.endless),
+  loopTurn('Loop Turn', Icons.all_inclusive_rounded, LoopTurnGame.new),
+  icePush('Ice Push', Icons.ac_unit_rounded, IcePushGame.new),
+  railLay('Rail Lay', Icons.train_outlined, RailLayGame.new),
+  isleLink('Isle Link', Icons.hub_outlined, IsleLinkGame.new),
+  arrowOut('Arrow Out', Icons.open_with_rounded, ArrowOutGame.new),
+  bankShot('Bank Shot', Icons.sports_baseball_outlined, BankShotGame.new),
+  diceForge('Dice Forge', Icons.casino_outlined, DiceForgeGame.new),
+  gridGuard('Grid Guard', Icons.shield_outlined, GridGuardGame.new),
+  powerClimb('Power Climb', Icons.stairs_outlined, PowerClimbGame.new),
+  pinDrop('Pin Drop', Icons.vertical_align_bottom_rounded, PinDropGame.new),
+  beamBend('Beam Bend', Icons.flare_rounded, BeamBendGame.new),
+  inkRamp('Ink Ramp', Icons.gesture_rounded, InkRampGame.new),
   totterTower(
     'Totter Tower',
-    'Stack wobbly blocks up to the goal line and keep the tower standing.',
     Icons.view_in_ar_outlined,
     TotterTowerGame.new,
     TotterTowerGame.endless,
   ),
-  tileTray(
-    'Tile Tray',
-    'Pick free tiles off the pile into the tray. Three alike clear.',
-    Icons.layers_outlined,
-    TileTrayGame.new,
-  ),
-  digFlow(
-    'Dig Flow',
-    'Dig tunnels through the sand and lead the water down to the thirsty sprouts.',
-    Icons.water_outlined,
-    DigFlowGame.new,
-  ),
-  mergeMuster(
-    'Merge Muster',
-    'Buy and merge your army, place it against the foe, then watch it fight.',
-    Icons.groups_outlined,
-    MergeMusterGame.new,
-  ),
-  boltOut(
-    'Bolt Out',
-    'Unscrew the bolts into matching toolboxes and clear the plates.',
-    Icons.hardware_outlined,
-    BoltOutGame.new,
-  ),
+  tileTray('Tile Tray', Icons.layers_outlined, TileTrayGame.new),
+  digFlow('Dig Flow', Icons.water_outlined, DigFlowGame.new),
+  mergeMuster('Merge Muster', Icons.groups_outlined, MergeMusterGame.new),
+  boltOut('Bolt Out', Icons.hardware_outlined, BoltOutGame.new),
   glyphGlow(
     'Glyph Glow',
-    'Light the cells the row and column numbers call for to reveal a glyph.',
     Icons.auto_awesome_mosaic_outlined,
     GlyphGlowGame.new,
   ),
   spokeSpin(
     'Spoke Spin',
-    'Time your taps to fire spokes into the spinning core without a clash.',
     Icons.track_changes_rounded,
     SpokeSpinGame.new,
     SpokeSpinGame.endless,
   ),
-  glowTown(
-    'Glow Town',
-    'Build a night town lot by lot. Each building scores from its neighbours.',
-    Icons.location_city_outlined,
-    GlowTownGame.new,
-  ),
+  glowTown('Glow Town', Icons.location_city_outlined, GlowTownGame.new),
 
   /// Secret game, see [HubGame.mooMunch]. Its levels play here; its
   /// endless run has its own screen.
   mooMunch(
     'Moo Munch',
-    'Steer a hungry cow to the carrots. Do not bump into your own tail.',
     Icons.grass_rounded,
     MooMunchGame.levels,
     MooMunchGame.endless,
   ),
 
   /// Secret game, see [HubGame.starStitch].
-  starStitch(
-    'Star Stitch',
-    'Stitch every star of the night sky into one line.',
-    Icons.auto_awesome_outlined,
-    StarStitchGame.new,
-  );
+  starStitch('Star Stitch', Icons.auto_awesome_outlined, StarStitchGame.new);
 
-  const ArcadeGame(
-    this.title,
-    this.description,
-    this.icon,
-    this.create, [
-    this.createEndless,
-  ]);
+  const ArcadeGame(this.title, this.icon, this.create, [this.createEndless]);
 
   final String title;
-  final String description;
   final IconData icon;
 
   /// Builds the game for one level.

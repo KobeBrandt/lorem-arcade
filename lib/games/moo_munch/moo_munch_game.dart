@@ -129,7 +129,7 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks {
   }
 
   @override
-  List<KeyHelp> get keyHelp => const [KeyHelp('← ↑ ↓ →', 'Steer')];
+  List<KeyHelp> get keyHelp => [KeyHelp('← ↑ ↓ →', (l) => l.keySteer)];
 
   @override
   bool handleKey(LogicalKeyboardKey key, {required bool down}) {
