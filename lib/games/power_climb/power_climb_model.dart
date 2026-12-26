@@ -203,6 +203,12 @@ class ClimbRun {
       reachable(room) &&
       (level.rooms[room].kind != RoomKind.door || keys > 0);
 
+  /// True when some room can be entered and survived.
+  bool get canGoOn => [
+    for (var room = 0; room < level.size; room++)
+      if (canEnter(room)) level.rooms[room].apply(power),
+  ].any((left) => left != null);
+
   /// Enters [room] and applies what it holds.
   ClimbOutcome enter(int room) {
     if (over || !reachable(room)) return ClimbOutcome.ignored;

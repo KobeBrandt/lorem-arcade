@@ -232,7 +232,9 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
     final outcome = run.enter(room);
     switch (outcome) {
       case ClimbOutcome.ignored:
-        return outcome;
+        if (run.cleared[room]) return outcome;
+        continue refused;
+      refused:
       case ClimbOutcome.locked:
         wiggleRoom = room;
         wiggle = 1;
@@ -264,6 +266,9 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
       _pendingIn = hopTime + endDelay;
     } else if (outcome == ClimbOutcome.won) {
       _pending = ArcadeResult.won(climbStars(run.powerAtBoss, _boss, best));
+      _pendingIn = hopTime + absorbTime + endDelay;
+    } else if (!run.canGoOn) {
+      _pending = const ArcadeResult.lost('No room left you can beat');
       _pendingIn = hopTime + absorbTime + endDelay;
     }
     return outcome;
