@@ -68,6 +68,7 @@ class GlowTownPainter {
 
   void _drawHint(Canvas canvas, GlowTownGame game) {
     final r = game.hintRect;
+    if (r.isEmpty) return;
     paintTip(canvas, _texts, game.hintText, r.center, r.width);
   }
 
