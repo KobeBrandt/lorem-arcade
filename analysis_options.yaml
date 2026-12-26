@@ -14,6 +14,8 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    # Written by Flutter; the text depends on its version.
+    - lib/l10n/app_localizations*.dart
 
 linter:
   # The lint rules applied to this project can be customized in the
