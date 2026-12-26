@@ -46,9 +46,14 @@ jobs:
         with:
           path: website/dist
 
+  # Only main is published, so only there the app must pass its tests first.
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
     permissions:
       pages: write
