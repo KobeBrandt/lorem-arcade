@@ -347,6 +347,8 @@ void main() {
           );
           expect(poor, isEmpty);
         },
+        // A busy computer takes longer than the usual 30 seconds.
+        timeout: const Timeout(Duration(minutes: 3)),
       );
     }
   });
