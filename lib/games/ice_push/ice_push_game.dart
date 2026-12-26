@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show BuildContext, Widget;
 
+import 'ice_push_solver.dart';
+import '../../arcade/puzzle_tools.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/game_keys.dart';
 import '../../ui/color_symbol.dart';
@@ -28,7 +30,7 @@ import 'ice_push_painter.dart';
 /// Every move counts, and undo takes a move back without taking it off
 /// the count; the shell's restart starts over at zero. Stars compare the
 /// moves with the level's par, see [icePushStars]. There is no way to
-/// lose.
+/// lose, but a crate can get stuck: a hint then takes moves back first.
 class IcePushGame extends ArcadeLevelGame with DragCallbacks {
   IcePushGame(super.setup)
     : board = IcePushBoard(icePushPuzzles.of(setup.level)) {
@@ -70,11 +72,35 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
   @override
   void playMove(String move) {
     if (move == _undoMove) return undo();
+    if (move.startsWith(_hintMove)) {
+      _playHint(_hintOf(move));
+      return _endAnimation();
+    }
     slide(Slide.values[int.parse(move)]);
     _endAnimation();
   }
 
   static const String _undoMove = 'z';
+
+  /// A hint is saved with what it did, so a replay does not solve again:
+  /// 'h', the moves taken back, a space and the index of the slide.
+  static const String _hintMove = 'h';
+
+  static String _codeOf(IceHint hint) =>
+      '$_hintMove${hint.back} ${hint.slide.index}';
+
+  static IceHint _hintOf(String code) {
+    final [back, slide] = code.substring(_hintMove.length).split(' ');
+    return (back: int.parse(back), slide: Slide.values[int.parse(slide)]);
+  }
+
+  int hintsUsed = 0;
+
+  /// The last hint in words, for screen readers.
+  String hintWords = '';
+
+  bool _searching = false;
+  bool _disposed = false;
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -83,11 +109,11 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
   VoidCallback? get undoAction => undo;
 
   @override
-  Widget? buildControls(BuildContext context) => IcePushControls(
-    onSlide: slide,
-    onUndo: undo,
-    leftHanded: setup.leftHanded,
-  );
+  void Function(BuildContext context)? get hintAction => _hintAndSay;
+
+  @override
+  Widget? buildControls(BuildContext context) =>
+      IcePushControls(game: this, onHint: () => _hintAndSay(context));
 
   @override
   Size get fullSize => Size(
@@ -126,6 +152,10 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
       return;
     }
     logMove('${direction.index}');
+    _animate(move);
+  }
+
+  void _animate(IceMove move) {
     animating = move;
     _animTime = 0;
     if (move.kicked) {
@@ -150,6 +180,58 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
     } else {
       setup.sounds.blocked();
     }
+  }
+
+  Future<void> _hintAndSay(BuildContext context) async {
+    if (await hint() && context.mounted) sayHint(context, hintWords);
+  }
+
+  /// Plays the next move of the best way to win, after taking moves back
+  /// when a crate is stuck. The search runs in the background; true when
+  /// it gave a hint for the board that is still there.
+  Future<bool> hint() async {
+    if (_searching || result.value != null) return false;
+    _endAnimation();
+    if (result.value != null) return false;
+    final path = board.path;
+    _searching = true;
+    final IceHint? found;
+    try {
+      found = await compute(findIceHint, (board.puzzle, path));
+    } finally {
+      _searching = false;
+    }
+    if (found == null || _disposed || !identical(board.state, path.last)) {
+      return false;
+    }
+    wake();
+    _playHint(found);
+    return true;
+  }
+
+  void _playHint(IceHint hint) {
+    for (var i = 0; i < hint.back; i++) {
+      if (!board.undo()) throw const FormatException('hint goes back too far');
+    }
+    final move = board.play(hint.slide);
+    if (move == null) throw const FormatException('hint does not move');
+    facing = hint.slide;
+    hintsUsed++;
+    logMove(_codeOf(hint));
+    _animate(move);
+    hintWords = hint.slide.name;
+    if (hint.back > 0) _tellStuck(plural(hint.back, 'move'));
+  }
+
+  void _tellStuck(String back) {
+    status.value = 'A crate was stuck · Went back $back';
+    hintWords = 'a crate was stuck, went back $back, then $hintWords';
+  }
+
+  @override
+  void disposeNotifiers() {
+    _disposed = true;
+    super.disposeNotifiers();
   }
 
   /// Total time of the current animation.
@@ -231,8 +313,13 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
     }
     if (board.won) {
       if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
-      finish(ArcadeResult.won(icePushStars(board.moves, board.puzzle.par)));
+      finish(ArcadeResult.won(_stars));
     }
+  }
+
+  int get _stars {
+    final stars = icePushStars(board.moves, board.puzzle.par);
+    return hintsUsed > 0 ? min(stars, PuzzleTools.maxStarsWithHint) : stars;
   }
 
   @override

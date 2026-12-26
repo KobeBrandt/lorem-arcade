@@ -332,6 +332,9 @@ class IcePushBoard {
 
   final List<IceState> _history = [];
 
+  /// Every state from the start to now, without the undone ones.
+  List<IceState> get path => [..._history, state];
+
   bool get canUndo => _history.isNotEmpty;
   bool get won => puzzle.isWon(state);
 
