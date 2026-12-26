@@ -52,6 +52,7 @@ class GameKeys extends StatefulWidget {
     required this.session,
     required this.commands,
     required this.onGameKey,
+    this.board,
     this.cardOpen = false,
     required this.child,
   });
@@ -60,6 +61,9 @@ class GameKeys extends StatefulWidget {
   final Object? session;
   final Map<GameCommand, VoidCallback> commands;
   final GameKeyHandler onGameKey;
+
+  /// Focus of the board, where Tab can stop. Its keys go to the game too.
+  final FocusNode? board;
 
   /// Whether a card covers the game. The keyboard comes back to the game
   /// when it opens and when it closes, not to a button behind it.
@@ -116,7 +120,9 @@ class _GameKeysState extends State<GameKeys> {
       return KeyEventResult.handled;
     }
     // Space and the arrows belong to a button that has the focus.
-    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
+    final onBoard =
+        node.hasPrimaryFocus || (widget.board?.hasPrimaryFocus ?? false);
+    if (!onBoard) return KeyEventResult.ignored;
     return _onGameKey(event);
   }
 

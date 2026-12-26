@@ -197,6 +197,10 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// game uses the key.
   bool handleKey(LogicalKeyboardKey key, {required bool down}) => false;
 
+  /// Whether the arrow keys walk over [semanticsNodes] and Enter taps one.
+  /// Not in a game with arrow keys of its own.
+  bool get hasBoardCursor => !isRealTime;
+
   /// A short spoken description of the game right now, for screen
   /// readers, for example '12 beads on the belt, 2 of 3 docks used'. The
   /// shell reads it every few seconds and after a screen reader tap, so
