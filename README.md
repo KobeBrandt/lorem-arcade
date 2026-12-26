@@ -405,6 +405,9 @@ the same tray, one after the other; the higher score wins.
   too, up to 1.3 times. Every hub game reads out its state; the grid and
   turn-based games can be explored and played cell by cell, and Dig Flow and
   Ink Ramp can be dug and drawn by tapping spots.
+- Game speed in Settings: Full, Relaxed or Slow for games that move by
+  themselves. Two-player games stay at full speed.
+- Sound and music volume in Settings.
 - Reduce motion in Settings (follows the phone by default, or set it on or
   off): no screen shake, no win celebrations, still backgrounds and softer
   wobbles. Gameplay and timing stay the same.
