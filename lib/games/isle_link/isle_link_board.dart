@@ -249,6 +249,20 @@ class IsleLinkBoard {
   bool isBlocked(int edge) =>
       puzzle.crossings[edge].any((f) => _bridges[f] > 0);
 
+  /// True when [edge] can take one more bridge without a mistake.
+  bool canAdd(int edge) {
+    final IsleLinkEdge(:a, :b) = puzzle.edges[edge];
+    return _bridges[edge] < maxBridges &&
+        !isBlocked(edge) &&
+        !isSatisfied(a) &&
+        !isSatisfied(b) &&
+        !isOver(a) &&
+        !isOver(b);
+  }
+
+  /// The most bridges between two islands.
+  static const int maxBridges = 2;
+
   /// The bridges as they stand, to [restore] later.
   List<int> snapshot() => List.of(_bridges);
 

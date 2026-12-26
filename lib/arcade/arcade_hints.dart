@@ -295,7 +295,8 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
   ArcadeGame.isleLink: GameHint(
     'Link the islands with straight bridges. '
     'Every island needs exactly its number of bridges. '
-    'Tap the water between two islands to add a bridge. '
+    'Drag from one island to the next, or tap the water between them, '
+    'to add a bridge. '
     'In the end all islands must join up.',
   ),
   ArcadeGame.arrowOut: GameHint(

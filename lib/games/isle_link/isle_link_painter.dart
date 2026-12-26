@@ -68,6 +68,11 @@ class IsleLinkPainter {
     if (game.dragEdge >= 0) {
       _lane(canvas, game, game.dragEdge, AppColors.accentMint, 0.28);
     }
+    if (game.waysGlow > 0) {
+      for (final edge in game.ways) {
+        _lane(canvas, game, edge, AppColors.accentMint, 0.5 * game.waysGlow);
+      }
+    }
     if (game.flash > 0 && game.flashEdge >= 0) {
       _lane(canvas, game, game.flashEdge, AppColors.danger, 0.6 * game.flash);
     }
