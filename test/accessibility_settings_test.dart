@@ -7,6 +7,8 @@ import 'package:lorem_arcade/celebration.dart';
 import 'package:lorem_arcade/game/color_flow_game.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/game/game_mode.dart';
+import 'package:lorem_arcade/games/ice_push/ice_push_game.dart';
+import 'package:lorem_arcade/ui/app_theme.dart';
 import 'package:lorem_arcade/games/ice_push/ice_push_controls.dart';
 import 'package:lorem_arcade/games/totter_tower/totter_controls.dart';
 import 'package:lorem_arcade/progress.dart';
@@ -221,9 +223,17 @@ void main() {
     });
 
     testWidgets('Ice Push moves Undo but keeps the arrows', (tester) async {
-      await pumpRow(
-        tester,
-        IcePushControls(onSlide: (_) {}, onUndo: () {}, leftHanded: true),
+      final game = IcePushGame(
+        const ArcadeSetup(
+          level: 1,
+          style: BlockStyle(palette: AppColors.blocks),
+          leftHanded: true,
+        ),
+      );
+      await pumpRow(tester, IcePushControls(game: game, onHint: () {}));
+      expect(
+        _leftOf(tester, 'Hint, max 2 stars'),
+        lessThan(_leftOf(tester, 'Left')),
       );
       expect(_leftOf(tester, 'Undo'), greaterThan(_leftOf(tester, 'Right')));
       expect(_leftOf(tester, 'Left'), lessThan(_leftOf(tester, 'Right')));

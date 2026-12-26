@@ -1,32 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'ice_push_game.dart';
+import '../../arcade/puzzle_tools.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/tool_button.dart';
 import '../../ui/app_theme.dart';
 import 'ice_push_board.dart';
 
-/// Undo next to four arrow buttons in a cross. Swiping on the ice does
+/// Undo and Hint around four arrow buttons in a cross. Swiping on the ice does
 /// the same as the arrows; the buttons are for players who prefer to tap
 /// and for screen readers.
 class IcePushControls extends StatelessWidget {
-  const IcePushControls({
-    super.key,
-    required this.onSlide,
-    required this.onUndo,
-    this.leftHanded = false,
-  });
+  const IcePushControls({super.key, required this.game, required this.onHint});
 
-  final ValueChanged<Slide> onSlide;
-  final VoidCallback onUndo;
+  final IcePushGame game;
+  final VoidCallback onHint;
 
-  /// Puts Undo on the right of the cross instead of the left. The arrows
-  /// themselves never swap.
-  final bool leftHanded;
+  /// Width of Undo and of Hint, the same so the cross stays centred.
+  static const double _sideWidth = 76;
+  static const double _sideGap = 14;
 
   Widget _arrow(Slide slide, IconData icon, String tooltip) => RoundIconButton(
     icon: icon,
     tooltip: tooltip,
-    onPressed: () => onSlide(slide),
+    onPressed: () => game.slide(slide),
   );
 
   @override
@@ -39,8 +36,11 @@ class IcePushControls extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: handed([
-            ToolButton.undo(onPressed: onUndo),
-            const SizedBox(width: 28),
+            SizedBox(
+              width: _sideWidth,
+              child: ToolButton.undo(onPressed: game.undo),
+            ),
+            const SizedBox(width: _sideGap),
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -64,9 +64,18 @@ class IcePushControls extends StatelessWidget {
                 _arrow(Slide.down, Icons.keyboard_arrow_down_rounded, 'Down'),
               ],
             ),
-            // Balances the undo button so the cross stays centred.
-            const SizedBox(width: 76),
-          ], leftHanded: leftHanded),
+            const SizedBox(width: _sideGap),
+            SizedBox(
+              width: _sideWidth,
+              // Every move and hint changes the status.
+              child: ValueListenableBuilder(
+                valueListenable: game.status,
+                builder: (_, _, _) =>
+                    HintButton(used: game.hintsUsed, onPressed: onHint),
+              ),
+            ),
+            // Undo swaps with Hint for the left hand, the arrows never do.
+          ], leftHanded: game.setup.leftHanded),
         ),
       ),
     );

@@ -1,12 +1,25 @@
+import 'dart:math';
+
+import 'package:flame/components.dart' show Vector2;
+import 'package:flame/game.dart' show GameWidget;
 import 'package:flame_test/flame_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
+import 'package:lorem_arcade/arcade/arcade_level_screen.dart';
 import 'package:lorem_arcade/game/game_feedback.dart';
 import 'package:lorem_arcade/games/ice_push/ice_push_board.dart';
 import 'package:lorem_arcade/games/ice_push/ice_push_game.dart';
 import 'package:lorem_arcade/games/ice_push/ice_push_generator.dart';
 import 'package:lorem_arcade/games/ice_push/ice_push_solver.dart';
+import 'package:lorem_arcade/progress.dart';
+import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/finders.dart';
 
 ArcadeSetup _setup(int level) => ArcadeSetup(
   level: level,
@@ -83,6 +96,32 @@ int _fewestMoves(IcePushPuzzle puzzle) {
     ];
   }
   return -1;
+}
+
+IcePushGame _open(int level) =>
+    IcePushGame(_setup(level))..onGameResize(Vector2(400, 700));
+
+void _settle(IcePushGame game) {
+  for (var i = 0; i < 100 && game.isMoving; i++) {
+    game.update(0.1);
+  }
+}
+
+const int _stuckLevel = 12;
+
+/// A game of level [_stuckLevel] with a crate stuck for good, after moves a
+/// player could make.
+IcePushGame _stuckGame() {
+  for (var seed = 0; seed < 100; seed++) {
+    final random = Random(seed);
+    final game = _open(_stuckLevel);
+    for (var i = 0; i < 30 && game.result.value == null; i++) {
+      game.playNow(Slide.values[random.nextInt(Slide.values.length)]);
+      final board = game.board;
+      if (solveIcePush(board.puzzle, from: board.state) == null) return game;
+    }
+  }
+  throw StateError('no stuck board found');
 }
 
 void main() {
@@ -336,6 +375,129 @@ void main() {
         expect(game.result.value?.stars, icePushStars(moves, p.par));
       },
     );
+  });
+
+  group('Ice Push hints', () {
+    for (var level = 1; level <= 30; level++) {
+      test('hints alone solve level $level in par moves for 2 stars', () async {
+        final game = _open(level);
+        for (var i = 0; i < 100 && game.result.value == null; i++) {
+          expect(await game.hint(), isTrue);
+          _settle(game);
+        }
+        expect(game.board.moves, game.board.puzzle.par);
+        expect(game.result.value?.stars, 2);
+      });
+    }
+
+    test('one hint brings a stuck board back to one that can be won', () async {
+      final game = _stuckGame();
+      final undone = game.board.path;
+      expect(await game.hint(), isTrue);
+      final state = game.board.state;
+      expect(solveIcePush(game.board.puzzle, from: state), isNotNull);
+      expect(game.board.path.length, lessThanOrEqualTo(undone.length));
+      expect(game.status.value, startsWith('A crate was stuck · Went back '));
+      expect(game.hintWords, startsWith('a crate was stuck, went back '));
+      expect(game.hintsUsed, 1);
+    });
+
+    test('a saved level opens with the same board and hints', () async {
+      final game = _stuckGame();
+      await game.hint();
+      final again = _open(_stuckLevel);
+      expect(again.replay(game.moves), isTrue);
+      expect(again.board.state.key, game.board.state.key);
+      expect(again.board.moves, game.board.moves);
+      expect(again.hintsUsed, 1);
+      for (var i = 0; i < 100 && again.result.value == null; i++) {
+        await again.hint();
+        _settle(again);
+      }
+      expect(again.result.value!.stars, lessThanOrEqualTo(2));
+    });
+
+    test('a hint for a board that changed meanwhile is dropped', () async {
+      final game = _open(8);
+      final hint = game.hint();
+      final way = solveIcePush(game.board.puzzle)!;
+      game.playNow(way.first);
+      expect(await hint, isFalse);
+      expect(game.hintsUsed, 0);
+      expect(game.board.moves, 1);
+    });
+
+    test('a second tap during the search gives no second hint', () async {
+      final game = _open(8);
+      final hint = game.hint();
+      expect(await game.hint(), isFalse);
+      expect(await hint, isTrue);
+      expect(game.hintsUsed, 1);
+    });
+
+    test('a level closed during the search stays closed', () async {
+      final game = _open(8);
+      final hint = game.hint();
+      game.disposeNotifiers();
+      expect(await hint, isFalse);
+    });
+
+    testWidgets('the H key and the button give a hint', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'hint_seen_${ArcadeGame.icePush.id}': true,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ArcadeLevelScreen(
+            game: ArcadeGame.icePush,
+            progress: Progress(prefs),
+            settings: Settings(prefs),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      final game =
+          tester
+                  .widget<GameWidget<ArcadeLevelGame>>(
+                    find.byType(GameWidget<ArcadeLevelGame>),
+                  )
+                  .game!
+              as IcePushGame;
+      Future<void> waitForHint(int count) async {
+        for (var i = 0; i < 100 && game.hintsUsed < count; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(game.hintsUsed, count);
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
+      await waitForHint(1);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(byTooltip('Hint, 1 used'));
+      await waitForHint(2);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('a won board has no hint', () {
+      final puzzle = _parse(['P.', 'Cg']);
+      final won = IceState(0, const [IceCrate(3, 0)], 0);
+      expect(findIceHint((puzzle, [won])), isNull);
+    });
+
+    test('a board that could never be won has no hint', () {
+      final puzzle = _parse(['P#g', '##C']);
+      expect(findIceHint((puzzle, [puzzle.start])), isNull);
+    });
+
+    for (final code in ['h9 0', 'h', 'hx y', 'h0 9']) {
+      test('a broken saved hint "$code" is refused', () {
+        expect(_open(8).replay([code]), isFalse);
+      });
+    }
   });
 
   group('Ice Push remix (key ring, from Bolt Out)', () {

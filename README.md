@@ -151,7 +151,8 @@ gets kicked and slides on its own. Get every crate onto a ring. Later
 levels add rough patches that stop whatever slides onto them, holes that a
 crate fills to make new ice, and colored crates that only count on rings
 of their color. Undo is free to use but every move still counts; match
-the level's par for 3 stars. From level 20, every 10th level is a Remix
+the level's par for 3 stars. A hint plays the next best move, and first
+takes moves back when a crate is stuck for good. From level 20, every 10th level is a Remix
 that borrows Bolt Out's lock: a crate with a padlock stays put until a
 crate sits on the gold key ring, and par is never higher than the plain
 level's.
@@ -378,7 +379,7 @@ the same tray, one after the other; the higher score wins.
   Loop Turn and Beam Bend). Undo puts the board back but keeps your mistakes
   counted; in Loop Turn and Beam Bend you get the taps and moves back. A hint
   plays one right move and lights it up. Hints never run out, but a level won
-  with one gives at most 2 stars.
+  with one gives at most 2 stars. Ice Push has both too.
 - Leave an endless run halfway and its score still counts.
 - Back up your progress from Settings: share a backup file or copy a code,
   and paste it back on a new phone.

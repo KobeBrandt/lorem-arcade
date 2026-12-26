@@ -66,3 +66,20 @@ List<Slide>? solveIcePush(
   }
   return path.reversed.toList();
 }
+
+/// A hint: take [back] moves back, then play [slide].
+typedef IceHint = ({int back, Slide slide});
+
+/// The first of the fewest moves that win [puzzle] from the end of [path],
+/// the states from the start to now. When the board cannot be won any
+/// more, it first goes back to the last state that can. Null when the
+/// puzzle is won or no state on the path can be won.
+IceHint? findIceHint((IcePushPuzzle puzzle, List<IceState> path) board) {
+  final (puzzle, path) = board;
+  if (puzzle.isWon(path.last)) return null;
+  for (var back = 0; back < path.length; back++) {
+    final way = solveIcePush(puzzle, from: path[path.length - 1 - back]);
+    if (way != null) return (back: back, slide: way.first);
+  }
+  return null;
+}
