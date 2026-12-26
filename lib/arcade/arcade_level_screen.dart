@@ -29,6 +29,7 @@ import 'game_keys.dart';
 import 'how_to_play_card.dart';
 import 'level_spinner.dart';
 import 'loading_game.dart';
+import 'new_rule_banner.dart';
 import 'puzzle_tools.dart';
 import 'share_code.dart';
 
@@ -444,7 +445,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     _game.pauseEngine();
     setState(
       () => _hint = _OpenHint(
-        rules: widget.endless ? const [] : widget.game.hint.rulesUpTo(_level),
+        rules: widget.endless
+            ? widget.game.hint.endlessRules
+            : widget.game.hint.rulesUpTo(_level),
       ),
     );
   }
@@ -609,6 +612,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       reached: max(widget.progress.gameLevel(id), _level),
       current: _level,
       starsOf: (level) => widget.progress.gameLevelStars(id, level),
+      startLevels: widget.game.startLevels,
     );
     _pickerOpen = false;
     if (!mounted) return;
@@ -616,6 +620,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       // The app may have gone to the background (and paused) meanwhile.
       if (running && !_paused) _game.resumeEngine();
       return;
+    }
+    if (picked > widget.progress.gameLevel(id) && picked != _level) {
+      return _startAt(picked);
     }
     if (_needsConfirm &&
         !await _confirm(
@@ -627,6 +634,20 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     }
     await _saveLevel();
     if (mounted) _goTo(picked);
+  }
+
+  /// Jumps ahead to [level] after a confirm. The levels in between stay
+  /// open and unwon, as after [_skip].
+  Future<void> _startAt(int level) async {
+    final ok = await _confirm(
+      'Start at level $level?',
+      'The levels before it stay open. You can still win their stars later.',
+      'Start at level $level',
+    );
+    if (!ok) return;
+    await _clearLevel();
+    await widget.progress.reachGameLevel(widget.game.id, level);
+    if (mounted) _goTo(level);
   }
 
   /// The code for what is being played: the level, or the seed of an
@@ -1092,6 +1113,15 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
             child: GameWidget<ArcadeLevelGame>(game: _game, autofocus: false),
           ),
           if (_game is LoadingGame) const LevelSpinner(),
+          if (widget.endless)
+            Align(
+              alignment: Alignment.topCenter,
+              child: NewRuleBanner(
+                key: ObjectKey(_game),
+                game: _game,
+                hints: _hints,
+              ),
+            ),
           BoardCursorView(cursor: _cursor),
           for (final node in _nodes)
             Positioned.fromRect(

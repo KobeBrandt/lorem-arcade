@@ -251,6 +251,26 @@ enum ArcadeGame {
     _ => false,
   };
 
+  /// The level whose rules wave (or core) [wave] of an endless run uses,
+  /// 1-based.
+  int endlessLevel(int wave) => switch (this) {
+    cogClash => 2 * wave - 2,
+    douse => wave + 2,
+    spokeSpin => 2 * wave + 2,
+    _ => wave,
+  };
+
+  /// Harder levels a player may start at, where the board grows, in the
+  /// puzzles that can not be lost. Empty in other games.
+  List<int> get startLevels => switch (this) {
+    kings || isleLink => const [9, 16, 25],
+    beamBend => const [9, 17],
+    loopTurn => const [9, 17, 26],
+    shikaku => const [9, 17, 21],
+    glyphGlow => const [8, 15, 26],
+    _ => const [],
+  };
+
   /// Points toward stars for an endless run with [score]. Totter Tower
   /// scores in tenths of a block, the others in whole waves or cores.
   int endlessPoints(int score) => this == totterTower ? score ~/ 10 : score;

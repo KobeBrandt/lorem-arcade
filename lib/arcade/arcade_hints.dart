@@ -15,13 +15,20 @@ import 'remix.dart';
 /// A rule that a later level brings in, with one or two short sentences.
 class RuleHint {
   const RuleHint(this.id, this.fromLevel, this.title, this.text)
-    : remix = false;
+    : remix = false,
+      levelsOnly = false;
+
+  /// A rule that endless runs never use.
+  const RuleHint.levelsOnly(this.id, this.fromLevel, this.title, this.text)
+    : remix = false,
+      levelsOnly = true;
 
   /// The twist of a game's remix levels, see [isRemixLevel]: in play only
   /// on those levels, from [fromLevel] on. [text] names the game it is
   /// borrowed from.
   const RuleHint.remix(this.id, this.fromLevel, this.title, this.text)
-    : remix = true;
+    : remix = true,
+      levelsOnly = true;
 
   /// Saved with the game id: `hint_seen_{game}_{id}`.
   final String id;
@@ -35,6 +42,9 @@ class RuleHint {
 
   /// True for the twist of a remix level.
   final bool remix;
+
+  /// True when endless runs never use the rule.
+  final bool levelsOnly;
 
   /// True when the rule is in play on [level].
   bool inPlayOn(int level) =>
@@ -58,6 +68,12 @@ class GameHint {
   List<RuleHint> rulesUpTo(int level) => [
     for (final r in rules)
       if (r.inPlayOn(level)) r,
+  ];
+
+  /// Every rule an endless run can use, oldest first.
+  List<RuleHint> get endlessRules => [
+    for (final r in rules)
+      if (!r.levelsOnly) r,
   ];
 
   /// The remix twist of [level], or null when it is a normal level.
@@ -134,7 +150,7 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
         'Traps',
         'A /2 trap halves the balls that pass it.',
       ),
-      RuleHint(
+      RuleHint.levelsOnly(
         'boss',
         gate.bossEvery,
         'Boss',
@@ -146,7 +162,7 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
         'Two tiers',
         'Upper lanes funnel into the lower lanes.',
       ),
-      RuleHint(
+      RuleHint.levelsOnly(
         'bonus',
         gate.bonusEvery,
         'Bonus',
@@ -175,7 +191,8 @@ const Map<ArcadeGame, GameHint> arcadeHints = {
   ArcadeGame.kings: GameHint(
     'Place one king in every row, every column and every color. '
     'Kings may never touch, not even diagonally. '
-    'Tap a cell to place a king, tap again to take it off.',
+    'Tap a cell to place a king, tap again to take it off. '
+    'With Notes on, a tap marks a cell where no king can go.',
     [
       RuleHint.remix(
         'remix',
@@ -719,6 +736,26 @@ class ArcadeHintBook {
       if (!progress.hintSeen(_ruleKey(rule))) return HintPlan._(rule);
     }
     return null;
+  }
+
+  String _waveKey(RuleHint rule) => '${game.id}_endless_${rule.id}';
+
+  Iterable<RuleHint> _rulesInWave(int wave) => game.hint.endlessRules.where(
+    (rule) => rule.fromLevel <= game.endlessLevel(wave),
+  );
+
+  /// The newest rule in play in [wave] of an endless run that no run
+  /// explained yet, or null.
+  RuleHint? newInWave(int wave) =>
+      _rulesInWave(wave)
+          .where((rule) => !progress.hintSeen(_waveKey(rule)))
+          .lastOrNull;
+
+  /// Marks the rules up to [wave] as explained in an endless run.
+  Future<void> markWaveSeen(int wave) async {
+    for (final rule in _rulesInWave(wave)) {
+      await progress.markHintSeen(_waveKey(rule));
+    }
   }
 
   /// Marks the general hint and every rule up to [level] as seen, so a
