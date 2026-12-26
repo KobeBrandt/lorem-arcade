@@ -6,6 +6,8 @@ import 'package:lorem_arcade/arcade/arcade_catalog.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
 import 'package:lorem_arcade/arcade/duel_catalog.dart';
 import 'package:lorem_arcade/arcade/duel_screen.dart';
+import 'package:lorem_arcade/arcade/level_cache.dart';
+import 'package:lorem_arcade/arcade/level_spinner.dart';
 import 'package:lorem_arcade/games/glow_town/glow_town_game.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
@@ -29,15 +31,16 @@ ArcadeLevelGame _game(WidgetTester tester) => tester
 Future<void> _openDuel(
   WidgetTester tester,
   SharedPreferences prefs,
-  ArcadeGame game,
-) async {
+  ArcadeGame game, {
+  int seed = 7,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: DuelScreen(
         game: game,
         progress: Progress(prefs),
         settings: Settings(prefs),
-        random: Random(7),
+        random: Random(seed),
       ),
     ),
   );
@@ -131,6 +134,26 @@ void main() {
     expect(find.text('Pass the phone to Player 2'), findsOneWidget);
     // Two-player matches save nothing.
     expect(prefs.getKeys(), isEmpty);
+  });
+
+  testWidgets('a level that is not built yet shows the loading picture', (
+    tester,
+  ) async {
+    LevelCache.background = true;
+    addTearDown(() => LevelCache.background = false);
+    await _openDuel(tester, await _prefs(), ArcadeGame.glowTown, seed: 9);
+    await tester.tap(find.text('Tap to start'));
+    await tester.pump();
+    expect(find.byType(LevelSpinner), findsOneWidget);
+    for (var i = 0; i < 50; i++) {
+      if (find.byType(LevelSpinner).evaluate().isEmpty) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+    expect(find.byType(LevelSpinner), findsNothing);
+    expect(_game(tester), isA<GlowTownGame>());
   });
 
   testWidgets('Spoke Spin: best of three cores, the bouncer loses', (
