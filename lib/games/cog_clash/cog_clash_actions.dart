@@ -45,7 +45,7 @@ extension _CogClashActions on CogClashGame {
   }
 
   void _haptic() {
-    if (setup.haptics) HapticFeedback.lightImpact();
+    if (setup.haptics) unawaited(HapticFeedback.lightImpact());
   }
 
   void _addPopup(String text, Offset at, Color color) {

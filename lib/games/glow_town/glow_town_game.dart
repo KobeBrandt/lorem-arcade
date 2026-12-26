@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flame/events.dart';
@@ -236,7 +237,7 @@ class GlowTownGame extends ArcadeLevelGame
     }
     selected = selected == piece ? null : piece;
     setup.sounds.tap();
-    if (setup.haptics) HapticFeedback.selectionClick();
+    if (setup.haptics) unawaited(HapticFeedback.selectionClick());
   }
 
   /// A tap on lot [cell]: builds the building in hand there. Returns
@@ -269,7 +270,7 @@ class GlowTownGame extends ArcadeLevelGame
   void _feedback(int points) {
     if (points > 0) {
       setup.sounds.complete(min(points, 4));
-      if (setup.haptics) HapticFeedback.lightImpact();
+      if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     } else {
       setup.sounds.whoosh();
     }
@@ -281,7 +282,7 @@ class GlowTownGame extends ArcadeLevelGame
       finish(const ArcadeResult.lost('Short of the goal'));
       return;
     }
-    if (setup.haptics) HapticFeedback.heavyImpact();
+    if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
     finish(ArcadeResult.won(stars));
   }
 

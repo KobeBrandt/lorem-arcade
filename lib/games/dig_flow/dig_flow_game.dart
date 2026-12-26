@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -174,7 +175,7 @@ class DigFlowGame extends ArcadeLevelGame
       if (clock - _lastDigSound > 0.12) {
         _lastDigSound = clock;
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       }
       _updateStatus();
     }
@@ -190,7 +191,7 @@ class DigFlowGame extends ArcadeLevelGame
     if (opened || result.value != null) return;
     grid.openValves();
     setup.sounds.whoosh();
-    if (setup.haptics) HapticFeedback.mediumImpact();
+    if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     _updateStatus();
   }
 
@@ -219,14 +220,14 @@ class DigFlowGame extends ArcadeLevelGame
       _updateStatus();
     }
     if (grid.lavaInGoal) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       _lose('Lava reached the cup');
       return;
     }
     if (!opened) return;
     if (!grid.settled && grid.count(Tile.water) > 0) return;
     if (_met) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       finish(
         ArcadeResult.won(
           digFlowStars(
@@ -264,7 +265,7 @@ class DigFlowGame extends ArcadeLevelGame
     if (step <= _milestone) return;
     _milestone = step;
     setup.sounds.complete(step);
-    if (setup.haptics) HapticFeedback.lightImpact();
+    if (setup.haptics) unawaited(HapticFeedback.lightImpact());
   }
 
   void _updateStatus() {

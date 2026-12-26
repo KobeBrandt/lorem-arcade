@@ -238,10 +238,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   void _announce(String text) {
     if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      text,
-      Directionality.of(context),
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        text,
+        Directionality.of(context),
+      ),
     );
   }
 
@@ -260,7 +262,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           _game.level >= widget.progress.level(widget.mode));
 
   void _clearState() {
-    if (_ownsSave) widget.progress.clearGameState(widget.mode);
+    if (_ownsSave) unawaited(widget.progress.clearGameState(widget.mode));
   }
 
   void _countFail() {
@@ -283,7 +285,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void _skip() {
     _fails = 0;
     _clearState();
-    _game.nextLevel();
+    unawaited(_game.nextLevel());
   }
 
   /// Opens the level picker from the title and starts the picked level,
@@ -371,10 +373,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final status = _game.status;
     if (status == GameStatus.loading) return;
     if (status == GameStatus.won || status == GameStatus.failed) {
-      widget.progress.clearGameState(mode);
+      unawaited(widget.progress.clearGameState(mode));
       return;
     }
-    widget.progress.saveGameState(mode, _game.saveState(), _day);
+    unawaited(widget.progress.saveGameState(mode, _game.saveState(), _day));
   }
 
   void _resume() {
@@ -494,7 +496,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   void _closeTutorial() {
-    widget.progress.markTutorialSeen(widget.mode);
+    unawaited(widget.progress.markTutorialSeen(widget.mode));
     setState(() => _showTutorial = false);
     // The game was paused under the card; a saved game goes on as it was.
     if (!_showPaused && !_dialogOpen) _game.resume();
@@ -749,7 +751,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// offers. A won board is over.
   void _restartKey() {
     if (_playing) {
-      _requestRestart();
+      unawaited(_requestRestart());
     } else if (_game.status == GameStatus.failed ||
         _game.status == GameStatus.stuck) {
       if (!_dialogOpen && !_showPaused) _game.restartPressed();
@@ -783,7 +785,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (_showTutorial) return _closeTutorial();
     if (_showPaused) return _resume();
     if (_playing) return _pauseFromButton();
-    _requestLeave();
+    unawaited(_requestLeave());
   }
 
   @override
@@ -794,7 +796,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _requestLeave();
+        if (!didPop) unawaited(_requestLeave());
       },
       child: Scaffold(
         backgroundColor: AppColors.bgDeep,

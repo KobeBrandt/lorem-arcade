@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -532,7 +533,7 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
   void _buzz() {
     if (setup.haptics && clock - _lastHaptic >= 0.15) {
       _lastHaptic = clock;
-      HapticFeedback.lightImpact();
+      unawaited(HapticFeedback.lightImpact());
     }
   }
 

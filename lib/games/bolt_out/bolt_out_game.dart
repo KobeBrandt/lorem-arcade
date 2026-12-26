@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -263,17 +264,17 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
         shakeBolt = id;
         shakeAt = clock;
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
         return outcome;
       case BoltTap.out:
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     }
     logMove('$id');
     _play(events);
     _updateStatus();
     if (board.over) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       final outcome = board.won
           ? ArcadeResult.won(boltOutStars(board.rack.trayPeak))
           : const ArcadeResult.lost('The spare tray is full');
@@ -329,7 +330,7 @@ class BoltOutGame extends ArcadeLevelGame with TapCallbacks {
           _after(at, () {
             boxViews[slot]?.leftAt = clock;
             setup.sounds.complete(1);
-            if (setup.haptics) HapticFeedback.mediumImpact();
+            if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
           });
           _slotReady[slot] = at + leaveTime;
           _busyUntil = max(_busyUntil, _slotReady[slot]);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -167,7 +168,7 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks {
       case StepOutcome.ate:
         carrots++;
         setup.sounds.complete(1 + min(carrots ~/ 5, 3));
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
         if (!endless && carrots >= level.carrots) {
           finish(ArcadeResult.won(lives));
         } else if (board.carrot == null) {
@@ -186,7 +187,7 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks {
 
   void _crash() {
     crashFlash = 1;
-    if (setup.haptics) HapticFeedback.mediumImpact();
+    if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     if (endless) {
       finish(ArcadeResult.ended(carrots, 'The cow bumped into something'));
       return;

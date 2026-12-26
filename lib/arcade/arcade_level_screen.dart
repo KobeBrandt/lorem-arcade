@@ -248,9 +248,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     final pending = widget.endless ? null : widget.game.prepare(_level);
     if (pending == null) return _build();
     final loading = LoadingGame(_setup());
-    pending.whenComplete(() {
-      if (mounted && identical(_game, loading)) _showBuilt();
-    });
+    unawaited(
+      pending.whenComplete(() {
+        if (mounted && identical(_game, loading)) _showBuilt();
+      }),
+    );
     return loading;
   }
 
@@ -439,10 +441,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (plan == null) return;
     _hint = _OpenHint(rule: plan.rule);
     _game.pauseEngine();
-    _hints.markSeen(
-      _level,
-      endless: widget.endless,
-      onlyRule: _oneOff ? plan : null,
+    unawaited(
+      _hints.markSeen(
+        _level,
+        endless: widget.endless,
+        onlyRule: _oneOff ? plan : null,
+      ),
     );
   }
 
@@ -522,10 +526,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   void _announceResult(ArcadeResult result) {
     if (SemanticsBinding.instance.semanticsEnabled) {
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        _resultLabel(result),
-        Directionality.of(context),
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          _resultLabel(result),
+          Directionality.of(context),
+        ),
       );
     }
   }
@@ -700,10 +706,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (_paused || _hint != null || _result != null) return;
     _pause();
     if (SemanticsBinding.instance.semanticsEnabled) {
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        'Paused',
-        Directionality.of(context),
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          'Paused',
+          Directionality.of(context),
+        ),
       );
     }
   }
@@ -805,7 +813,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         } else if (_showsLostBoard) {
           _toggleLostBoard();
         } else {
-          _requestLeave();
+          unawaited(_requestLeave());
         }
       },
       child: Scaffold(
@@ -865,7 +873,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (_game.undoAction case final undo?)
       GameCommand.undo: () => _whenLive(undo),
     GameCommand.restart: () {
-      if (_hint == null && !_savingResult) _requestRestart();
+      if (_hint == null && !_savingResult) unawaited(_requestRestart());
     },
     GameCommand.rules: _openHowToPlay,
     GameCommand.back: _backKey,
@@ -882,7 +890,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (_showsLostBoard) return _toggleLostBoard();
     if (_result == null && _paused) return _resume();
     if (_result == null && _game.isRealTime) return _pauseFromButton();
-    _requestLeave();
+    unawaited(_requestLeave());
   }
 
   /// A key that is let go always reaches the game, so none sticks.

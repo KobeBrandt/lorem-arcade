@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -129,7 +130,7 @@ class IsleLinkGame extends ArcadeLevelGame
   void _checkSolved() {
     if (!board.solved) return;
     setup.sounds.complete(3);
-    if (setup.haptics) HapticFeedback.heavyImpact();
+    if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
     finish(ArcadeResult.won(capStars(isleLinkStars(board.mistakes))));
   }
 
@@ -299,14 +300,14 @@ class IsleLinkGame extends ArcadeLevelGame
         return outcome;
       case IsleLinkOutcome.added:
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
       case IsleLinkOutcome.removed:
         setup.sounds.whoosh();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       case IsleLinkOutcome.over:
       case IsleLinkOutcome.crossed:
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.mediumImpact();
+        if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     }
     if (outcome == IsleLinkOutcome.crossed) {
       flashEdge = edge;

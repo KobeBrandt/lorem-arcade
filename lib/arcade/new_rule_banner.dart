@@ -61,10 +61,12 @@ class _NewRuleBannerState extends State<NewRuleBanner> {
     _timer?.cancel();
     _timer = Timer(NewRuleBanner.showTime, () => setState(() => _rule = null));
     if (!SemanticsBinding.instance.semanticsEnabled) return;
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      _words(rule),
-      Directionality.of(context),
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        _words(rule),
+        Directionality.of(context),
+      ),
     );
   }
 

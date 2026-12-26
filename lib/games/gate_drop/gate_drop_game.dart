@@ -824,7 +824,7 @@ class GateDropGame extends ArcadeLevelGame
     _playCombo();
     if (setup.haptics && clock - _lastHaptic >= 0.15) {
       _lastHaptic = clock;
-      HapticFeedback.lightImpact();
+      unawaited(HapticFeedback.lightImpact());
     }
   }
 

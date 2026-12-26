@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -133,12 +134,12 @@ class BeamBendGame extends ArcadeLevelGame
     if (lit > _lit) {
       litGlow = 1;
       setup.sounds.complete(min(lit, 4));
-      if (setup.haptics) HapticFeedback.lightImpact();
+      if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     }
     _lit = lit;
     _updateStatus();
     if (!board.solved) return;
-    if (setup.haptics) HapticFeedback.heavyImpact();
+    if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
     finish(ArcadeResult.won(capStars(starsFor(board.moves, puzzle.par))));
   }
 
@@ -308,7 +309,7 @@ class BeamBendGame extends ArcadeLevelGame
     selected = slot;
     if (board.left(slot) > 0) {
       setup.sounds.tap();
-      if (setup.haptics) HapticFeedback.selectionClick();
+      if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     } else {
       setup.sounds.blocked();
     }
@@ -328,7 +329,7 @@ class BeamBendGame extends ArcadeLevelGame
     final kind = _pieceToPlace();
     if (kind == null) {
       setup.sounds.blocked();
-      if (setup.haptics) HapticFeedback.mediumImpact();
+      if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
       return BeamMove.ignored;
     }
     selected = kind;
@@ -379,7 +380,7 @@ class BeamBendGame extends ArcadeLevelGame
     } else {
       setup.sounds.tap();
     }
-    if (setup.haptics) HapticFeedback.selectionClick();
+    if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     _showLight();
     return move;
   }

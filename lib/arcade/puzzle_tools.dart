@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/semantics.dart';
@@ -159,10 +160,12 @@ void playHint(BuildContext context, PuzzleTools game) {
   final used = game.hintsUsed;
   game.hint();
   if (game.hintsUsed == used) return;
-  SemanticsService.sendAnnouncement(
-    View.of(context),
-    'Hint: ${game.hintWords}',
-    Directionality.of(context),
+  unawaited(
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Hint: ${game.hintWords}',
+      Directionality.of(context),
+    ),
   );
 }
 

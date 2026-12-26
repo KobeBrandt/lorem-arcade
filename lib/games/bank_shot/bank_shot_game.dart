@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -396,7 +397,7 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
   void _buzz() {
     if (setup.haptics && clock - _lastHaptic >= 0.12) {
       _lastHaptic = clock;
-      HapticFeedback.lightImpact();
+      unawaited(HapticFeedback.lightImpact());
     }
   }
 

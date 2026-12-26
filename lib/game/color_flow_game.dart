@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -607,11 +608,11 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   void retryLevel() {
     // Rush: every retry is a fresh run on a new start board.
     if (mode == GameMode.rush) {
-      startLevel(1);
+      unawaited(startLevel(1));
       return;
     }
     if (_buildFailed) {
-      startLevel(_requestedLevel, save: _requestedLevel != level);
+      unawaited(startLevel(_requestedLevel, save: _requestedLevel != level));
       return;
     }
     if (_puzzle == null || status == GameStatus.loading) return;
@@ -625,7 +626,7 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   /// The round button in the HUD: Skip in endless, Retry elsewhere.
   void restartPressed() {
     if (mode == GameMode.endless) {
-      skipBoard();
+      unawaited(skipBoard());
     } else {
       retryLevel();
     }
