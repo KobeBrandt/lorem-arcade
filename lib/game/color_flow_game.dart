@@ -275,7 +275,6 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     if (value == _panelInset) return;
     _panelInset = value;
     _relayout();
-    _drawBehindCard();
   }
 
   /// Smallest area of a wide board before it is zoomed.
@@ -294,6 +293,7 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
     _textScale = value;
     _centerKey = '';
     _comboPainter = null;
+    wake();
   }
 
   // Layout.
@@ -410,35 +410,67 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
   bool get isPaused => _paused;
 
   /// Stops all updates (timer, spawns, belt) until [resume].
-  void pause() => _paused = true;
+  void pause() {
+    _paused = true;
+    _quietFor = 0;
+  }
 
   void resume() {
     _paused = false;
-    _pausedFor = 0;
-    if (!_stoppedByPause) return;
-    _stoppedByPause = false;
-    resumeEngine();
+    wake();
   }
+
+  // Drawing stops a while after the last change, to save the battery.
 
   /// Seconds a paused game still draws, so the first frame behind a card
   /// is there.
   static const double _drawWhilePaused = 0.5;
-  double _pausedFor = 0;
-  bool _stoppedByPause = false;
 
-  /// Draws a stopped game for a moment, after its place changed.
-  void _drawBehindCard() {
-    if (!_stoppedByPause) return;
-    _stoppedByPause = false;
-    _pausedFor = 0;
+  /// The same behind the Won, Stuck and Failed cards.
+  static const double _drawAfterResult = 3;
+
+  /// Seconds the arrows still move on a board that waits for a tap.
+  static const double _drawWhileIdle = 10;
+
+  double _quietFor = 0;
+  bool _stoppedDrawing = false;
+
+  /// How long the game may still draw, or null while it has to.
+  double? get _drawTime {
+    if (_paused) return _drawWhilePaused;
+    return switch (status) {
+      GameStatus.won ||
+      GameStatus.stuck ||
+      GameStatus.failed => _drawAfterResult,
+      GameStatus.loading => null,
+      GameStatus.playing => _waitsForTap ? _drawWhileIdle : null,
+    };
+  }
+
+  /// True when no clock runs and no block is on its way or on the loop.
+  bool get _waitsForTap =>
+      mode != GameMode.timed &&
+      mode != GameMode.rush &&
+      _flying.isEmpty &&
+      !isSliding;
+
+  /// Draws again. Call it on every touch and key, and when the board or
+  /// its place changed.
+  void wake() {
+    _quietFor = 0;
+    if (!_stoppedDrawing) return;
+    _stoppedDrawing = false;
     resumeEngine();
   }
 
-  void _stopDrawing(double dt) {
-    _pausedFor += dt;
-    if (_pausedFor < _drawWhilePaused) return;
-    _stoppedByPause = true;
+  /// Notes [dt] quiet seconds. True when the game stops drawing now.
+  bool _stopsDrawing(double dt) {
+    final drawTime = _drawTime;
+    _quietFor = drawTime == null ? 0 : _quietFor + dt;
+    if (drawTime == null || _quietFor < drawTime) return false;
+    _stoppedDrawing = true;
     pauseEngine();
+    return true;
   }
 
   /// Frees [hud], [layoutVersion] and the particle sprite. Call once the
@@ -621,6 +653,7 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
 
   @override
   void onTapDown(TapDownEvent event) {
+    wake();
     if (!_layoutReady || _paused || status == GameStatus.loading) return;
     final tube = _tubeAt(_toBoard(event.canvasPosition.toOffset()));
     if (tube != null) tapTube(tube);
@@ -628,16 +661,16 @@ class ColorFlowGame extends FlameGame with TapCallbacks {
 
   /// A tap on [tube] (also used by the accessibility layer). During the
   /// slide-in the last tap is queued and applied when the slide ends.
-  void tapTube(int tube) => _tapTube(tube);
+  void tapTube(int tube) {
+    wake();
+    _tapTube(tube);
+  }
 
   // ---------------------------------------------------------------- update
 
   @override
   void update(double dt) {
-    if (_paused) {
-      _stopDrawing(dt);
-      return;
-    }
+    if (_stopsDrawing(dt) || _paused) return;
     super.update(dt);
     _step(dt);
   }
