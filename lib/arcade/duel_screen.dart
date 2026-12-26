@@ -24,6 +24,7 @@ import 'duel_catalog.dart';
 import 'game_frame.dart';
 import 'game_keys.dart';
 import 'how_to_play_card.dart';
+import 'level_spinner.dart';
 import 'pass_and_play.dart';
 import 'puzzle_tools.dart';
 
@@ -85,6 +86,12 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   /// hand-over and result cards. Null before the first start.
   ArcadeLevelGame? _game;
 
+  /// Ends when the level of the match is built; null once it is ready.
+  Future<void>? _building;
+
+  /// True after a tap on start while [_building] runs.
+  bool _waiting = false;
+
   bool _paused = false;
   bool _howToPlay = false;
   bool _dialogOpen = false;
@@ -105,6 +112,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       ArcadeLevelScreen.semanticsInterval,
       (_) => _refreshSemantics(),
     );
+    _prepare();
   }
 
   @override
@@ -122,6 +130,22 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       firstLevel + _random.nextInt(lastLevel - firstLevel + 1),
     RoundDuelPlan() => _random.nextInt(1 << 20),
   };
+
+  /// Builds the level of a turn match while the hand-over card is read.
+  void _prepare() {
+    if (_plan is! TurnDuelPlan) return;
+    final building = widget.game.prepare(_pick);
+    _building = building;
+    unawaited(
+      building?.whenComplete(() {
+        if (!mounted || !identical(_building, building)) return;
+        _building = null;
+        if (!_waiting) return;
+        _waiting = false;
+        _start();
+      }),
+    );
+  }
 
   /// The player who plays (or opens the round) next.
   Seat get _seat => switch (_plan) {
@@ -164,7 +188,8 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   /// The hand-over card's tap: the next turn or round starts.
   void _start() {
-    if (_phase != DuelPhase.handOver) return;
+    if (_phase != DuelPhase.handOver || _waiting) return;
+    if (_building != null) return setState(() => _waiting = true);
     _stopTimer?.cancel();
     final old = _game;
     setState(() {
@@ -203,6 +228,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       _pick = _newPick();
       _phase = DuelPhase.handOver;
     });
+    _prepare();
     _announce(_handOverTitle);
   }
 
@@ -442,7 +468,8 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
           child: _gameArea(),
         ),
       ),
-      if (_phase == DuelPhase.handOver) _handOverCard(),
+      if (_phase == DuelPhase.handOver)
+        _waiting ? const LevelSpinner() : _handOverCard(),
     ],
   );
 
