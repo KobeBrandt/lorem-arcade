@@ -170,7 +170,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      tester.getSemantics(find.byType(Slider)),
+      tester.getSemantics(find.byType(Slider).first),
+      isSemantics(isSlider: true, label: 'Sound volume'),
+    );
+    expect(
+      tester.getSemantics(find.byType(Slider).last),
       isSemantics(isSlider: true, label: 'Music volume'),
     );
     final motion = tester.getSemantics(find.text('Reduce motion'));
