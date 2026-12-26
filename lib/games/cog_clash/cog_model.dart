@@ -511,10 +511,12 @@ class CogLevel {
 /// falls, [waveCleared] pays interest on the unspent coins (see
 /// [interestFor]) and resets the reroll price. One offer can be locked
 /// ([toggleLock]) so a reroll keeps it. Offers come from a random seeded
-/// with the level number, so a level always deals the same gears for
+/// with the level number or the seed of an endless run, so it always deals the same gears for
 /// the same choices.
 class CogShop {
-  CogShop(this.config) : coins = config.coins, _random = Random(config.level) {
+  CogShop(this.config, {int? seed})
+    : coins = config.coins,
+      _random = Random(seed ?? config.level) {
     for (var i = 0; i < offerCount; i++) {
       offers.add(_roll());
     }

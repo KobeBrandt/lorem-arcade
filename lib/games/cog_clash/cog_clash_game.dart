@@ -54,12 +54,23 @@ class CogClashGame extends ArcadeLevelGame with TapCallbacks {
   CogClashGame(ArcadeSetup setup)
     : this._(setup, CogLevel.forLevel(setup.level));
 
-  /// The endless run.
-  CogClashGame.endless(ArcadeSetup setup) : this._(setup, CogLevel.endless());
+  /// An endless run. The seed picks the gears in the shop; a new run gets
+  /// a random one.
+  CogClashGame.endless(ArcadeSetup setup, {int? runSeed})
+    : this._(
+        setup,
+        CogLevel.endless(),
+        runSeed: runSeed ?? setup.runSeed ?? Random().nextInt(_seeds),
+      );
 
-  CogClashGame._(super.setup, this.config) {
+  static const int _seeds = 1 << 20;
+
+  @override
+  final int? runSeed;
+
+  CogClashGame._(super.setup, this.config, {this.runSeed}) {
     board = config.newBoard();
-    shop = CogShop(config);
+    shop = CogShop(config, seed: runSeed);
     battle = CogBattle(config, board.powers, zen: setup.zen)
       ..onHit = _onHit
       ..onKill = _onKill;

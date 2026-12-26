@@ -247,7 +247,7 @@ enum ArcadeGame {
   /// Whether its endless run takes a seed ([ArcadeSetup.runSeed]), so a
   /// run can be shared as a code and played again exactly.
   bool get hasSeededRuns => switch (this) {
-    douse || gateDrop || spokeSpin || totterTower => true,
+    cogClash || douse || gateDrop || spokeSpin || totterTower => true,
     _ => false,
   };
 
