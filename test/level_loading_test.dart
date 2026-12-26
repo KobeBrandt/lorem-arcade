@@ -131,18 +131,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  /// Their board moves all the time, also while the player thinks.
+  const alwaysMoving = {
+    ArcadeGame.beadBelt,
+    ArcadeGame.cogClash,
+    ArcadeGame.spokeSpin,
+  };
+
   group('rest', () {
     for (final game in ArcadeGame.values) {
-      testWidgets('${game.title} rests only when it is turn based', (
+      testWidgets('${game.title} rests while it waits for the player', (
         tester,
       ) async {
         await _pump(tester, game);
         final live = _game(tester);
-        for (var s = 0; s < 14; s++) {
+        // A frame counts as at most 0.1 s, and sand settles in 2.5 s.
+        for (var s = 0; s < 45; s++) {
           await tester.pump(const Duration(seconds: 1));
         }
-        expect(live.isResting, !live.isRealTime);
-        if (live.isRealTime) return;
+        expect(live.isResting, !alwaysMoving.contains(game));
+        if (!live.isResting) return;
         final touch = await tester.startGesture(
           tester.getTopLeft(find.byType(GameWidget<ArcadeLevelGame>)) +
               const Offset(2, 2),

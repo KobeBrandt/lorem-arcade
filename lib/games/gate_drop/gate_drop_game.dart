@@ -251,6 +251,10 @@ class GateDropGame extends ArcadeLevelGame
   @override
   bool get isRealTime => true;
 
+  /// The horde waits for the first pour.
+  @override
+  bool get isMoving => pouring || _pouredThisWave;
+
   @override
   bool get hasProgress => _poured;
 

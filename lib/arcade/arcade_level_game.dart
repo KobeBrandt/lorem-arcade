@@ -305,13 +305,14 @@ abstract class ArcadeLevelGame extends FlameGame {
     }
   }
 
-  // Rest: a turn-based game stops drawing while nothing moves.
+  // Rest: a game stops drawing while nothing moves.
 
   /// Set by the shell when it calls [wake] on every touch and key.
   bool mayRest = false;
 
   /// True while something moves that the player must see to its end: a
-  /// slide, a flash, a pending result. Real-time games always move.
+  /// slide, a flash, a pending result. A real-time game moves always,
+  /// unless it says when it waits for the player.
   bool get isMoving => true;
 
   /// True while only a soft glow or pulse plays. It may freeze after a

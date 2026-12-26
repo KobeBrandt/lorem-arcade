@@ -71,6 +71,10 @@ class MooMunchGame extends ArcadeLevelGame with DragCallbacks {
   @override
   bool get isRealTime => true;
 
+  /// The cow waits for the first turn.
+  @override
+  bool get isMoving => board.moving;
+
   @override
   bool get hasProgress => board.moving || carrots > 0;
 

@@ -60,6 +60,10 @@ class MergeMusterGame extends ArcadeLevelGame
   @override
   bool get isRealTime => true;
 
+  /// Planning waits for the player.
+  @override
+  bool get isMoving => run.phase == MusterPhase.battle;
+
   @override
   bool get hasProgress =>
       _touched || run.battleIndex > 0 || run.phase != MusterPhase.plan;

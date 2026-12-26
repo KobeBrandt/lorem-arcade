@@ -185,6 +185,15 @@ class TotterPlay {
 
   bool get hasWind => _windStrength > 0;
 
+  /// Fastest a piece may creep in a tower at rest, in units a second.
+  static const double _restSpeed = 0.05;
+
+  /// True when no piece falls or slides and the goal line is not held.
+  bool get isStill =>
+      falling == null &&
+      hold == 0 &&
+      pieces.every((piece) => piece.speed < _restSpeed);
+
   void _buildBase(BaseKind kind, double width, double slope) {
     final half = width / 2;
     switch (kind) {
