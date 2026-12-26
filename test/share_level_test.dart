@@ -191,10 +191,17 @@ void main() {
       expect(_game(tester).runSeed, 777);
     });
 
-    testWidgets('a run without a seed has no share', (tester) async {
+    testWidgets('a Cog Clash run can be shared', (tester) async {
       final prefs = await _prefs();
       await _pump(tester, prefs, game: ArcadeGame.cogClash, endless: true);
       await _end(tester, const ArcadeResult.ended(3, 'The wall fell'));
+      expect(find.text('Share run'), findsOneWidget);
+    });
+
+    testWidgets('a run without a seed has no share', (tester) async {
+      final prefs = await _prefs();
+      await _pump(tester, prefs, game: ArcadeGame.mooMunch, endless: true);
+      await _end(tester, const ArcadeResult.ended(3, 'Out of time'));
       expect(find.text('Share run'), findsNothing);
     });
   });
