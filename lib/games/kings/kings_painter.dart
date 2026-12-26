@@ -123,6 +123,8 @@ class KingsPainter {
         switch (board.markAt(row, col)) {
           case KingsMark.empty:
             break;
+          case KingsMark.note:
+            _drawNote(canvas, r);
           case KingsMark.cross:
             _drawCross(canvas, r);
             if (board.slipCells.contains(row * n + col)) _drawSlip(canvas, r);
@@ -271,6 +273,17 @@ class KingsPainter {
       ..strokeWidth = max(1.5, r.width * 0.07);
     canvas.drawLine(c.translate(-d, -d), c.translate(d, d), _stroke);
     canvas.drawLine(c.translate(-d, d), c.translate(d, -d), _stroke);
+  }
+
+  /// Size of the dot of a note, as a share of the cell.
+  static const double _noteRadius = 0.11;
+
+  /// A dot: the player noted that no king goes here.
+  void _drawNote(Canvas canvas, Rect r) {
+    _fill
+      ..shader = null
+      ..color = _mark;
+    canvas.drawCircle(r.center, r.width * _noteRadius, _fill);
   }
 
   /// A red ring around a cell a slip crossed out (remix levels), as in

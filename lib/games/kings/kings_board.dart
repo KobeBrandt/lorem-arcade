@@ -1,6 +1,10 @@
 /// What a Kings cell shows. A tap toggles a king; crosses come on their
-/// own on every cell that a standing king rules out.
-enum KingsMark { empty, cross, king }
+/// own on every cell that a standing king rules out, and a note is the
+/// player's own 'no king here'.
+enum KingsMark { empty, note, cross, king }
+
+/// The kings and the notes of a [KingsBoard].
+typedef KingsSnapshot = ({List<bool> kings, Set<int> notes});
 
 /// One Kings puzzle: a [size] x [size] grid split into [size] regions.
 class KingsPuzzle {
@@ -83,20 +87,23 @@ class KingsBoard {
   /// True per cell, row by row, where a king stands.
   final List<bool> _kings;
 
+  /// Cells the player noted as 'no king here'. They never count as a
+  /// mistake and a king can still go down on them.
+  final Set<int> notes = {};
+
   /// Clashing king placements plus kings taken off again.
   int mistakes = 0;
 
   int get size => puzzle.size;
 
   /// King when one stands on the cell, cross when a standing king rules
-  /// the cell out or a slip crossed it, else empty.
+  /// the cell out or a slip crossed it, else the note or empty.
   KingsMark markAt(int row, int col) {
     final index = row * size + col;
     if (_kings[index]) return KingsMark.king;
     if (slipCells.contains(index)) return KingsMark.cross;
-    return kings.any((k) => kingsClash(puzzle, index, k))
-        ? KingsMark.cross
-        : KingsMark.empty;
+    if (kings.any((k) => kingsClash(puzzle, index, k))) return KingsMark.cross;
+    return notes.contains(index) ? KingsMark.note : KingsMark.empty;
   }
 
   int get kingCount => _kings.where((k) => k).length;
@@ -111,11 +118,34 @@ class KingsBoard {
   /// Puts a king on [index] without rules or mistakes. For tests.
   void setKing(int index) => _kings[index] = true;
 
-  /// The kings as they stand, to [restore] later.
-  List<bool> snapshot() => List.of(_kings);
+  /// Puts a note on an open cell or takes it off. False when the cell is
+  /// not open.
+  bool toggleNote(int row, int col) {
+    if (solved || row < 0 || col < 0 || row >= size || col >= size) {
+      return false;
+    }
+    final index = row * size + col;
+    switch (markAt(row, col)) {
+      case KingsMark.king || KingsMark.cross:
+        return false;
+      case KingsMark.empty:
+        notes.add(index);
+      case KingsMark.note:
+        notes.remove(index);
+    }
+    return true;
+  }
+
+  /// The kings and notes as they stand, to [restore] later.
+  KingsSnapshot snapshot() => (kings: List.of(_kings), notes: Set.of(notes));
 
   /// Puts a [snapshot] back. Mistakes and slips stay.
-  void restore(List<bool> kings) => _kings.setAll(0, kings);
+  void restore(KingsSnapshot snapshot) {
+    _kings.setAll(0, snapshot.kings);
+    notes
+      ..clear()
+      ..addAll(snapshot.notes);
+  }
 
   /// Sets one row of the solution right and returns its cell, or null
   /// when every king is right: first a row with a wrong king, else an

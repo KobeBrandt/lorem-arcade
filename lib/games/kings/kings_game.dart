@@ -1,12 +1,14 @@
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../arcade/arcade_level_game.dart';
+import '../../arcade/game_keys.dart';
 import '../../arcade/puzzle_tools.dart';
+import '../../arcade/tool_button.dart';
 import 'kings_board.dart';
 import 'kings_generator.dart';
 import 'kings_painter.dart';
@@ -59,8 +61,49 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
   @override
   void playMove(String move) {
     if (playToolMove(move)) return;
+    if (move.startsWith(_noteMove)) {
+      final index = int.parse(move.substring(_noteMove.length));
+      toggleNote(index ~/ board.size, index % board.size);
+      return;
+    }
     final index = int.parse(move);
     tapCell(index ~/ board.size, index % board.size);
+  }
+
+  /// In front of the cell in the move of a note.
+  static const String _noteMove = 'n';
+
+  /// True while a tap writes a note in place of a king.
+  bool notesOn = false;
+
+  /// Turns the notes on or off.
+  void toggleNotes() {
+    if (!toolsOpen) return;
+    notesOn = !notesOn;
+    setup.sounds.tap();
+    toolsTick.value++;
+  }
+
+  @override
+  Widget buildControls(BuildContext context) => PuzzleToolBar(
+    game: this,
+    leading: (_) => ToolButton(
+      icon: Icons.edit_note_rounded,
+      label: notesOn ? 'Notes on' : 'Notes off',
+      enabled: toolsOpen,
+      selected: notesOn,
+      onPressed: toggleNotes,
+    ),
+  );
+
+  @override
+  List<KeyHelp> get keyHelp => const [KeyHelp('N', 'Notes on or off')];
+
+  @override
+  bool handleKey(LogicalKeyboardKey key, {required bool down}) {
+    if (key != LogicalKeyboardKey.keyN) return false;
+    if (down) toggleNotes();
+    return true;
   }
 
   @override
@@ -68,7 +111,7 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
 
   @override
   void restoreSnapshot(Object snapshot) =>
-      board.restore(snapshot as List<bool>);
+      board.restore(snapshot as KingsSnapshot);
 
   @override
   (int, String)? applyHint() {
@@ -124,7 +167,25 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
     if (!gridRect.contains(p)) return;
     final col = ((p.dx - gridRect.left) / cell).floor();
     final row = ((p.dy - gridRect.top) / cell).floor();
-    tapCell(row, col);
+    _touchCell(row, col);
+  }
+
+  void _touchCell(int row, int col) =>
+      notesOn ? toggleNote(row, col) : tapCell(row, col);
+
+  /// Puts a note on a cell or takes it off. Public for tests.
+  void toggleNote(int row, int col) {
+    if (result.value != null) return;
+    final before = takeSnapshot();
+    if (!board.toggleNote(row, col)) {
+      setup.sounds.blocked();
+      return;
+    }
+    setup.sounds.tap();
+    if (setup.haptics) HapticFeedback.selectionClick();
+    _touched = true;
+    logMove('$_noteMove${row * board.size + col}');
+    remember(before);
   }
 
   /// A tap on the cell at [row], [col]. Public for tests.
@@ -200,10 +261,11 @@ class KingsGame extends ArcadeLevelGame with TapCallbacks, PuzzleTools {
                   board.slipCells.contains(row * board.size + col)
                       ? 'slip, no king'
                       : 'ruled out',
+                KingsMark.note => 'noted, no king',
                 KingsMark.empty => 'empty',
               },
             ].join(', '),
-            onTap: () => tapCell(row, col),
+            onTap: () => _touchCell(row, col),
           ),
     ];
   }
