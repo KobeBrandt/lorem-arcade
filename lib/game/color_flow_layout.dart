@@ -6,6 +6,7 @@ extension _ColorFlowLayout on ColorFlowGame {
     if (_board == null || size.x <= 0) return;
     _placeBoard();
     _computeLayout();
+    wake();
   }
 
   /// Splits the screen in the panel and the board, and zooms the board.

@@ -116,6 +116,55 @@ Future<void> _win(WidgetTester tester, ColorFlowGame game) async {
 }
 
 void main() {
+  /// Frames the screen draws in 3 seconds.
+  Future<int> frames(WidgetTester tester) async {
+    var count = 0;
+    for (var i = 0; i < 30; i++) {
+      if (tester.binding.hasScheduledFrame) count++;
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    return count;
+  }
+
+  group('drawing', () {
+    for (final mode in GameMode.values) {
+      final clock = mode == GameMode.timed || mode == GameMode.rush;
+      testWidgets(
+        '${mode.title} ${clock ? 'goes on' : 'stops'} without a touch',
+        (tester) async {
+          final game = await _open(tester, mode);
+          // Counts from the last block of a belt-full start that landed.
+          var quiet = 0;
+          for (var i = 0; i < 600 && quiet < 130; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            quiet = game.isSettled ? quiet + 1 : 0;
+          }
+          final moves = clock || !game.isSettled;
+          expect(await frames(tester), moves ? greaterThan(0) : 0);
+          _play(game);
+          await tester.pump();
+          expect(tester.binding.hasScheduledFrame, isTrue);
+          await tester.pumpWidget(const SizedBox());
+        },
+        semanticsEnabled: false,
+      );
+    }
+
+    testWidgets('stops behind a result card and goes on after Retry', (
+      tester,
+    ) async {
+      final game = await _open(tester, GameMode.moves);
+      game.status = GameStatus.failed;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(await frames(tester), 0);
+      expect(game.paused, isTrue);
+      game.retryLevel();
+      expect(game.paused, isFalse);
+    }, semanticsEnabled: false);
+  });
+
   group('the win card', () {
     testWidgets('names a new mastery tier and achievement', (tester) async {
       final game = await _open(
