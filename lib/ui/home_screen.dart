@@ -5,6 +5,7 @@ import '../game/game_mode.dart';
 import '../progress.dart';
 import '../settings.dart';
 import 'app_theme.dart';
+import 'day_list_screen.dart';
 import 'game_screen.dart';
 import 'escape_to_go_back.dart';
 import 'glass_page.dart';
@@ -66,6 +67,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       sounds: widget.sounds,
     ),
   );
+
+  /// Every daily puzzle, also of earlier days.
+  Future<void> _openDays() {
+    final today = DateTime.now();
+    return _push(
+      (_) => DayListScreen(
+        title: 'Daily puzzles',
+        today: today,
+        starsOf: widget.progress.dailyStars,
+        onOpen: (day) => _push<void>(
+          (_) => GameScreen(
+            mode: GameMode.daily,
+            earlierDay: dayKey(day) == dayKey(today) ? null : day,
+            progress: widget.progress,
+            settings: widget.settings,
+            sounds: widget.sounds,
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<T?> _push<T>(WidgetBuilder builder) async {
     final result = await Navigator.of(context)
@@ -179,6 +201,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         status: _status(mode, today),
                         onTap: () => _open(mode),
                       ),
+                      if (mode == GameMode.daily) ...[
+                        const SizedBox(height: 8),
+                        GlassButton(
+                          label: 'Earlier days',
+                          onPressed: _openDays,
+                        ),
+                      ],
                       const SizedBox(height: 12),
                     ],
                   ],

@@ -39,9 +39,13 @@ class GameScreen extends StatefulWidget {
     required this.progress,
     required this.settings,
     required this.sounds,
+    this.earlierDay,
   });
 
   final GameMode mode;
+
+  /// The day of an earlier daily puzzle, or null for the one of today.
+  final DateTime? earlierDay;
   final Progress progress;
   final Settings settings;
   final GameSounds sounds;
@@ -51,9 +55,9 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
-  /// The day this screen opened, so a daily puzzle that runs past
+  /// The day of the puzzle. Taken once, so a daily puzzle that runs past
   /// midnight still counts for the day it belongs to.
-  final DateTime _today = DateTime.now();
+  late final DateTime _day = widget.earlierDay ?? DateTime.now();
 
   late final ColorFlowGame _game = _createGame();
   double? _inset;
@@ -115,10 +119,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     return switch (mode) {
       GameMode.daily => ColorFlowGame(
         mode: mode,
-        initialLevel: dailyLevelFor(_today),
-        seed: dayKey(_today),
+        initialLevel: dailyLevelFor(_day),
+        seed: dayKey(_day),
         // Only a game saved for today's puzzle.
-        restoreState: progress.savedState(mode, _today),
+        restoreState: progress.savedState(mode, _day),
         style: style,
         sounds: sounds,
         haptics: haptics,
@@ -154,7 +158,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       _ => ColorFlowGame(
         mode: mode,
         initialLevel: progress.level(mode),
-        restoreState: progress.savedState(mode, _today),
+        restoreState: progress.savedState(mode, _day),
         savedLevel: _savedLevel,
         style: style,
         sounds: sounds,
@@ -244,14 +248,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// The unfinished game of [level]: only the level reached has one.
   Map<String, Object?>? _savedLevel(int level) =>
       level == widget.progress.level(widget.mode)
-      ? widget.progress.savedState(widget.mode, _today)
+      ? widget.progress.savedState(widget.mode, _day)
       : null;
 
   /// Whether the saved game belongs to the level on screen. Only the
   /// level reached is saved: playing an earlier one again leaves it be.
+  /// An earlier daily puzzle does not replace the one of today.
   bool get _ownsSave =>
-      !widget.mode.hasLevels ||
-      _game.level >= widget.progress.level(widget.mode);
+      widget.earlierDay == null &&
+      (!widget.mode.hasLevels ||
+          _game.level >= widget.progress.level(widget.mode));
 
   void _clearState() {
     if (_ownsSave) widget.progress.clearGameState(widget.mode);
@@ -368,7 +374,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       widget.progress.clearGameState(mode);
       return;
     }
-    widget.progress.saveGameState(mode, _game.saveState(), _today);
+    widget.progress.saveGameState(mode, _game.saveState(), _day);
   }
 
   void _resume() {
@@ -405,10 +411,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _saveDailyWin(LevelResult result) async {
     final progress = widget.progress;
     await Future.wait([
-      progress.recordDailyStars(_today, result.stars),
-      progress.markDailySolved(_today),
+      progress.recordDailyStars(_day, result.stars),
+      if (_ownsSave) progress.markDailySolved(_day),
       progress.recordTime(GameMode.daily, result.seconds),
-      progress.clearGameState(GameMode.daily),
+      if (_ownsSave) progress.clearGameState(GameMode.daily),
     ]);
   }
 
@@ -496,7 +502,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   Future<void> _shareDaily() async {
     final messenger = ScaffoldMessenger.of(context);
-    final text = dailyShareText(_today, _lastResult?.taps ?? 0);
+    final text = dailyShareText(_day, _lastResult?.taps ?? 0);
     try {
       await SharePlus.instance.share(ShareParams(text: text));
     } on Exception {
@@ -515,7 +521,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       case GameMode.daily:
         return LevelCompleteScreen(
           celebration: celebration,
-          pill: weekdayNames[_today.weekday - 1],
+          pill: weekdayNames[_day.weekday - 1],
           title: 'Daily solved',
           message: 'Nicely sorted.$_unlockLines',
           stars: _lastResult?.stars,
@@ -713,7 +719,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       onRestart: _requestRestart,
       onRules: _openTutorial,
       onPause: widget.mode.isRealTime ? _pauseFromButton : null,
-      day: _today,
+      day: _day,
       onHeight: (height) => game.hudHeight = wide ? 0 : height,
       onPickLevel: widget.mode.hasLevels ? _pickLevel : null,
     );
