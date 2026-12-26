@@ -625,6 +625,21 @@ void main() {
   });
 
   group('coin timing', () {
+    test('the seed of an endless run picks its offers', () {
+      List<String> offers(int? seed) => [
+        for (final offer in CogClashGame.endless(
+          _setup(1, null),
+          runSeed: seed,
+        ).shop.offers)
+          '$offer ${offer.price}',
+      ];
+      final runs = {for (var seed = 0; seed < 9; seed++) '${offers(seed)}'};
+      expect(runs.length, greaterThan(1));
+      expect(offers(7), offers(7));
+      final game = CogClashGame.endless(_setup(1, null));
+      expect(game.runSeed, isNotNull);
+    });
+
     test('interest is 1 coin per 5 kept, at most 3', () {
       expect(CogShop.interestFor(0), 0);
       expect(CogShop.interestFor(4), 0);
