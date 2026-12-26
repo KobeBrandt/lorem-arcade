@@ -6,6 +6,7 @@ import 'package:lorem_arcade/audio/music_player.dart';
 import 'package:lorem_arcade/audio/music_synth.dart';
 import 'package:lorem_arcade/audio/music_track.dart';
 import 'package:lorem_arcade/settings.dart';
+import 'package:lorem_arcade/ui/music_section.dart';
 import 'package:lorem_arcade/ui/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,6 +50,12 @@ class _FakeOutput implements MusicOutput {
 /// A tiny stand-in WAV per track, so player tests skip real synthesis.
 Future<Uint8List> _fakeRender(MusicTrack track) async =>
     Uint8List(track.index + 1);
+
+/// The slider of the music, not the one of the sounds.
+final Finder _musicVolume = find.descendant(
+  of: find.byType(MusicSection),
+  matching: find.byType(Slider),
+);
 
 void main() {
   group('MusicTrack', () {
@@ -265,7 +272,7 @@ void main() {
       tester,
     ) async {
       final settings = await pumpScreen(tester, 0);
-      final slider = find.byType(Slider);
+      final slider = _musicVolume;
       expect(tester.widget<Slider>(slider).onChanged, isNull);
       await tester.tap(find.text('Soft pad'));
       await tester.pump();

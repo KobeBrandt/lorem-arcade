@@ -4,11 +4,7 @@ import '../audio/music_track.dart';
 import '../settings.dart';
 import 'app_theme.dart';
 import 'glass_page.dart';
-
-/// Number of volume steps on the music slider (5% each).
-const int _volumeSteps = 20;
-
-const double _percent = 100;
+import 'volume_slider.dart';
 
 /// The Music setting: Off or a track (locked ones show their star cost)
 /// and the music volume.
@@ -34,7 +30,11 @@ class MusicSection extends StatelessWidget {
           onTap: () => settings.selectMusic(null, stars),
         ),
         for (final track in MusicTrack.values) _trackOption(track, selected),
-        _VolumeSlider(settings: settings, enabled: selected != null),
+        VolumeSlider(
+          label: 'Music volume',
+          value: settings.musicVolume,
+          onChanged: selected == null ? null : settings.setMusicVolume,
+        ),
       ],
     );
   }
@@ -109,46 +109,6 @@ class _MusicOption extends StatelessWidget {
           onTap: locked ? null : onTap,
           contentPadding: const EdgeInsets.symmetric(horizontal: 20),
         ),
-      ),
-    );
-  }
-}
-
-/// Music volume, in 5% steps; greyed out while music is off.
-class _VolumeSlider extends StatelessWidget {
-  const _VolumeSlider({required this.settings, required this.enabled});
-
-  final Settings settings;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final volume = settings.musicVolume;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 8, 4),
-      child: Row(
-        children: [
-          const ExcludeSemantics(
-            child: Icon(Icons.volume_down_rounded, color: AppColors.text),
-          ),
-          Expanded(
-            // Merged, or the slider is an item of its own without a name.
-            child: MergeSemantics(
-              child: Semantics(
-                label: 'Music volume',
-                child: Slider(
-                  value: volume,
-                  divisions: _volumeSteps,
-                  onChanged: enabled ? settings.setMusicVolume : null,
-                  semanticFormatterCallback: (value) =>
-                      '${(value * _percent).round()}%',
-                  activeColor: AppColors.accentMint,
-                  inactiveColor: AppColors.glassStrong,
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -17,6 +17,9 @@ class SoundPlayer implements GameSounds {
   /// When false, every method does nothing.
   bool enabled = true;
 
+  /// Volume of every sound, 0..1.
+  double volume = 1;
+
   /// Called when a longer sound (a completion, win or fail) starts, so the
   /// background music can make room for it.
   VoidCallback? onLongSound;
@@ -199,7 +202,7 @@ class SoundPlayer implements GameSounds {
 
   void _startPool(AudioPool? pool, {double volume = 1.0}) {
     if (pool == null) return;
-    _guard(() => pool.start(volume: volume));
+    _guard(() => pool.start(volume: volume * this.volume));
   }
 
   void _play(String file) {
@@ -212,7 +215,11 @@ class SoundPlayer implements GameSounds {
       // Android never says when a low-latency sound ends.
       Timer(_oneShotLife, () => _guard(player.dispose));
       await player.setAudioContext(gameAudioContext());
-      await player.play(AssetSource(file), mode: PlayerMode.lowLatency);
+      await player.play(
+        AssetSource(file),
+        volume: volume,
+        mode: PlayerMode.lowLatency,
+      );
       return null;
     });
   }

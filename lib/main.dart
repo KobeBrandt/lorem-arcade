@@ -37,11 +37,15 @@ Future<void> main() async {
   // data is dropped.
   await AchievementBook(progress).migrate();
   final sounds = await SoundPlayer.load();
-  sounds.enabled = settings.sound;
+  sounds
+    ..enabled = settings.sound
+    ..volume = settings.soundVolume;
   unawaited(sounds.setPack(settings.soundPackFor(progress.totalStars)));
   // Keep the player in step with the sound toggle and sound pack.
   settings.addListener(() {
-    sounds.enabled = settings.sound;
+    sounds
+      ..enabled = settings.sound
+      ..volume = settings.soundVolume;
     unawaited(sounds.setPack(settings.soundPackFor(progress.totalStars)));
   });
   _startMusic(settings, progress, sounds);
