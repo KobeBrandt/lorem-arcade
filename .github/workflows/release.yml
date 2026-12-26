@@ -68,19 +68,31 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
 
-      - run: flutter build apk --release
+      # Phones and tablets have an ARM processor. The copy for PC processors
+      # is a third of the size, so it goes in a file of its own. Not
+      # --split-per-abi: that changes the version codes.
+      - name: Build the APKs
+        run: |
+          build() {
+            flutter build apk --release --target-platform "$1"
+            cp build/app/outputs/flutter-apk/app-release.apk "$2"
+          }
+          build android-arm,android-arm64 \
+            "lorem-arcade-${GITHUB_REF_NAME}.apk"
+          build android-arm,android-arm64,android-x64 \
+            "lorem-arcade-${GITHUB_REF_NAME}-all-devices.apk"
 
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" android/key.properties
 
-      - name: Name the APK
-        run: |
-          cp build/app/outputs/flutter-apk/app-release.apk \
-            "lorem-arcade-${GITHUB_REF_NAME}.apk"
-
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
-          files: lorem-arcade-${{ github.ref_name }}.apk
+          files: |
+            lorem-arcade-${{ github.ref_name }}.apk
+            lorem-arcade-${{ github.ref_name }}-all-devices.apk
+          body: |
+            **Phone or tablet:** `lorem-arcade-${{ github.ref_name }}.apk`
+            **Chromebook or emulator with a PC processor:** `lorem-arcade-${{ github.ref_name }}-all-devices.apk`
           fail_on_unmatched_files: true
           generate_release_notes: true

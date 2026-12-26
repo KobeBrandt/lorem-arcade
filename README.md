@@ -390,7 +390,7 @@ the same tray, one after the other; the higher score wins.
   a one-off that does not move your level, and its stars count only when
   you already reached that level. Codes ignore case, read O as 0 and I or L
   as 1, and the last two characters catch typos. No network needed.
-- Sound effects and haptics, both can be turned off.
+- Sound effects and vibration, both can be turned off.
 - Calm background music, off until you pick a track in Settings: Soft pad is
   free, Lo-fi pluck (140 stars), Gentle chiptune (320) and Night bells (550)
   unlock with stars. The short loops are made in code on the phone, so they
@@ -441,7 +441,7 @@ for left-handed players). These keys work on every device with a keyboard:
 
 ## Install
 
-Download the latest APK from the
+Download the latest APK (the one without `all-devices` in its name) from the
 [Releases](https://github.com/KobeBrandt/lorem-arcade/releases) page and open
 it on your Android phone (you may need to allow installs from your browser or
 file manager). Needs Android 7.0 (API 24) or newer.
@@ -467,7 +467,7 @@ flutter analyze
 Build a release APK:
 
 ```bash
-flutter build apk --release
+flutter build apk --release --target-platform android-arm,android-arm64
 ```
 
 ### Release signing
@@ -485,7 +485,9 @@ an update signed with a different key.
 ### Releases
 
 Pushing a tag like `v0.8.0` runs the analyzer and the tests on GitHub
-Actions, then builds a signed release APK and puts it on the Releases page.
+Actions, then builds two signed APKs and puts them on the Releases page: the normal
+one for phones and tablets, and a larger `all-devices` one that also runs on
+Chromebooks and emulators with a PC processor.
 A failed test stops the release. The job needs four repository secrets:
 
 - `ANDROID_KEYSTORE_BASE64`: the keystore file, base64 encoded
