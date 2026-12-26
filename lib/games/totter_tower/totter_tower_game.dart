@@ -104,6 +104,10 @@ class TotterTowerGame extends ArcadeLevelGame
   @override
   bool get isRealTime => true;
 
+  /// Without wind, a tower at rest waits for the next drop.
+  @override
+  bool get isMoving => play.hasWind || !play.isStill;
+
   @override
   int? get runSeed => endless ? play.seed : null;
 

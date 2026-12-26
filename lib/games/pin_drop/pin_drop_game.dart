@@ -95,6 +95,10 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
   @override
   bool get isRealTime => true;
 
+  /// A settled vault waits for the next pin.
+  @override
+  bool get isMoving => !vault.settled || _endLeft != null;
+
   @override
   bool get hasProgress => vault.pins.any((p) => p.pulled);
 

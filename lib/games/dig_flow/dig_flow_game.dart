@@ -73,6 +73,10 @@ class DigFlowGame extends ArcadeLevelGame
   @override
   bool get isRealTime => true;
 
+  /// Settled sand behind a closed valve waits for a finger.
+  @override
+  bool get isMoving => opened || !grid.settled;
+
   @override
   bool get hasProgress => dug > 0 || opened;
 

@@ -199,6 +199,10 @@ class DouseGame extends ArcadeLevelGame with DragCallbacks, SideKeys {
   @override
   bool get isRealTime => true;
 
+  /// The water waits for the first drag.
+  @override
+  bool get isMoving => started;
+
   @override
   bool get hasProgress => started;
 

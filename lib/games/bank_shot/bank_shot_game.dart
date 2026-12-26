@@ -129,6 +129,10 @@ class BankShotGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
   @override
   bool get isRealTime => true;
 
+  /// The table waits for the next shot.
+  @override
+  bool get isMoving => table.moving;
+
   @override
   bool get hasProgress => shotsUsed > 0;
 

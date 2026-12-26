@@ -102,6 +102,11 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
   @override
   bool get isRealTime => true;
 
+  /// While lines are drawn only the spout and the stars glow.
+  @override
+  bool get isMoving =>
+      phase.value == InkPhase.running || phase.value == InkPhase.won;
+
   @override
   bool get hasProgress => strokes.isNotEmpty;
 
