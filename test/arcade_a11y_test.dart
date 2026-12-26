@@ -115,6 +115,7 @@ void main() {
       final game = await _pump(tester, prefs);
       game.result.value = const ArcadeResult.lost('The belt jammed');
       await tester.pump();
+      await tester.pump(ArcadeLevelScreen.lossTime);
       await tester.pump(const Duration(milliseconds: 500));
       expect(
         find.bySemanticsLabel('Level 1 failed. The belt jammed.'),

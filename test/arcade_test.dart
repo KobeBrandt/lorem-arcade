@@ -210,6 +210,7 @@ void main() {
         'Belt full',
       );
       await tester.pump();
+      await tester.pump(ArcadeLevelScreen.lossTime);
       await tester.pump(const Duration(milliseconds: 500));
     }
 
