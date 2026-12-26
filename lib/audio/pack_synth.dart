@@ -26,7 +26,7 @@ Map<String, Uint8List> buildPackSounds(SoundPack pack) {
   };
 }
 
-/// One pack's take on every sound. Lengths and peaks match the classic
+/// One pack's take on every sound. Lengths and loudness match the classic
 /// sounds so the game feels the same, only the timbre changes.
 abstract class _PackVoice {
   Float64List tap();
@@ -58,7 +58,12 @@ class _ChiptuneVoice extends _PackVoice {
       osc: _lead,
       envelope: (t) => math.exp(-t * 60),
     );
-    return _packFinish(out, peak: 0.35, fadeIn: 0.001, fadeOut: 0.008);
+    return _packFinish(
+      out,
+      loudness: Loudness.tap,
+      fadeIn: 0.001,
+      fadeOut: 0.008,
+    );
   }
 
   @override
@@ -78,7 +83,12 @@ class _ChiptuneVoice extends _PackVoice {
       }
       out[i] = value * math.sin(math.pi * progress);
     }
-    return _packFinish(out, peak: 0.22, fadeIn: 0.01, fadeOut: 0.02);
+    return _packFinish(
+      out,
+      loudness: Loudness.whoosh,
+      fadeIn: 0.01,
+      fadeOut: 0.02,
+    );
   }
 
   @override
@@ -90,7 +100,12 @@ class _ChiptuneVoice extends _PackVoice {
       osc: _square,
       envelope: (t) => math.exp(-t * 20),
     );
-    return _packFinish(out, peak: 0.45, fadeIn: 0.003, fadeOut: 0.02);
+    return _packFinish(
+      out,
+      loudness: Loudness.blocked,
+      fadeIn: 0.003,
+      fadeOut: 0.02,
+    );
   }
 
   @override
@@ -109,7 +124,12 @@ class _ChiptuneVoice extends _PackVoice {
         envelope: (t) => last ? math.exp(-t * 6) : 1,
       );
     }
-    return _packFinish(out, peak: maxPeak, fadeIn: 0.002, fadeOut: 0.04);
+    return _packFinish(
+      out,
+      loudness: Loudness.complete,
+      fadeIn: 0.002,
+      fadeOut: 0.04,
+    );
   }
 
   @override
@@ -134,7 +154,12 @@ class _ChiptuneVoice extends _PackVoice {
       osc: _lead,
       envelope: (t) => math.exp(-t * 4),
     );
-    return _packFinish(out, peak: maxPeak, fadeIn: 0.002, fadeOut: 0.06);
+    return _packFinish(
+      out,
+      loudness: Loudness.win,
+      fadeIn: 0.002,
+      fadeOut: 0.06,
+    );
   }
 
   @override
@@ -154,7 +179,12 @@ class _ChiptuneVoice extends _PackVoice {
       osc: _square,
       envelope: (t) => math.exp(-t * 4),
     );
-    return _packFinish(out, peak: 0.42, fadeIn: 0.002, fadeOut: 0.04);
+    return _packFinish(
+      out,
+      loudness: Loudness.fail,
+      fadeIn: 0.002,
+      fadeOut: 0.04,
+    );
   }
 }
 
@@ -163,7 +193,12 @@ class _BellsVoice extends _PackVoice {
   Float64List tap() {
     final out = _packBuffer(0.04);
     _addBell(out, 0, 2093, decay: 60);
-    return _packFinish(out, peak: 0.35, fadeIn: 0.001, fadeOut: 0.008);
+    return _packFinish(
+      out,
+      loudness: Loudness.tap,
+      fadeIn: 0.001,
+      fadeOut: 0.008,
+    );
   }
 
   @override
@@ -174,7 +209,12 @@ class _BellsVoice extends _PackVoice {
     for (var n = 0; n < chimes.length; n++) {
       _addBell(out, n * 0.035, chimes[n], decay: 18, gain: 1 - n * 0.12);
     }
-    return _packFinish(out, peak: 0.22, fadeIn: 0.01, fadeOut: 0.02);
+    return _packFinish(
+      out,
+      loudness: Loudness.whoosh,
+      fadeIn: 0.01,
+      fadeOut: 0.02,
+    );
   }
 
   @override
@@ -187,7 +227,12 @@ class _BellsVoice extends _PackVoice {
           math.sin(2 * math.pi * 320 * t) * math.exp(-t * 40) +
           0.5 * math.sin(2 * math.pi * 320 * 2.3 * t) * math.exp(-t * 70);
     }
-    return _packFinish(out, peak: 0.45, fadeIn: 0.003, fadeOut: 0.02);
+    return _packFinish(
+      out,
+      loudness: Loudness.blocked,
+      fadeIn: 0.003,
+      fadeOut: 0.02,
+    );
   }
 
   @override
@@ -197,7 +242,12 @@ class _BellsVoice extends _PackVoice {
     for (var n = 0; n < notes.length; n++) {
       _addBell(out, n * 0.03, notes[n], decay: 6, gain: n == 3 ? 0.4 : 1);
     }
-    return _packFinish(out, peak: maxPeak, fadeIn: 0.002, fadeOut: 0.04);
+    return _packFinish(
+      out,
+      loudness: Loudness.complete,
+      fadeIn: 0.002,
+      fadeOut: 0.04,
+    );
   }
 
   @override
@@ -207,7 +257,12 @@ class _BellsVoice extends _PackVoice {
       _addBell(out, n * 0.1, _winNotes[n], decay: n == 3 ? 3.5 : 6);
     }
     _addBell(out, 0.3, 1318.51, decay: 4, gain: 0.5);
-    return _packFinish(out, peak: maxPeak, fadeIn: 0.002, fadeOut: 0.06);
+    return _packFinish(
+      out,
+      loudness: Loudness.win,
+      fadeIn: 0.002,
+      fadeOut: 0.06,
+    );
   }
 
   @override
@@ -215,7 +270,12 @@ class _BellsVoice extends _PackVoice {
     final out = _packBuffer(0.5);
     _addBell(out, 0, _failNotes[0], decay: 6);
     _addBell(out, 0.25, _failNotes[1], decay: 6);
-    return _packFinish(out, peak: 0.42, fadeIn: 0.002, fadeOut: 0.04);
+    return _packFinish(
+      out,
+      loudness: Loudness.fail,
+      fadeIn: 0.002,
+      fadeOut: 0.04,
+    );
   }
 
   /// Adds a struck bell at [start] seconds: a few inharmonic partials,
@@ -262,7 +322,12 @@ class _SynthVoice extends _PackVoice {
       envelope: (t) => math.exp(-t * 70),
     );
     _lowpass(out, (t) => 4000);
-    return _packFinish(out, peak: 0.35, fadeIn: 0.001, fadeOut: 0.008);
+    return _packFinish(
+      out,
+      loudness: Loudness.tap,
+      fadeIn: 0.001,
+      fadeOut: 0.008,
+    );
   }
 
   @override
@@ -283,7 +348,12 @@ class _SynthVoice extends _PackVoice {
       band += f * high;
       out[i] = band * math.sin(math.pi * progress);
     }
-    return _packFinish(out, peak: 0.22, fadeIn: 0.01, fadeOut: 0.02);
+    return _packFinish(
+      out,
+      loudness: Loudness.whoosh,
+      fadeIn: 0.01,
+      fadeOut: 0.02,
+    );
   }
 
   @override
@@ -291,12 +361,17 @@ class _SynthVoice extends _PackVoice {
     final out = _packBuffer(0.12);
     _render(
       out,
-      frequency: (t) => 70 + 60 * math.exp(-t * 30),
+      frequency: (t) => 190 + 60 * math.exp(-t * 30),
       osc: _wide,
       envelope: (t) => math.exp(-t * 25),
     );
-    _lowpass(out, (t) => 300 + 1500 * math.exp(-t * 40));
-    return _packFinish(out, peak: 0.45, fadeIn: 0.003, fadeOut: 0.02);
+    _lowpass(out, (t) => 1500 + 1500 * math.exp(-t * 40));
+    return _packFinish(
+      out,
+      loudness: Loudness.blocked,
+      fadeIn: 0.003,
+      fadeOut: 0.02,
+    );
   }
 
   @override
@@ -313,7 +388,12 @@ class _SynthVoice extends _PackVoice {
     }
     // Filter envelope: a bright pluck that mellows out.
     _lowpass(out, (t) => 700 + 4500 * math.exp(-t * 12));
-    return _packFinish(out, peak: maxPeak, fadeIn: 0.002, fadeOut: 0.04);
+    return _packFinish(
+      out,
+      loudness: Loudness.complete,
+      fadeIn: 0.002,
+      fadeOut: 0.04,
+    );
   }
 
   @override
@@ -333,7 +413,12 @@ class _SynthVoice extends _PackVoice {
       );
     }
     _lowpass(out, (t) => 3500);
-    return _packFinish(out, peak: maxPeak, fadeIn: 0.002, fadeOut: 0.06);
+    return _packFinish(
+      out,
+      loudness: Loudness.win,
+      fadeIn: 0.002,
+      fadeOut: 0.06,
+    );
   }
 
   @override
@@ -347,7 +432,12 @@ class _SynthVoice extends _PackVoice {
       envelope: (t) => math.min(1.0, t / 0.02) * math.exp(-t * 3),
     );
     _lowpass(out, (t) => 1600 - 1000 * t);
-    return _packFinish(out, peak: 0.42, fadeIn: 0.002, fadeOut: 0.04);
+    return _packFinish(
+      out,
+      loudness: Loudness.fail,
+      fadeIn: 0.002,
+      fadeOut: 0.04,
+    );
   }
 }
 
@@ -356,22 +446,19 @@ typedef _Oscillator = double Function(double phase, double frequency);
 Float64List _packBuffer(double seconds) =>
     Float64List((seconds * packSampleRate).round());
 
-/// [_finish] for pack sounds: fade times are given in seconds at
-/// [packSampleRate].
+/// [_finish] for pack sounds.
 Float64List _packFinish(
   Float64List samples, {
-  required double peak,
+  required double loudness,
   required double fadeIn,
   required double fadeOut,
-}) {
-  const scale = packSampleRate / sampleRate;
-  return _finish(
-    samples,
-    peak: peak,
-    fadeIn: fadeIn * scale,
-    fadeOut: fadeOut * scale,
-  );
-}
+}) => _finish(
+  samples,
+  loudness: loudness,
+  fadeIn: fadeIn,
+  fadeOut: fadeOut,
+  rate: packSampleRate,
+);
 
 /// Adds one note to [out] from [start] seconds, for [length] seconds (to
 /// the end when null), with a short release so a cut note never clicks.
