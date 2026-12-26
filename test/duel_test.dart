@@ -8,7 +8,11 @@ import 'package:lorem_arcade/arcade/duel_catalog.dart';
 import 'package:lorem_arcade/arcade/duel_screen.dart';
 import 'package:lorem_arcade/arcade/level_cache.dart';
 import 'package:lorem_arcade/arcade/level_spinner.dart';
+import 'package:lorem_arcade/arcade/play_clock.dart';
+import 'package:lorem_arcade/arcade/puzzle_tools.dart';
 import 'package:lorem_arcade/games/glow_town/glow_town_game.dart';
+import 'package:lorem_arcade/games/kings/kings_game.dart';
+import 'package:lorem_arcade/games/loop_turn/loop_turn_game.dart';
 import 'package:lorem_arcade/progress.dart';
 import 'package:lorem_arcade/settings.dart';
 import 'package:lorem_arcade/ui/arcade_mode_screen.dart';
@@ -64,14 +68,36 @@ Future<int> _framesIn(WidgetTester tester, int seconds) async {
   return frames;
 }
 
+const List<ArcadeGame> _logicGames = [
+  ArcadeGame.kings,
+  ArcadeGame.shikaku,
+  ArcadeGame.isleLink,
+  ArcadeGame.loopTurn,
+];
+
+/// Plays [seconds] without a touch, then solves the board.
+Future<void> _solveAfter(WidgetTester tester, int seconds) async {
+  await _startTurn(tester);
+  await _framesIn(tester, seconds);
+  _game(tester)
+    ..wake()
+    ..result.value = const ArcadeResult.won(3);
+  await tester.pump();
+}
+
 void main() {
-  test('Glow Town, Glyph Glow and Spoke Spin have a two-player mode', () {
+  test('the logic games, Glow Town and Spoke Spin have a two-player mode', () {
     expect(
       [
         for (final g in ArcadeGame.values)
           if (g.hasDuel) g,
       ],
-      [ArcadeGame.glyphGlow, ArcadeGame.spokeSpin, ArcadeGame.glowTown],
+      unorderedEquals([
+        ..._logicGames,
+        ArcadeGame.glyphGlow,
+        ArcadeGame.spokeSpin,
+        ArcadeGame.glowTown,
+      ]),
     );
   });
 
@@ -208,6 +234,52 @@ void main() {
       // A screen reader keeps the game awake.
     }, semanticsEnabled: false);
   }
+
+  for (final game in _logicGames) {
+    testWidgets('${game.title}: as many slips, so the quicker one wins', (
+      tester,
+    ) async {
+      final prefs = await _prefs();
+      await _openDuel(tester, prefs, game);
+      await _startTurn(tester);
+      final first = _game(tester);
+      expect(find.textContaining('Hint'), findsNothing);
+      (first as PuzzleTools).hint();
+      expect(first.hintsUsed, 0);
+      first.result.value = const ArcadeResult.won(3);
+      await tester.pump();
+      // The board rests while player 2 thinks, but the clock goes on.
+      await _solveAfter(tester, 30);
+      expect(_game(tester).setup.level, first.setup.level);
+      final time = (_game(tester) as PlayClock).playTime;
+      expect(time, closeTo(30, 1));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Player 1 wins'), findsOneWidget);
+      expect(find.textContaining('Player 2: 0 '), findsOneWidget);
+      expect(prefs.getKeys(), isEmpty);
+    }, semanticsEnabled: false);
+  }
+
+  testWidgets('time in a pause does not count', (tester) async {
+    await _openDuel(tester, await _prefs(), ArcadeGame.kings);
+    await _startTurn(tester);
+    await _framesIn(tester, 5);
+    final game = _game(tester) as KingsGame;
+    expect(game.isResting, isTrue);
+    game.pauseEngine();
+    final before = game.playTime;
+    await _framesIn(tester, 20);
+    game.resumeEngine();
+    expect(game.playTime, before);
+    expect(before, closeTo(5, 1));
+  }, semanticsEnabled: false);
+
+  test('taps count against a player in Loop Turn', () {
+    final game = LoopTurnGame(
+      ArcadeSetup(level: 9, style: BlockTheme.values.first.style),
+    )..tapCell(0, 0);
+    expect(game.turnScore.summary, startsWith('${game.board.taps} tap'));
+  });
 
   testWidgets('leaving a running match asks first', (tester) async {
     final prefs = await _prefs();

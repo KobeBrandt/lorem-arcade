@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/finger_drags.dart';
 import '../../arcade/puzzle_tools.dart';
+import '../../arcade/pass_and_play.dart';
+import '../../arcade/play_clock.dart';
 import 'isle_link_board.dart';
 import 'isle_link_generator.dart';
 import 'isle_link_painter.dart';
@@ -26,7 +28,8 @@ import 'isle_link_painter.dart';
 /// Levels are endless; [generateIsleLinkPuzzle] builds each from its
 /// level number, so the same level is always the same puzzle.
 class IsleLinkGame extends ArcadeLevelGame
-    with DragCallbacks, FingerDrags, TapCallbacks, PuzzleTools {
+    with DragCallbacks, FingerDrags, TapCallbacks, PuzzleTools, PlayClock
+    implements TurnGame {
   IsleLinkGame(ArcadeSetup setup)
     : this.withPuzzle(setup, isleLinkPuzzles.of(setup.level));
 
@@ -76,6 +79,10 @@ class IsleLinkGame extends ArcadeLevelGame
 
   @override
   bool get hasProgress => _touched;
+
+  @override
+  TurnScore get turnScore =>
+      SolveRun.timed(slips: board.mistakes, seconds: playTime, word: 'mistake');
 
   @override
   bool get canResume => true;

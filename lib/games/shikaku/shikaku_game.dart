@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/finger_drags.dart';
 import '../../arcade/puzzle_tools.dart';
+import '../../arcade/pass_and_play.dart';
+import '../../arcade/play_clock.dart';
 import 'shikaku_board.dart';
 import 'shikaku_levels.dart';
 import 'shikaku_painter.dart';
@@ -23,7 +25,8 @@ import 'shikaku_painter.dart';
 ///
 /// Stars come from the mistakes, see [shikakuStars].
 class ShikakuGame extends ArcadeLevelGame
-    with DragCallbacks, FingerDrags, TapCallbacks, PuzzleTools {
+    with DragCallbacks, FingerDrags, TapCallbacks, PuzzleTools, PlayClock
+    implements TurnGame {
   ShikakuGame(super.setup) : puzzle = buildShikakuPuzzle(setup.level) {
     board = ShikakuBoard(puzzle);
     _updateStatus();
@@ -55,6 +58,10 @@ class ShikakuGame extends ArcadeLevelGame
 
   @override
   bool get hasProgress => board.drawn > 0;
+
+  @override
+  TurnScore get turnScore =>
+      SolveRun.timed(slips: board.mistakes, seconds: playTime, word: 'mistake');
 
   @override
   bool get canResume => true;

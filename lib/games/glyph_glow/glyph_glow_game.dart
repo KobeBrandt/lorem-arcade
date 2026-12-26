@@ -10,6 +10,7 @@ import '../../arcade/arcade_level_game.dart';
 import '../../arcade/finger_drags.dart';
 import '../../ui/color_symbol.dart';
 import '../../arcade/pass_and_play.dart';
+import '../../arcade/play_clock.dart';
 import 'glyph_glow_controls.dart';
 import 'glyph_glow_generator.dart';
 import 'glyph_glow_model.dart';
@@ -34,7 +35,7 @@ int glyphPaletteIndex(int ink) => glyphInkPalette[(ink - 1) % glyphMaxInks];
 /// In a two-player match both players light the same picture: fewer
 /// slips win and [playTime] breaks a tie, see [turnScore].
 class GlyphGlowGame extends ArcadeLevelGame
-    with DragCallbacks, FingerDrags, TapCallbacks
+    with DragCallbacks, FingerDrags, TapCallbacks, PlayClock
     implements TurnGame {
   GlyphGlowGame(super.setup)
     : board = GlyphBoard(buildGlyphPuzzle(setup.level)) {
@@ -67,10 +68,6 @@ class GlyphGlowGame extends ArcadeLevelGame
   /// How fast the glow of a fresh mark fades (per second).
   static const double _glowFade = 3;
 
-  /// Longest frame counted in [playTime], in seconds, so a hitch after
-  /// the app comes back does not add time.
-  static const double _longestFrame = 1;
-
   final GlyphBoard board;
   final GlyphGlowPainter _painter = GlyphGlowPainter();
 
@@ -83,10 +80,6 @@ class GlyphGlowGame extends ArcadeLevelGame
 
   /// Real time since the start, for the win shimmer.
   double clock = 0;
-
-  /// Seconds spent on the puzzle until it was solved. It stops while the
-  /// game is paused; two-player matches compare it.
-  double playTime = 0;
 
   /// The last marked cell index and its glow, fading from 1 to 0.
   int? lastMarked;
@@ -409,7 +402,6 @@ class GlyphGlowGame extends ArcadeLevelGame
     super.update(dt);
     final step = min(dt, 0.1);
     clock += step;
-    if (result.value == null) playTime += min(dt, _longestFrame);
     if (markGlow > 0) markGlow = max(0, markGlow - step * _glowFade);
   }
 

@@ -1,5 +1,9 @@
 import '../games/glow_town/glow_town_game.dart';
 import '../games/glyph_glow/glyph_glow_game.dart';
+import '../games/isle_link/isle_link_game.dart';
+import '../games/kings/kings_game.dart';
+import '../games/loop_turn/loop_turn_game.dart';
+import '../games/shikaku/shikaku_game.dart';
 import '../games/spoke_spin/spoke_spin_game.dart';
 import 'arcade_catalog.dart';
 import 'arcade_level_game.dart';
@@ -85,6 +89,38 @@ extension ArcadeDuel on ArcadeGame {
       firstLevel: 4,
       lastLevel: 18,
       puzzle: 'picture',
+    ),
+    ArcadeGame.kings => const TurnDuelPlan(
+      about: 'Two players place the same kings, one after the other. Fewer mistakes win; time breaks a tie.',
+      rule: 'Fewer mistakes win; with as many mistakes, the quicker one wins.',
+      create: KingsGame.new,
+      firstLevel: 9,
+      lastLevel: 24,
+      puzzle: 'board',
+    ),
+    ArcadeGame.shikaku => const TurnDuelPlan(
+      about: 'Two players split the same grid, one after the other. Fewer mistakes win; time breaks a tie.',
+      rule: 'Fewer mistakes win; with as many mistakes, the quicker one wins.',
+      create: ShikakuGame.new,
+      firstLevel: 9,
+      lastLevel: 24,
+      puzzle: 'grid',
+    ),
+    ArcadeGame.isleLink => const TurnDuelPlan(
+      about: 'Two players link the same islands, one after the other. Fewer mistakes win; time breaks a tie.',
+      rule: 'Fewer mistakes win; with as many mistakes, the quicker one wins.',
+      create: IsleLinkGame.new,
+      firstLevel: 9,
+      lastLevel: 24,
+      puzzle: 'map',
+    ),
+    ArcadeGame.loopTurn => const TurnDuelPlan(
+      about: 'Two players close the same loops, one after the other. Fewer taps win; time breaks a tie.',
+      rule: 'Fewer taps win; with as many taps, the quicker one wins.',
+      create: LoopTurnGame.new,
+      firstLevel: 9,
+      lastLevel: 24,
+      puzzle: 'board',
     ),
     ArcadeGame.spokeSpin => const RoundDuelPlan(
       about:

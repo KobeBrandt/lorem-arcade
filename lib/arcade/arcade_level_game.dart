@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart' as time;
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ class ArcadeSetup {
     this.runSeed,
     this.zen = false,
     this.pace = 1,
+    this.inMatch = false,
     this.textScaler = TextScaler.noScaling,
   });
 
@@ -63,6 +65,9 @@ class ArcadeSetup {
   /// than [longest] count as that long.
   double frame(double dt, double longest) => math.min(dt, longest) * pace;
 
+  /// A turn of a two-player match: no hints, so the best player wins.
+  final bool inMatch;
+
   /// The player's text size for text drawn on the canvas, see
   /// [canvasTextScaler].
   final TextScaler textScaler;
@@ -77,6 +82,7 @@ class ArcadeSetup {
     runSeed: runSeed,
     zen: zen,
     pace: pace,
+    inMatch: inMatch,
     textScaler: textScaler,
   );
 }
@@ -326,28 +332,42 @@ abstract class ArcadeLevelGame extends FlameGame {
   static const double restAfterGlow = 10;
 
   double _still = 0;
-  bool _resting = false;
+
+  /// Runs while the game rests, else null.
+  Stopwatch? _rest;
 
   /// True while the game stopped drawing on its own.
-  bool get isResting => _resting;
+  bool get isResting => _rest != null;
+
+  /// Called after a rest of [seconds], in which [update] did not run.
+  @protected
+  @mustCallSuper
+  void onRested(double seconds) {}
+
+  void _endRest() {
+    final rest = _rest;
+    _rest = null;
+    if (rest == null) return;
+    onRested(rest.elapsedMicroseconds / Duration.microsecondsPerSecond);
+  }
 
   /// Draws again after a rest. Call it on every touch and key.
   void wake() {
     _still = 0;
-    if (!_resting) return;
-    _resting = false;
+    if (!isResting) return;
+    _endRest();
     super.resumeEngine();
   }
 
   @override
   void pauseEngine() {
-    _resting = false;
+    _endRest();
     super.pauseEngine();
   }
 
   @override
   void resumeEngine() {
-    _resting = false;
+    _endRest();
     _still = 0;
     super.resumeEngine();
   }
@@ -362,7 +382,7 @@ abstract class ArcadeLevelGame extends FlameGame {
     _still += dt;
     if (_still < (hasGlow ? restAfterGlow : restAfter)) return;
     super.pauseEngine();
-    _resting = true;
+    _rest = time.clock.stopwatch()..start();
   }
 
   /// Releases the notifiers. The shell calls it when the game is replaced.

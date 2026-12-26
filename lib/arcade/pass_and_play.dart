@@ -51,17 +51,28 @@ class PointsScore extends TurnScore {
   String get summary => 'Score $points';
 }
 
-/// One player's solve of a picture puzzle: wrong moves and time taken.
+/// One player's solve of a puzzle: what counts against it and the time
+/// taken.
 class SolveRun extends TurnScore {
-  const SolveRun({required this.slips, required this.tenths});
+  const SolveRun({
+    required this.slips,
+    required this.tenths,
+    this.word = 'slip',
+  });
 
   /// [seconds] rounded down to tenths, as the result card shows them, so
   /// two times that read the same are a tie.
-  SolveRun.timed({required this.slips, required double seconds})
-    : tenths = (seconds * 10).floor();
+  SolveRun.timed({
+    required this.slips,
+    required double seconds,
+    this.word = 'slip',
+  }) : tenths = (seconds * 10).floor();
 
-  /// Wrong moves.
+  /// Wrong moves, or every tap in a game without wrong moves.
   final int slips;
+
+  /// What one of [slips] is called.
+  final String word;
 
   /// Time taken, in tenths of a second.
   final int tenths;
@@ -75,7 +86,7 @@ class SolveRun extends TurnScore {
 
   @override
   String get summary =>
-      '${slips == 1 ? '1 slip' : '$slips slips'} · ${formatTenths(tenths)}';
+      '$slips $word${slips == 1 ? '' : 's'} · ${formatTenths(tenths)}';
 }
 
 /// [tenths] of a second as '42.5 s' or '1:02.5'.

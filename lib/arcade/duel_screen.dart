@@ -26,7 +26,6 @@ import 'game_keys.dart';
 import 'how_to_play_card.dart';
 import 'level_spinner.dart';
 import 'pass_and_play.dart';
-import 'puzzle_tools.dart';
 
 /// Where a two-player match is.
 enum DuelPhase {
@@ -155,6 +154,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   ArcadeLevelGame _build() {
     final setup = ArcadeSetup(
+      inMatch: true,
       textScaler: canvasTextScaler(context),
       level: _plan is TurnDuelPlan ? _pick : _rounds.round,
       style: widget.settings.blockStyle(widget.progress.totalStars),
@@ -476,8 +476,6 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   /// The shared shortcuts of a match. It has no restart: that would throw
   /// away the turn of the other player.
   Map<GameCommand, VoidCallback> get _commands => {
-    if (_game case final PuzzleTools game)
-      GameCommand.hint: () => _whenRunning(() => playHint(context, game)),
     if (_game?.undoAction case final undo?)
       GameCommand.undo: () => _whenRunning(undo),
     GameCommand.rules: _rulesKey,
