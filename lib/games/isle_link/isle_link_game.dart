@@ -231,9 +231,11 @@ class IsleLinkGame extends ArcadeLevelGame
 
   @override
   void onDragCancel(DragCancelEvent event) {
+    // First, as Flame ends the drag on a cancel, and that would play it.
+    if (event.pointerId == _pointer) {
+      _endDrag();
+    }
     super.onDragCancel(event);
-    if (event.pointerId != _pointer) return;
-    _endDrag();
   }
 
   void _endDrag() {
