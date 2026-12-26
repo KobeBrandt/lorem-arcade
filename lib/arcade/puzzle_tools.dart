@@ -93,7 +93,7 @@ mixin PuzzleTools on ArcadeLevelGame {
   }
 
   void hint() {
-    if (!toolsOpen) return;
+    if (!toolsOpen || setup.inMatch) return;
     final before = takeSnapshot();
     final played = applyHint();
     if (played == null) return;
@@ -183,14 +183,15 @@ class PuzzleToolBar extends StatelessWidget {
       children: handed([
         ?leading?.call(context),
         ToolButton.undo(enabled: game.canUndo, onPressed: game.undo),
-        ToolButton(
-          icon: Icons.lightbulb_outline_rounded,
-          label: game.hintsUsed == 0
-              ? 'Hint, max ${PuzzleTools.maxStarsWithHint} stars'
-              : 'Hint, ${game.hintsUsed} used',
-          enabled: game.toolsOpen,
-          onPressed: () => playHint(context, game),
-        ),
+        if (!game.setup.inMatch)
+          ToolButton(
+            icon: Icons.lightbulb_outline_rounded,
+            label: game.hintsUsed == 0
+                ? 'Hint, max ${PuzzleTools.maxStarsWithHint} stars'
+                : 'Hint, ${game.hintsUsed} used',
+            enabled: game.toolsOpen,
+            onPressed: () => playHint(context, game),
+          ),
       ], leftHanded: game.setup.leftHanded),
     ),
   );
