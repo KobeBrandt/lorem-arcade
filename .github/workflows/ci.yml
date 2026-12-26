@@ -25,7 +25,13 @@ jobs:
 
       - run: flutter analyze
 
-      - run: flutter test
+      - run: flutter test --coverage
+
+      - name: Show coverage
+        run: |
+          awk -F: '/^LF/ {found += $2} /^LH/ {hit += $2}
+            END {printf "Lines covered: %.1f%%\n", 100 * hit / found}' \
+            coverage/lcov.info
 
       # Levels must be the same in a browser as on a phone.
       - run: flutter test --platform chrome test/same_levels_test.dart
