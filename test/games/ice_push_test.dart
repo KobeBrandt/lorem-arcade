@@ -237,6 +237,19 @@ void main() {
       );
     });
 
+    test('par stays in one range after level 100', () {
+      final late = [
+        for (var level = 100; level < 130; level++) level,
+        for (var level = 199; level < 1000; level += 41) level,
+        240,
+        863,
+      ];
+      for (final level in late) {
+        final par = generateIcePush(level).par;
+        expect(par, inInclusiveRange(16, 30), reason: 'level $level');
+      }
+    });
+
     test('levels 1-30 are solvable in exactly par moves and get harder', () {
       final watch = Stopwatch()..start();
       final pars = <int>[];
