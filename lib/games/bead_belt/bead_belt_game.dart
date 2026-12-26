@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -88,7 +89,7 @@ class BeadBeltGame extends ArcadeLevelGame with TapCallbacks {
     }
     _tapped = true;
     setup.sounds.tap();
-    if (setup.haptics) HapticFeedback.lightImpact();
+    if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     _updateStatus();
     return true;
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -159,7 +160,7 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
     if (_ending != VaultEnd.none || result.value != null) return false;
     if (!vault.pull(id, clock)) return false;
     setup.sounds.tap();
-    if (setup.haptics) HapticFeedback.selectionClick();
+    if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     return true;
   }
 
@@ -278,11 +279,11 @@ class PinDropGame extends ArcadeLevelGame with TapCallbacks {
           _puff(e.x + 0.5, e.y + 0.5, 14, PinDropPainter.steam, 3, 1.1);
           shake = 1;
           setup.sounds.whoosh();
-          if (setup.haptics) HapticFeedback.heavyImpact();
+          if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
         case VaultEventKind.burn || VaultEventKind.boom:
           _puff(e.x + 0.5, e.y, 30, PinDropPainter.lavaMid, 6, 0.9);
           shake = 1;
-          if (setup.haptics) HapticFeedback.heavyImpact();
+          if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
         case VaultEventKind.splash:
           _puff(e.x + 0.5, e.y, 2, PinDropPainter.waterLight, 2, 0.4);
       }

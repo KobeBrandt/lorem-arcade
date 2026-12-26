@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -418,7 +419,7 @@ class InkRampGame extends ArcadeLevelGame with DragCallbacks, FingerDrags {
     if (!setup.haptics) return;
     if (!force && clock - _lastHaptic < 0.15) return;
     _lastHaptic = clock;
-    HapticFeedback.lightImpact();
+    unawaited(HapticFeedback.lightImpact());
   }
 
   /// Ink left as a share of the budget, 0 to 100.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flame/events.dart';
@@ -148,7 +149,7 @@ class KingsGame extends ArcadeLevelGame
 
   void _checkSolved() {
     if (!board.solved) return;
-    if (setup.haptics) HapticFeedback.heavyImpact();
+    if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
     finish(ArcadeResult.won(capStars(kingsStars(board.mistakes))));
   }
 
@@ -190,7 +191,7 @@ class KingsGame extends ArcadeLevelGame
       return;
     }
     setup.sounds.tap();
-    if (setup.haptics) HapticFeedback.selectionClick();
+    if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     _touched = true;
     logMove('$_noteMove${row * board.size + col}');
     remember(before);
@@ -206,13 +207,13 @@ class KingsGame extends ArcadeLevelGame
         return outcome;
       case KingsTapOutcome.cleared:
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       case KingsTapOutcome.king:
         setup.sounds.complete(1 + min(board.kingCount ~/ 3, 3));
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
       case KingsTapOutcome.clash || KingsTapOutcome.slip:
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.mediumImpact();
+        if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     }
     _touched = true;
     logMove('${row * board.size + col}');

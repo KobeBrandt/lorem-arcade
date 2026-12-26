@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -129,7 +130,7 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
     _animTime = 0;
     if (move.kicked) {
       setup.sounds.whoosh();
-      if (setup.haptics) HapticFeedback.selectionClick();
+      if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     } else {
       setup.sounds.tap();
     }
@@ -223,13 +224,13 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
       final done = board.puzzle.goals[move.crateTo] == move.crateColor;
       if (done) {
         setup.sounds.complete(1 + min(board.puzzle.goalsDone(board.state), 3));
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
       } else if (move.fell && setup.haptics) {
-        HapticFeedback.mediumImpact();
+        unawaited(HapticFeedback.mediumImpact());
       }
     }
     if (board.won) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       finish(ArcadeResult.won(icePushStars(board.moves, board.puzzle.par)));
     }
   }

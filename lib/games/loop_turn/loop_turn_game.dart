@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -128,7 +129,7 @@ class LoopTurnGame extends ArcadeLevelGame
     waveFrom = board.puzzle.hasSource ? board.puzzle.source : index;
     toolsTick.value++;
     setup.sounds.whoosh();
-    if (setup.haptics) HapticFeedback.heavyImpact();
+    if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
   }
 
   @override
@@ -173,14 +174,14 @@ class LoopTurnGame extends ArcadeLevelGame
         return outcome;
       case LoopTapOutcome.blocked:
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.mediumImpact();
+        if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
         return outcome;
       case LoopTapOutcome.turned:
         for (final i in board.turnedBy(row * board.cols + col)) {
           spin[i] += 1;
         }
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     }
     final index = row * board.cols + col;
     logMove('$index');

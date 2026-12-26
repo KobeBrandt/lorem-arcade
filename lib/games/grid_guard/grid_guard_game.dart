@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flame/events.dart';
@@ -209,7 +210,7 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
     if (result.value != null || slot < 0 || slot >= state.hand.length) return;
     selectedSlot = selectedSlot == slot ? -1 : slot;
     setup.sounds.tap();
-    if (setup.haptics) HapticFeedback.selectionClick();
+    if (setup.haptics) unawaited(HapticFeedback.selectionClick());
   }
 
   /// A tap on board [cell]: picks a guard, or plays the chosen card when
@@ -220,7 +221,7 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
     if (hero >= 0) {
       selectedHero = hero;
       setup.sounds.tap();
-      if (setup.haptics) HapticFeedback.selectionClick();
+      if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       return false;
     }
     for (final move in selectedMoves) {
@@ -268,16 +269,16 @@ class GridGuardGame extends ArcadeLevelGame with TapCallbacks {
     }
     if (report.hurt > 0) {
       setup.sounds.blocked();
-      if (setup.haptics) HapticFeedback.mediumImpact();
+      if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     } else if (report.kills > 0) {
       setup.sounds.complete(min(report.kills, 4));
-      if (setup.haptics) HapticFeedback.lightImpact();
+      if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     } else {
       setup.sounds.whoosh();
     }
     _updateStatus();
     if (state.won) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       finish(
         ArcadeResult.won(
           guardStars(turns: state.turn, par: level.par, hpLost: state.hpLost),

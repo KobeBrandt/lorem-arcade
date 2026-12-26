@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -139,7 +140,7 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
     if (board.rotate()) {
       logMove(_turnMove);
       setup.sounds.tap();
-      if (setup.haptics) HapticFeedback.selectionClick();
+      if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     }
   }
 
@@ -153,7 +154,7 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
     _touched = true;
     logMove(_skipMove);
     setup.sounds.whoosh();
-    if (setup.haptics) HapticFeedback.lightImpact();
+    if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     _afterMove();
     return true;
   }
@@ -172,12 +173,12 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
         return outcome;
       case RailPlaceOutcome.placed:
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       case RailPlaceOutcome.linked:
         setup.sounds.complete(board.layout.linked);
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
       case RailPlaceOutcome.clash:
-        if (setup.haptics) HapticFeedback.heavyImpact();
+        if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
     }
     _touched = true;
     logMove('${row * n + col}');
@@ -188,7 +189,7 @@ class RailLayGame extends ArcadeLevelGame with TapCallbacks {
   void _afterMove() {
     _updateStatus();
     if (board.won) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       final stars = railStars(
         board.tilesLeft,
         board.layout.loops,

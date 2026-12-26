@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 
 /// Keeps the last built levels of one game, and builds levels ahead in
@@ -47,7 +48,7 @@ class LevelCache<K extends Object, T extends Object> {
     } on Object {
       // [of] builds it on the spot, and shows the error if there is one.
     } finally {
-      _pending.remove(key);
+      unawaited(_pending.remove(key));
     }
   }
 

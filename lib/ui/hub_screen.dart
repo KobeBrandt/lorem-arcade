@@ -334,7 +334,7 @@ class _HubScreenState extends State<HubScreen> {
     _starTaps = quick ? _starTaps + 1 : 1;
     if (_starTaps >= secretTaps) {
       _starTaps = 0;
-      _findStarStitch();
+      unawaited(_findStarStitch());
       return;
     }
     _starTapWait = Timer(secretTapGap, () {
@@ -599,7 +599,7 @@ class _HubScreenState extends State<HubScreen> {
                       onReorderItem: (from, to) {
                         final next = [...games];
                         next.insert(to, next.removeAt(from));
-                        _settings.reorderShown(next);
+                        unawaited(_settings.reorderShown(next));
                       },
                       children: [
                         for (final (i, game) in games.indexed)

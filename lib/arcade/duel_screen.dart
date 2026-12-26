@@ -235,10 +235,12 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
 
   void _announce(String text) {
     if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      text,
-      Directionality.of(context),
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        text,
+        Directionality.of(context),
+      ),
     );
   }
 
@@ -417,7 +419,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
         if (_howToPlay) {
           _closeHowToPlay();
         } else {
-          _requestLeave();
+          unawaited(_requestLeave());
         }
       },
       child: Scaffold(

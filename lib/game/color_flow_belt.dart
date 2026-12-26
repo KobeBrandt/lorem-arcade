@@ -188,7 +188,7 @@ extension _ColorFlowBelt on ColorFlowGame {
   }
 
   void _haptic(Future<void> Function() feedback) {
-    if (haptics) feedback();
+    if (haptics) unawaited(feedback());
   }
 
   void _bumpVersion() {

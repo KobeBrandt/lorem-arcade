@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -239,7 +240,7 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
         wiggleRoom = room;
         wiggle = 1;
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
         return outcome;
       default:
         break;
@@ -288,7 +289,7 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
       hurt = 1;
       shake = 1;
       setup.sounds.blocked();
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       _pop(at, r.isFoe ? 'Too strong!' : 'Drained!', AppColors.danger);
       return;
     }
@@ -323,7 +324,9 @@ class PowerClimbGame extends ArcadeLevelGame with TapCallbacks {
         _burst(at, PowerClimbPainter.gold, 6);
     }
     if (setup.haptics) {
-      good ? HapticFeedback.lightImpact() : HapticFeedback.mediumImpact();
+      unawaited(
+        good ? HapticFeedback.lightImpact() : HapticFeedback.mediumImpact(),
+      );
     }
   }
 

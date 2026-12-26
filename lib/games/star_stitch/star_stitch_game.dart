@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -153,19 +154,19 @@ class StarStitchGame extends ArcadeLevelGame
         return move;
       case StitchMove.linked:
         setup.sounds.complete(1 + min(board.linkedCount ~/ 6, 3));
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       case StitchMove.steppedBack:
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
       case StitchMove.blocked:
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.mediumImpact();
+        if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     }
     _touched = true;
     logMove(code);
     _updateStatus();
     if (board.solved) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       finish(ArcadeResult.won(stitchStars(board.stepBacks)));
     }
     return move;

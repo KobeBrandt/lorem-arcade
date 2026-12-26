@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flame/events.dart';
@@ -140,14 +141,14 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
         return outcome;
       case PickOutcome.blocked:
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
         return outcome;
       case PickOutcome.placed:
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       case PickOutcome.cleared:
         setup.sounds.complete(min(board.clears, 4));
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     }
     logMove('$i');
     _afterChange();
@@ -177,10 +178,10 @@ class TileTrayGame extends ArcadeLevelGame with TapCallbacks {
     _updateStatus();
     // The shell plays the win and fail sounds.
     if (board.won) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       finish(ArcadeResult.won(tileTrayStars(board.toolsUsed)));
     } else if (board.stuck && !board.hasTools) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       finish(
         ArcadeResult.lost(
           board.trayFull ? 'The tray is full' : 'No tile is free',
