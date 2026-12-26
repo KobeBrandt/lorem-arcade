@@ -31,7 +31,6 @@ import 'how_to_play_card.dart';
 import 'level_spinner.dart';
 import 'loading_game.dart';
 import 'new_rule_banner.dart';
-import 'puzzle_tools.dart';
 import 'share_code.dart';
 import 'zoom_board.dart';
 
@@ -875,8 +874,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   /// The shared shortcuts this game has.
   Map<GameCommand, VoidCallback> get _commands => {
-    if (_game case final PuzzleTools game)
-      GameCommand.hint: () => _whenLive(() => playHint(context, game)),
+    if (_game.hintAction case final hint?)
+      GameCommand.hint: () => _whenLive(() => hint(context)),
     if (_game.undoAction case final undo?)
       GameCommand.undo: () => _whenLive(undo),
     GameCommand.restart: () {

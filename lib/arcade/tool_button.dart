@@ -67,7 +67,11 @@ class ToolButton extends StatelessWidget {
             const SizedBox(height: 4),
             // The button already says it.
             ExcludeSemantics(
-              child: Text(label ?? context.l10n.undo, style: AppText.caption),
+              child: Text(
+                label ?? context.l10n.undo,
+                style: AppText.caption,
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         ),

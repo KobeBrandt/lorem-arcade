@@ -128,6 +128,10 @@ mixin PuzzleTools on ArcadeLevelGame {
   VoidCallback? get undoAction => undo;
 
   @override
+  void Function(BuildContext context)? get hintAction =>
+      (context) => playHint(context, this);
+
+  @override
   Widget? buildControls(BuildContext context) => PuzzleToolBar(game: this);
 
   @override
@@ -160,13 +164,39 @@ mixin PuzzleTools on ArcadeLevelGame {
 void playHint(BuildContext context, PuzzleTools game) {
   final used = game.hintsUsed;
   game.hint();
-  if (game.hintsUsed == used) return;
-  unawaited(
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      context.l10n.hintSaid(game.hintWords),
-      Directionality.of(context),
-    ),
+  if (game.hintsUsed != used) sayHint(context, game.hintWords);
+}
+
+/// Says a hint in [words] to screen readers.
+void sayHint(BuildContext context, String words) => unawaited(
+  SemanticsService.sendAnnouncement(
+    View.of(context),
+    context.l10n.hintSaid(words),
+    Directionality.of(context),
+  ),
+);
+
+/// Plays a hint; its name tells what hints cost and how many were [used].
+class HintButton extends StatelessWidget {
+  const HintButton({
+    super.key,
+    required this.used,
+    required this.onPressed,
+    this.enabled = true,
+  });
+
+  final int used;
+  final VoidCallback onPressed;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => ToolButton(
+    icon: Icons.lightbulb_outline_rounded,
+    label: used == 0
+        ? context.l10n.hintMaxStars(PuzzleTools.maxStarsWithHint)
+        : context.l10n.hintsUsed(used),
+    enabled: enabled,
+    onPressed: onPressed,
   );
 }
 
@@ -188,11 +218,8 @@ class PuzzleToolBar extends StatelessWidget {
         ?leading?.call(context),
         ToolButton.undo(enabled: game.canUndo, onPressed: game.undo),
         if (!game.setup.inMatch)
-          ToolButton(
-            icon: Icons.lightbulb_outline_rounded,
-            label: game.hintsUsed == 0
-                ? context.l10n.hintMaxStars(PuzzleTools.maxStarsWithHint)
-                : context.l10n.hintsUsed(game.hintsUsed),
+          HintButton(
+            used: game.hintsUsed,
             enabled: game.toolsOpen,
             onPressed: () => playHint(context, game),
           ),

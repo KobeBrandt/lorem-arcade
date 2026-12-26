@@ -215,6 +215,10 @@ abstract class ArcadeLevelGame extends FlameGame {
   /// when the game has no undo.
   VoidCallback? get undoAction => null;
 
+  /// Plays a hint and says it to screen readers, for the hint key, or null
+  /// (the default) when the game has no hints.
+  void Function(BuildContext context)? get hintAction => null;
+
   /// The keys of this game itself, for the shortcut list.
   List<KeyHelp> get keyHelp => const [];
 
