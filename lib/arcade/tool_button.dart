@@ -14,6 +14,7 @@ class ToolButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.enabled = true,
+    this.selected,
   });
 
   const ToolButton.undo({
@@ -21,18 +22,23 @@ class ToolButton extends StatelessWidget {
     required this.onPressed,
     this.enabled = true,
   }) : icon = Icons.undo_rounded,
-       label = 'Undo';
+       label = 'Undo',
+       selected = null;
 
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
   final bool enabled;
 
+  /// Whether a button that stays on is on, or null for other buttons.
+  final bool? selected;
+
   static const double _disabledOpacity = 0.35;
 
   @override
   Widget build(BuildContext context) => Semantics(
     enabled: enabled,
+    toggled: selected,
     child: Opacity(
       opacity: enabled ? 1 : _disabledOpacity,
       child: IgnorePointer(
@@ -40,7 +46,21 @@ class ToolButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            RoundIconButton(icon: icon, tooltip: label, onPressed: onPressed),
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: ShapeDecoration(
+                shape: CircleBorder(
+                  side: selected ?? false
+                      ? const BorderSide(color: AppColors.accentMint, width: 3)
+                      : BorderSide.none,
+                ),
+              ),
+              child: RoundIconButton(
+                icon: icon,
+                tooltip: label,
+                onPressed: onPressed,
+              ),
+            ),
             const SizedBox(height: 4),
             // The button already says it.
             ExcludeSemantics(child: Text(label, style: AppText.caption)),

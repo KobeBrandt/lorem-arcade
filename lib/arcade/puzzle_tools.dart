@@ -168,15 +168,20 @@ void playHint(BuildContext context, PuzzleTools game) {
 
 /// Undo and Hint under the board, each with its name.
 class PuzzleToolBar extends StatelessWidget {
-  const PuzzleToolBar({super.key, required this.game});
+  const PuzzleToolBar({super.key, required this.game, this.leading});
 
   final PuzzleTools game;
+
+  /// A button of the game itself before Undo, built again on every
+  /// [PuzzleTools.toolsTick].
+  final WidgetBuilder? leading;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: game.toolsTick,
     builder: (context, _, _) => ToolRow(
       children: handed([
+        ?leading?.call(context),
         ToolButton.undo(enabled: game.canUndo, onPressed: game.undo),
         ToolButton(
           icon: Icons.lightbulb_outline_rounded,

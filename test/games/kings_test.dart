@@ -1,3 +1,6 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flame/game.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lorem_arcade/arcade/arcade_level_game.dart';
@@ -256,6 +259,64 @@ void main() {
         expect(game.tapCell(0, 0), KingsTapOutcome.ignored);
       },
     );
+  });
+
+  group('Kings notes', () {
+    /// Two open cells of [game].
+    KingsGame open([int level = 4]) =>
+        KingsGame(_setup(level))..onGameResize(Vector2(400, 700));
+
+    test('a note costs nothing and goes with Undo', () {
+      final game = open()..toggleNote(0, 0);
+      expect(game.board.markAt(0, 0), KingsMark.note);
+      expect(game.board.mistakes, 0);
+      game.toggleNote(0, 0);
+      expect(game.board.markAt(0, 0), KingsMark.empty);
+      game.undo();
+      expect(game.board.markAt(0, 0), KingsMark.note);
+      game.undo();
+      expect(game.board.markAt(0, 0), KingsMark.empty);
+    });
+
+    test('a king goes down on a note, a note never on a king', () {
+      final game = open()..toggleNote(0, 0);
+      expect(game.tapCell(0, 0), KingsTapOutcome.king);
+      final moves = game.moves.length;
+      game.toggleNote(0, 0);
+      expect(game.board.markAt(0, 0), KingsMark.king);
+      expect(game.moves, hasLength(moves));
+    });
+
+    test('a level comes back with its notes', () {
+      final game = open()
+        ..toggleNote(0, 0)
+        ..toggleNote(2, 3)
+        ..undo()
+        ..tapCell(5, 1);
+      final again = open();
+      expect(again.replay(game.moves), isTrue);
+      expect(again.board.notes, {0});
+      expect(again.board.kingCount, 1);
+    });
+
+    test('key N turns the notes on, and taps then write notes', () {
+      final game = open();
+      expect(game.handleKey(LogicalKeyboardKey.keyN, down: true), isTrue);
+      expect(game.notesOn, isTrue);
+      game.semanticsNodes.first.onTap!();
+      expect(game.semanticsNodes.first.label, endsWith('noted, no king'));
+      expect(game.board.kingCount, 0);
+    });
+
+    testWidgets('the button says whether notes are on', (tester) async {
+      final game = open();
+      await tester.pumpWidget(
+        MaterialApp(home: Builder(builder: game.buildControls)),
+      );
+      await tester.tap(find.byIcon(Icons.edit_note_rounded));
+      await tester.pump();
+      expect(find.text('Notes on'), findsOneWidget);
+    });
   });
 
   group('Kings remix (checked kings, from Glyph Glow)', () {
