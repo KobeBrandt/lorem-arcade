@@ -59,6 +59,14 @@ const int _remixSolveStates = 60000;
 /// moves.
 const int _remixBoardTries = 20;
 
+/// Range of par from level [_steadyFrom] on, so a hard level never comes
+/// right next to an easy one. Earlier levels keep the board they had.
+const int _highestPar = 30;
+const int _lowestLatePar = 16;
+const int _steadyFrom = 100;
+
+int _lowestPar(int level) => level < _steadyFrom ? 1 : _lowestLatePar;
+
 /// Size, pieces and the target move count of [level]. The fewest moves
 /// grow from 2 or 3 at level 1 to 16 and more from level 29.
 IceRecipe icePushRecipe(int level) {
@@ -85,7 +93,7 @@ IceRecipe icePushRecipe(int level) {
     holes: l < iceHolesFrom ? 0 : (l >= 22 && l.isEven ? 2 : 1),
     colors: l >= iceColorsFrom && crates >= 2 ? 2 : 1,
     minPar: minPar,
-    maxPar: minPar + 1 + l ~/ 8,
+    maxPar: min(_highestPar, minPar + 1 + l ~/ 8),
   );
 }
 
@@ -105,17 +113,18 @@ IceRecipe icePushRecipe(int level) {
 /// the plain board keep its easiest lock (the tests check this never
 /// happens up to level 150).
 IcePushPuzzle generateIcePush(int level) {
+  final lowest = _lowestPar(level);
   final boards = _boards(level).iterator..moveNext();
   final plain = boards.current;
   if (!isIceRemix(level)) return plain;
   var board = plain;
   for (var tries = 0; tries < _remixBoardTries; tries++) {
-    final remix = remixIcePush(board, maxPar: plain.par);
+    final remix = remixIcePush(board, minPar: lowest, maxPar: plain.par);
     if (remix != null) return remix;
     boards.moveNext();
     board = boards.current;
   }
-  return remixIcePush(plain) ?? plain;
+  return remixIcePush(plain, minPar: lowest) ?? plain;
 }
 
 /// The board of [level] without its remix lock: what [generateIcePush]
@@ -127,11 +136,12 @@ IcePushPuzzle generatePlainIcePush(int level) => _boards(level).first;
 Iterable<IcePushPuzzle> _boards(int level) sync* {
   final recipe = icePushRecipe(level);
   final random = Random(level * 7919 + 17);
+  final lowest = _lowestPar(level);
   var minPar = recipe.minPar;
   for (var attempt = 1; ; attempt++) {
     final puzzle = _tryBoard(recipe, minPar, random);
-    if (puzzle != null) yield puzzle;
-    if (attempt % 25 == 0 && minPar > 1) minPar--;
+    if (puzzle != null && puzzle.par >= lowest) yield puzzle;
+    if (attempt % 25 == 0 && minPar > lowest) minPar--;
   }
 }
 
@@ -141,9 +151,13 @@ Iterable<IcePushPuzzle> _boards(int level) sync* {
 ///
 /// Tries every free ring with every crate. A lock counts only when the
 /// locked crate has to move to win (so the key ring must come first) and
-/// the fewest moves stay at most [maxPar]. Keeps the lock with the fewest
+/// the fewest moves stay from [minPar] to [maxPar]. Keeps the lock with the fewest
 /// moves (ties: the first); par is that fewest. Null when no lock fits.
-IcePushPuzzle? remixIcePush(IcePushPuzzle plain, {int? maxPar}) {
+IcePushPuzzle? remixIcePush(
+  IcePushPuzzle plain, {
+  int minPar = 1,
+  int? maxPar,
+}) {
   IcePushPuzzle? best;
   for (final ring in plain.goals.entries) {
     // A ring a crate starts on would look filled while the lock is shut.
@@ -155,7 +169,8 @@ IcePushPuzzle? remixIcePush(IcePushPuzzle plain, {int? maxPar}) {
         crates: {crate.cell},
       );
       final par = _lockedPar(plain, lock);
-      if (par == null || (maxPar != null && par > maxPar)) continue;
+      if (par == null || par < minPar) continue;
+      if (maxPar != null && par > maxPar) continue;
       if (best != null && par >= best.par) continue;
       best = _withLock(plain, lock, par: par);
     }
