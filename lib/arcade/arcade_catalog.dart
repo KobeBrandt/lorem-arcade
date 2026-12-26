@@ -268,6 +268,29 @@ enum ArcadeGame {
     _ => null,
   };
 
+  /// True when the game already waits a moment between the losing move and
+  /// the end, so the player sees it.
+  bool get showsLosingMove => switch (this) {
+    powerClimb || pinDrop || loopTurn || boltOut || inkRamp => true,
+    _ => false,
+  };
+
+  /// Whether a lost level can go on from before the last move. In Rail Lay
+  /// one move back does not help.
+  bool get takesMovesBack => switch (this) {
+    arrowOut ||
+    boltOut ||
+    tileTray ||
+    powerClimb ||
+    gridGuard ||
+    diceForge ||
+    glowTown => true,
+    _ => false,
+  };
+
+  /// Whether taking a move back costs no stars: undo is free in the game.
+  bool get hasFreeUndo => this == glowTown;
+
   /// True for the real-time games ([ArcadeLevelGame.isRealTime]), which
   /// can also be played in Zen: no lives, no fail and no stars (see
   /// [ArcadeSetup.zen]).

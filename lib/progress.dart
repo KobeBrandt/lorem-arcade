@@ -373,27 +373,41 @@ class Progress {
     required int level,
     required List<String> moves,
     required String check,
+    bool tookBack = false,
   }) => _prefs.setString(
     _savedLevelKey(id),
-    jsonEncode({'level': level, 'moves': moves, 'check': check}),
+    jsonEncode({
+      'level': level,
+      'moves': moves,
+      'check': check,
+      if (tookBack) 'tookBack': true,
+    }),
   );
 
   Future<void> clearGameLevel(String id) => _prefs.remove(_savedLevelKey(id));
 
-  /// The saved moves and counters of [level] of the hub game [id], or
-  /// null. Broken data and another level count as none.
-  ({List<String> moves, String check})? savedGameLevel(String id, int level) {
+  /// The saved moves and counters of [level] of the hub game [id], and
+  /// whether a move was taken back after a loss, or null. Broken data and another level count as none.
+  ({List<String> moves, String check, bool tookBack})? savedGameLevel(
+    String id,
+    int level,
+  ) {
     final raw = _prefs.getString(_savedLevelKey(id));
     if (raw == null) return null;
     try {
-      if (jsonDecode(raw)
+      final json = jsonDecode(raw);
+      if (json
           case {
             'level': final int saved,
             'moves': final List<Object?> moves,
             'check': final String check,
           }
           when saved == level) {
-        return (moves: moves.cast<String>().toList(), check: check);
+        return (
+          moves: moves.cast<String>().toList(),
+          check: check,
+          tookBack: json['tookBack'] == true,
+        );
       }
     } on Object {
       // Not a saved level.
