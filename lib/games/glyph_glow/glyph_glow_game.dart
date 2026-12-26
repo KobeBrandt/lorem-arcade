@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -301,13 +302,13 @@ class GlyphGlowGame extends ArcadeLevelGame
         return;
       case GlyphOutcome.right:
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       case GlyphOutcome.slip:
         setup.sounds.blocked();
-        if (setup.haptics) HapticFeedback.mediumImpact();
+        if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
       case GlyphOutcome.solved:
         setup.sounds.complete(3);
-        if (setup.haptics) HapticFeedback.heavyImpact();
+        if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
     }
   }
 

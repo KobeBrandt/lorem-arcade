@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../achievements/achievement.dart';
@@ -86,7 +88,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     for (final set in achievementSets) {
       if (set.achievements.any((a) => _fresh.contains(a.id))) {
         _open.add(set.id);
-        _book.markSeen(set.achievements);
+        unawaited(_book.markSeen(set.achievements));
       }
     }
   }
@@ -95,7 +97,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     setState(() {
       if (!_open.remove(set.id)) {
         _open.add(set.id);
-        _book.markSeen(set.achievements);
+        unawaited(_book.markSeen(set.achievements));
       }
     });
   }

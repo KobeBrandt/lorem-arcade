@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -388,14 +389,14 @@ class MergeMusterGame extends ArcadeLevelGame
 
   void _merged(int cell) {
     setup.sounds.complete(min(run.grid[cell]!.tier, 6));
-    if (setup.haptics) HapticFeedback.mediumImpact();
+    if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     if (_layoutReady) _bursts.add(_Burst(cellRect(cell).center));
   }
 
   void _reject() => setup.sounds.blocked();
 
   void _haptic() {
-    if (setup.haptics) HapticFeedback.lightImpact();
+    if (setup.haptics) unawaited(HapticFeedback.lightImpact());
   }
 
   void _updateStatus() {
@@ -580,7 +581,7 @@ class MergeMusterGame extends ArcadeLevelGame
         setup.sounds.whoosh();
       case MusterPhase.plan:
         setup.sounds.complete(run.battleIndex + 1);
-        if (setup.haptics) HapticFeedback.mediumImpact();
+        if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
       case MusterPhase.battle:
         break;
     }

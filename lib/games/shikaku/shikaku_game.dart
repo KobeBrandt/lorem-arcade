@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -116,7 +117,7 @@ class ShikakuGame extends ArcadeLevelGame
   }
 
   void _win() {
-    if (setup.haptics) HapticFeedback.heavyImpact();
+    if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
     finish(ArcadeResult.won(capStars(shikakuStars(board.mistakes))));
   }
 
@@ -237,7 +238,7 @@ class ShikakuGame extends ArcadeLevelGame
       logMove('$_removeMove$col $row');
       remember(before);
       setup.sounds.whoosh();
-      if (setup.haptics) HapticFeedback.selectionClick();
+      if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       _updateStatus();
       return;
     }
@@ -260,10 +261,10 @@ class ShikakuGame extends ArcadeLevelGame
     }
     if (outcome.placed.valid) {
       setup.sounds.tap();
-      if (setup.haptics) HapticFeedback.lightImpact();
+      if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     } else {
       setup.sounds.blocked();
-      if (setup.haptics) HapticFeedback.mediumImpact();
+      if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
     }
     _updateStatus();
   }

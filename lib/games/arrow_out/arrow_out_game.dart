@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -159,7 +160,7 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
       case ArrowMove.exit:
         flights.add(ArrowFlight(id, row, col, _cellsToEdge(id) + 0.6));
         setup.sounds.whoosh();
-        if (setup.haptics) HapticFeedback.selectionClick();
+        if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       case ArrowMove.park:
         lag[id] += tap.distance;
         final head =
@@ -168,7 +169,7 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
             b.length * b.dir.dc;
         bursts.add(ArrowBurst(head));
         setup.sounds.tap();
-        if (setup.haptics) HapticFeedback.lightImpact();
+        if (setup.haptics) unawaited(HapticFeedback.lightImpact());
       case ArrowMove.bump:
         bump[id] = bumpTime;
         bumpGap[id] = tap.distance + 0.0;
@@ -183,7 +184,7 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
     logMove('$id');
     _updateStatus();
     if (board.cleared) {
-      if (setup.haptics) HapticFeedback.heavyImpact();
+      if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
       finish(ArcadeResult.won(arrowOutStars(board.mistakes)));
     } else if (board.outOfHearts) {
       finish(const ArcadeResult.lost('Out of hearts'));
@@ -195,7 +196,7 @@ class ArrowOutGame extends ArcadeLevelGame with TapCallbacks {
 
   void _mistake() {
     setup.sounds.blocked();
-    if (setup.haptics) HapticFeedback.mediumImpact();
+    if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
   }
 
   /// Cells block [id] slides from where it stood until fully off.

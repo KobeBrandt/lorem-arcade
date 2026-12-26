@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -317,9 +318,9 @@ class TotterTowerGame extends ArcadeLevelGame
   void _buzz(bool strong) {
     if (!setup.haptics) return;
     if (strong) {
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
     } else {
-      HapticFeedback.lightImpact();
+      unawaited(HapticFeedback.lightImpact());
     }
   }
 

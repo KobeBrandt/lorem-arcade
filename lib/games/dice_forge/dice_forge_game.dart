@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -359,7 +360,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     if (battle.inTray(die)) {
       selected = selected == die ? null : die;
       setup.sounds.tap();
-      if (setup.haptics) HapticFeedback.selectionClick();
+      if (setup.haptics) unawaited(HapticFeedback.selectionClick());
       return;
     }
     if (_takeBack(die)) {
@@ -386,10 +387,10 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
       _touched = true;
       selected = null;
       setup.sounds.tap();
-      if (setup.haptics) HapticFeedback.lightImpact();
+      if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     } else {
       setup.sounds.blocked();
-      if (setup.haptics) HapticFeedback.selectionClick();
+      if (setup.haptics) unawaited(HapticFeedback.selectionClick());
     }
     _updateStatus();
     return ok;
@@ -446,7 +447,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
         pops.add(
           ForgePop('-${report.taken}', ForgePainter.hitColor, onFoe: false),
         );
-        if (setup.haptics) HapticFeedback.mediumImpact();
+        if (setup.haptics) unawaited(HapticFeedback.mediumImpact());
       }
       if (report.foeHealed > 0) parts.add('Foe healed ${report.foeHealed}');
     }
@@ -465,7 +466,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     _updateStatus();
     switch (battle.phase) {
       case ForgePhase.won:
-        if (setup.haptics) HapticFeedback.heavyImpact();
+        if (setup.haptics) unawaited(HapticFeedback.heavyImpact());
         finish(ArcadeResult.won(forgeStars(battle.hp, battle.maxHp)));
       case ForgePhase.lost:
         finish(ArcadeResult.lost('${battle.foe.name} broke your forge'));
@@ -481,7 +482,7 @@ class DiceForgeGame extends ArcadeLevelGame with TapCallbacks, DragCallbacks {
     // The new part may need another row.
     if (laidOut) _layOut();
     setup.sounds.complete(2);
-    if (setup.haptics) HapticFeedback.lightImpact();
+    if (setup.haptics) unawaited(HapticFeedback.lightImpact());
     log = 'New foe: ${battle.foe.name}';
     _updateStatus();
   }
