@@ -352,6 +352,9 @@ class IcePushGame extends ArcadeLevelGame with DragCallbacks {
   List<KeyHelp> get keyHelp => const [KeyHelp('← ↑ ↓ →', 'Slide')];
 
   @override
+  bool get hasBoardCursor => false;
+
+  @override
   bool handleKey(LogicalKeyboardKey key, {required bool down}) {
     if (key == LogicalKeyboardKey.backspace) {
       if (down) undo();

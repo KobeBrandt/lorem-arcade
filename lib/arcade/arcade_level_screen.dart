@@ -21,6 +21,7 @@ import '../ui/play_code_dialog.dart';
 import 'arcade_catalog.dart';
 import 'arcade_hints.dart';
 import 'arcade_level_game.dart';
+import 'board_cursor.dart';
 import 'board_scaler.dart';
 import 'canvas_kit.dart';
 import 'game_frame.dart';
@@ -180,6 +181,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   String _nodesKey = '';
   Timer? _semanticsTimer;
 
+  /// The spot on the board that the keyboard has reached.
+  final BoardCursor _cursor = BoardCursor();
+  final FocusNode _boardFocus = FocusNode(debugLabel: 'Board');
+
   /// Stops the finished game once its last effects have played.
   Timer? _stopTimer;
 
@@ -205,6 +210,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     PaintingBinding.instance.systemFonts.removeListener(_wakeOnFont);
     _semanticsTimer?.cancel();
     _stopTimer?.cancel();
+    _cursor.dispose();
+    _boardFocus.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _game.result.removeListener(_onResult);
     _game.disposeNotifiers();
@@ -227,6 +234,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// open, with the new game paused behind it.
   void _showBuilt() {
     final loading = _game;
+    _cursor.reset();
     setState(() => _game = _build());
     if (_paused || _hint != null || _dialogOpen || _pickerOpen) {
       _game.pauseEngine();
@@ -339,6 +347,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     final old = _game;
     _stopTimer?.cancel();
     old.result.removeListener(_onResult);
+    _cursor.reset();
     setState(() {
       _result = null;
       _tierUp = null;
@@ -390,6 +399,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// rebuilds when they changed. Does nothing while no screen reader (or
   /// other semantics client) is on.
   void _refreshSemantics() {
+    if (mounted) _cursor.follow(_game);
     if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
     // The screen reader may have been turned on during the level.
     _game.mayRest = !_screenReaderOn;
@@ -708,6 +718,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
           session: _game,
           commands: commands,
           onGameKey: _onGameKey,
+          board: _boardFocus,
           cardOpen: _cardOpen,
           child: Stack(
             children: [
@@ -715,9 +726,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
               SafeArea(
                 child: GameFrame(
                   header: _topBar(),
-                  board: _wakeOnTouch(_gameArea()),
+                  board: _boardStop(_gameArea()),
                   controls: controls == null ? null : _wakeOnTouch(controls),
-                  keys: [..._game.keyHelp, ...commands.keys.map((c) => c.help)],
+                  keys: [
+                    if (_game.hasBoardCursor) ...BoardCursor.help,
+                    ..._game.keyHelp,
+                    ...commands.keys.map((c) => c.help),
+                  ],
                   leftHanded: widget.settings.leftHanded,
                   cardOpen: _cardOpen,
                 ),
@@ -773,7 +788,11 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   /// A key that is let go always reaches the game, so none sticks.
   bool _onGameKey(LogicalKeyboardKey key, {required bool down}) =>
-      (_live || !down) && _game.handleKey(key, down: down);
+      (_live || !down) &&
+      (_game.handleKey(key, down: down) || (down && _cursorKey(key)));
+
+  bool _cursorKey(LogicalKeyboardKey key) =>
+      _game.hasBoardCursor && _cursor.handleKey(_game, key);
 
   /// 'Bead Belt, level 4', 'Bead Belt, shared level 4' or 'Gate Drop,
   /// endless run', for screen readers.
@@ -961,6 +980,19 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     child: child,
   );
 
+  /// Lets Tab stop at the board, which then shows its cursor. A touch
+  /// hides it.
+  Widget _boardStop(Widget board) => Focus(
+    focusNode: _boardFocus,
+    canRequestFocus: _game.hasBoardCursor,
+    includeSemantics: false,
+    onFocusChange: (focused) => focused ? _cursor.show(_game) : _cursor.hide(),
+    child: Listener(
+      onPointerDown: (_) => _cursor.hide(),
+      child: _wakeOnTouch(board),
+    ),
+  );
+
   /// The game, with a screen reader description of it and its nodes on
   /// top. The nodes take no pointer events, so touches reach the game.
   Widget _gameArea() => Semantics(
@@ -977,6 +1009,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
             child: GameWidget<ArcadeLevelGame>(game: _game, autofocus: false),
           ),
           if (_game is LoadingGame) const _LevelSpinner(),
+          BoardCursorView(cursor: _cursor),
           for (final node in _nodes)
             Positioned.fromRect(
               rect: node.rect,

@@ -85,11 +85,16 @@ class _FocusRingState extends State<FocusRing> {
 /// The ring: mint between two dark lines, so it stands out on the dark
 /// page and on the mint buttons alike.
 class FocusRingPainter extends CustomPainter {
-  FocusRingPainter(this.target) : super(repaint: target);
+  FocusRingPainter(this.target) : _gap = 3, super(repaint: target);
+
+  /// The ring just inside the target, for spots that lie close together.
+  FocusRingPainter.inside(this.target) : _gap = -2, super(repaint: target);
 
   final ValueNotifier<Rect?> target;
 
-  static const double _gap = 3;
+  /// Room between the target and the ring.
+  final double _gap;
+
   static const double _width = 3;
   static const double _darkWidth = 7;
   static const Color _color = AppColors.accentMint;
@@ -98,7 +103,8 @@ class FocusRingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = target.value;
     if (rect == null) return;
-    final radius = (rect.shortestSide / 2).clamp(0.0, AppRadii.card) + _gap;
+    final corner = _gap > 0 ? AppRadii.card : AppRadii.block;
+    final radius = (rect.shortestSide / 2).clamp(0.0, corner) + _gap;
     final ring = RRect.fromRectAndRadius(
       rect.inflate(_gap),
       Radius.circular(radius),

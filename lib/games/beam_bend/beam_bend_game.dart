@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../arcade/arcade_level_game.dart';
 import '../../arcade/finger_drags.dart';
+import '../../arcade/game_keys.dart';
 import '../../arcade/puzzle_tools.dart';
 import '../../game/game_feedback.dart';
 import 'beam_bend_board.dart';
@@ -402,6 +403,9 @@ class BeamBendGame extends ArcadeLevelGame
 
   /// Nodes for every cell (a tap places or flips, a long press takes a
   /// piece back) and the tray slots (a tap picks one).
+  @override
+  List<KeyHelp> get keyHelp => const [KeyHelp('Backspace', 'Remove a piece')];
+
   @override
   List<ArcadeSemanticsNode> get semanticsNodes {
     if (cell <= 1) return const [];
