@@ -60,6 +60,11 @@ bool _dfsWins(ClimbLevel level) {
   return go(ClimbRun(level), 0);
 }
 
+/// Whether [room] of [game] can be entered and survived now.
+bool _survives(PowerClimbGame game, ClimbRoom room) =>
+    game.run.canEnter(game.level.rooms.indexOf(room)) &&
+    room.apply(game.run.power) != null;
+
 Set<RoomKind> _kinds(ClimbLevel level) =>
     level.rooms.map((r) => r.kind).toSet();
 
@@ -224,6 +229,55 @@ void main() {
       }
       expect(smallestWins, lessThanOrEqualTo(2));
       expect(itemsWins, lessThanOrEqualTo(2));
+    });
+  });
+
+  group('Dead ends', () {
+    test('a run can not go on when every room in reach is too strong', () {
+      final run = ClimbRun(_tiny(boss: 40));
+      expect(run.canGoOn, isTrue);
+      run.enter(0);
+      expect(run.canGoOn, isTrue);
+      run.enter(1);
+      expect(run.canGoOn, isFalse);
+    });
+
+    test('the best order of levels 1-60 never meets one', () {
+      for (var number = 1; number <= 60; number++) {
+        final run = ClimbRun(buildClimbLevel(number));
+        for (final room in solveClimb(run.level).order) {
+          run.enter(room);
+          expect(run.canGoOn, isTrue, reason: 'level $number, room $room');
+        }
+      }
+    });
+
+    test('the game ends there with a reason', () {
+      final game = PowerClimbGame(_setup(15))..onGameResize(Vector2(400, 700));
+      // The highest rooms first: the wrong order.
+      for (var steps = 0; steps < 200 && game.run.canGoOn; steps++) {
+        final room = game.level.rooms.lastIndexWhere(
+          (r) => r.kind != RoomKind.boss && _survives(game, r),
+        );
+        if (room < 0) break;
+        game.tapRoom(room);
+      }
+      expect(game.run.canGoOn, isFalse);
+      for (var i = 0; i < 100; i++) {
+        game.update(0.05);
+      }
+      expect(game.result.value?.won, isFalse);
+      expect(game.result.value?.reason, 'No room left you can beat');
+    });
+
+    test('a tap out of reach wiggles the room and changes nothing', () {
+      final game = PowerClimbGame(_setup(1))..onGameResize(Vector2(400, 700));
+      final power = game.run.power;
+      expect(game.tapRoom(game.level.boss), ClimbOutcome.ignored);
+      expect(game.wiggleRoom, game.level.boss);
+      expect(game.wiggle, 1);
+      expect(game.moves, isEmpty);
+      expect(game.run.power, power);
     });
   });
 
