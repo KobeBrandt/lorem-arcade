@@ -26,6 +26,7 @@ import 'game_keys.dart';
 import 'how_to_play_card.dart';
 import 'level_spinner.dart';
 import 'pass_and_play.dart';
+import 'zoom_board.dart';
 
 /// Where a two-player match is.
 enum DuelPhase {
@@ -465,7 +466,10 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
           onPointerMove: (_) => _wake(),
           onPointerUp: (_) => _wake(),
           onPointerCancel: (_) => _wake(),
-          child: _gameArea(),
+          child: switch (_game) {
+            final game? => ZoomBoard(game: game, child: _gameArea()),
+            null => _gameArea(),
+          },
         ),
       ),
       if (_phase == DuelPhase.handOver)
@@ -735,6 +739,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       title: widget.game.title,
       hint: hint,
       rules: plan is TurnDuelPlan ? hint.rulesUpTo(_pick) : const [],
+      zooms: !(_game?.isRealTime ?? true),
       onDone: _closeHowToPlay,
     );
   }
