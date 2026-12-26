@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// The version in pubspec.yaml, kept equal by a test.
-const String appVersion = '0.11.0';
+const String appVersion = '1.0.0';
 
 const String appName = 'Lorem Arcade';
 const String appLegalese = 'GPL-3.0, © 2026 KBrandt.dev';
