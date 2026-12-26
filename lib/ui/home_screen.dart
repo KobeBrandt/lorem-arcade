@@ -90,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     switch (mode) {
       case GameMode.daily:
         final weekday = weekdayNames[today.weekday - 1];
-        if (p.dailySolved(today)) return '$weekday · solved';
+        if (p.dailySolved(today)) return '$weekday · solved, play again';
         return inProgress ? '$weekday · in progress' : weekday;
       case GameMode.endless:
         return 'Best ${p.endlessBest}';
@@ -177,9 +177,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         title: mode.title,
                         description: mode.description,
                         status: _status(mode, today),
-                        enabled:
-                            mode != GameMode.daily ||
-                            !widget.progress.dailySolved(today),
                         onTap: () => _open(mode),
                       ),
                       const SizedBox(height: 12),
@@ -201,7 +198,6 @@ class _ModeCard extends StatelessWidget {
     required this.title,
     required this.description,
     required this.status,
-    required this.enabled,
     required this.onTap,
   });
 
@@ -209,7 +205,6 @@ class _ModeCard extends StatelessWidget {
   final String title;
   final String description;
   final String status;
-  final bool enabled;
   final VoidCallback onTap;
 
   @override
@@ -217,62 +212,55 @@ class _ModeCard extends StatelessWidget {
     // One node for screen readers: title and status, tap to open.
     return Semantics(
       button: true,
-      enabled: enabled,
       label: '$title, $status',
       hint: description,
-      onTap: enabled ? onTap : null,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.5,
-        child: Stack(
-          children: [
-            GlassCard(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: AppColors.accentGradient,
-                    ),
-                    child: Icon(icon, color: AppColors.textOnAccent),
+      child: Stack(
+        children: [
+          GlassCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColors.accentGradient,
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: AppText.title.copyWith(fontSize: 18),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(description, style: AppText.caption),
-                        const SizedBox(height: 8),
-                        GlassPill(text: status),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                ],
-              ),
-            ),
-            Positioned.fill(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                  onTap: enabled ? onTap : null,
+                  child: Icon(icon, color: AppColors.textOnAccent),
                 ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppText.title.copyWith(fontSize: 18)),
+                      const SizedBox(height: 2),
+                      Text(description, style: AppText.caption),
+                      const SizedBox(height: 8),
+                      GlassPill(text: status),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textMuted,
+                ),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                onTap: onTap,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
