@@ -203,7 +203,8 @@ void main() {
               if (value > loudest) loudest = value;
             }
             expect(loudest, lessThanOrEqualTo((maxPeak * 32767).ceil()));
-            expect(loudest, greaterThan(32767 * 0.1), reason: entry.key);
+            // Not silent; sound_test.dart checks how loud it is.
+            expect(loudest, greaterThan(32767 * 0.05), reason: entry.key);
             expect(data.getInt16(44, Endian.little), 0);
             expect(data.getInt16(44 + (count - 1) * 2, Endian.little), 0);
           }
