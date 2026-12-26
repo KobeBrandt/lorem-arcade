@@ -19,6 +19,9 @@ class LevelCompleteScreen extends StatefulWidget {
     required this.buttonLabel,
     required this.onPressed,
     this.stars,
+    this.extraLabel,
+    this.onExtra,
+    this.onShowBoard,
     this.secondaryLabel,
     this.onSecondary,
     this.tertiaryLabel,
@@ -36,6 +39,13 @@ class LevelCompleteScreen extends StatefulWidget {
 
   /// Stars earned in this level (1-3), shown above the title.
   final int? stars;
+
+  /// Optional button right under the main one (for example Take back).
+  final String? extraLabel;
+  final VoidCallback? onExtra;
+
+  /// Shows the board without the card. Null offers no button for it.
+  final VoidCallback? onShowBoard;
 
   /// Optional second button under the main one (for example Share).
   final String? secondaryLabel;
@@ -121,6 +131,14 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
                         label: widget.buttonLabel,
                         onPressed: widget.onPressed,
                       ),
+                      if (widget.extraLabel != null &&
+                          widget.onExtra != null) ...[
+                        const SizedBox(height: 10),
+                        GlassButton(
+                          label: widget.extraLabel!,
+                          onPressed: widget.onExtra!,
+                        ),
+                      ],
                       if (widget.secondaryLabel != null &&
                           widget.onSecondary != null) ...[
                         const SizedBox(height: 10),
@@ -182,20 +200,35 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
             style: AppText.body,
             textAlign: TextAlign.center,
           ),
+          if (widget.onShowBoard case final onShowBoard?) ...[
+            const SizedBox(height: 12),
+            _smallButton(
+              'See the board',
+              Icons.visibility_rounded,
+              onShowBoard,
+            ),
+          ],
           if (widget.shareLabel != null && widget.onShare != null) ...[
             const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: widget.onShare,
-              icon: const Icon(Icons.share_rounded),
-              label: Text(widget.shareLabel!),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.accentMint,
-                minimumSize: const Size(48, 48),
-              ),
+            _smallButton(
+              widget.shareLabel!,
+              Icons.share_rounded,
+              widget.onShare!,
             ),
           ],
         ],
       ),
     ),
   );
+
+  Widget _smallButton(String label, IconData icon, VoidCallback onPressed) =>
+      TextButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.accentMint,
+          minimumSize: const Size(48, 48),
+        ),
+      );
 }

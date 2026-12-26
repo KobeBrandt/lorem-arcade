@@ -6,9 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
-import '../achievements/achievement_book.dart';
+import '../achievements/unlock_watch.dart';
 import '../game/game_feedback.dart';
-import '../mastery.dart';
 import '../progress.dart';
 import '../settings.dart';
 import '../ui/app_theme.dart';
@@ -28,6 +27,7 @@ import 'canvas_kit.dart';
 import 'game_frame.dart';
 import 'game_keys.dart';
 import 'how_to_play_card.dart';
+import 'level_spinner.dart';
 import 'loading_game.dart';
 import 'puzzle_tools.dart';
 import 'share_code.dart';
@@ -117,8 +117,9 @@ class ArcadeLevelScreen extends StatefulWidget {
   /// How long a finished game keeps drawing behind the result card.
   static const Duration endEffectsTime = Duration(seconds: 3);
 
-  /// How long a level may build before the spinner shows.
-  static const Duration spinnerDelay = Duration(milliseconds: 250);
+  /// How long a lost board stays in view before the card covers it, in a
+  /// game that ends right at the losing move.
+  static const Duration lossTime = Duration(milliseconds: 700);
 
   /// How often the screen reader summary and nodes are read again.
   static const Duration semanticsInterval = Duration(seconds: 2);
@@ -158,12 +159,23 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Losses in a row on [_level] during this visit.
   int _fails = 0;
 
-  /// Mastery tier this win reached, or null when the tier stayed.
-  MasteryTier? _tierUp;
+  /// Lines for the result card about what it unlocked, else empty.
+  String _unlockLines = '';
 
-  /// Line for the win card when the win unlocked achievements, else
-  /// empty.
-  String _achievementLine = '';
+  /// True while the player looks at the board of a lost level again.
+  bool _showsLostBoard = false;
+
+  /// Whether a move of this level was taken back after a loss: a win then
+  /// gives one star.
+  bool _tookBack = false;
+
+  /// Moves the next game starts with, after [_takeBack].
+  List<String>? _startMoves;
+
+  /// How many moves the last [_takeBack] kept, and how many the lost game
+  /// had.
+  int _keptMoves = 0;
+  int _lostAfter = 0;
   bool _paused = false;
   bool _dialogOpen = false;
   bool _pickerOpen = false;
@@ -189,6 +201,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// Stops the finished game once its last effects have played.
   Timer? _stopTimer;
 
+  /// Opens the card of a lost level.
+  Timer? _cardTimer;
+
   @override
   void initState() {
     super.initState();
@@ -211,6 +226,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     PaintingBinding.instance.systemFonts.removeListener(_wakeOnFont);
     _semanticsTimer?.cancel();
     _stopTimer?.cancel();
+    _cardTimer?.cancel();
     _cursor.dispose();
     _boardFocus.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -284,7 +300,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     final create = widget.endless
         ? widget.game.createEndless!
         : widget.game.create;
-    final game = _resumed(create) ?? create(_setup());
+    final game =
+        _withoutLastMove(create) ?? _resumed(create) ?? create(_setup());
     game.mayRest = !_screenReaderOn;
     game.result.addListener(_onResult);
     if (game.result.value != null) {
@@ -315,10 +332,48 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (saved == null) return null;
     final game = create(_setup());
     if (game.replay(saved.moves) && game.status.value == saved.check) {
+      _tookBack = saved.tookBack;
       return game;
     }
     game.disposeNotifiers();
     return null;
+  }
+
+  /// The level played again up to where [_takeBack] wants it, or null.
+  ArcadeLevelGame? _withoutLastMove(
+    ArcadeLevelGame Function(ArcadeSetup) create,
+  ) {
+    final moves = _startMoves;
+    _startMoves = null;
+    if (moves == null || moves.isEmpty) return null;
+    final game = create(_setup());
+    if (game.replay(moves)) {
+      _tookBack = !widget.game.hasFreeUndo;
+      return game;
+    }
+    game.disposeNotifiers();
+    return null;
+  }
+
+  /// Whether the card of a lost level offers to take the last move back.
+  bool get _canTakeBack =>
+      widget.game.takesMovesBack && !widget.endless && _game.moves.isNotEmpty;
+
+  /// Goes back to just before the losing move. Losing again without having
+  /// come any further goes back one move more.
+  void _takeBack() {
+    final moves = _game.moves;
+    final stuck = _lostAfter > 0 && moves.length <= _lostAfter;
+    _keptMoves = max(0, (stuck ? _keptMoves : moves.length) - 1);
+    _lostAfter = moves.length;
+    _startMoves = moves.sublist(0, _keptMoves);
+    _restartLevel();
+  }
+
+  /// Starts the level over from the first move.
+  void _retry() {
+    _lostAfter = 0;
+    _restartLevel();
   }
 
   /// Keeps the unfinished level, if it is one to keep.
@@ -330,6 +385,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       level: _level,
       moves: _game.moves,
       check: _game.status.value,
+      tookBack: _tookBack,
     );
   }
 
@@ -349,9 +405,12 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     _stopTimer?.cancel();
     old.result.removeListener(_onResult);
     _cursor.reset();
+    _cardTimer?.cancel();
     setState(() {
       _result = null;
-      _tierUp = null;
+      _unlockLines = '';
+      _showsLostBoard = false;
+      _tookBack = false;
       _paused = false;
       _hint = null;
       // The old nodes act on the old game.
@@ -418,8 +477,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   Future<void> _onResult() async {
     final game = _game;
-    final result = game.result.value;
-    if (result == null || !mounted) return;
+    final played = game.result.value;
+    if (played == null || !mounted) return;
+    final result = played.won && _tookBack ? const ArcadeResult.won(1) : played;
     final kept = _keepsLevel;
     if (result.won) _fails = 0;
     if (widget.zen) {
@@ -437,10 +497,20 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     if (kept) await widget.progress.clearGameLevel(widget.game.id);
     // The level may have been started over meanwhile.
     if (!mounted || !identical(game, _game)) return;
+    _announceResult(result);
+    if (result.won || widget.game.showsLosingMove) return _showCard(result);
+    _cardTimer?.cancel();
+    _cardTimer = Timer(ArcadeLevelScreen.lossTime, () => _showCard(result));
+  }
+
+  void _showCard(ArcadeResult result) {
     setState(() => _result = result);
     // The card blurs the game behind it, so every drawn frame costs a lot.
     _stopTimer?.cancel();
     _stopTimer = Timer(ArcadeLevelScreen.endEffectsTime, _game.pauseEngine);
+  }
+
+  void _announceResult(ArcadeResult result) {
     if (SemanticsBinding.instance.semanticsEnabled) {
       SemanticsService.sendAnnouncement(
         View.of(context),
@@ -458,7 +528,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
 
   /// Saves the score of an ended endless run.
   Future<void> _saveRun(ArcadeResult result) async {
+    final watch = UnlockWatch(widget.progress, widget.game.id);
     await _reportRun(result.score);
+    _unlockLines = watch.lines;
     if (result.score > _bestBefore) {
       widget.sounds.win();
     } else {
@@ -470,9 +542,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// mastery tier and new achievements for the win card.
   Future<void> _saveWin(ArcadeResult result) async {
     widget.sounds.win();
-    final tierBefore = widget.progress.mastery(widget.game.id);
-    final book = AchievementBook(widget.progress);
-    final before = book.unlockedIds;
+    final watch = UnlockWatch(widget.progress, widget.game.id);
     if (_starsCount) {
       await widget.progress.recordGameStars(
         widget.game.id,
@@ -480,15 +550,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         result.stars,
       );
     }
-    final after = widget.progress.mastery(widget.game.id);
-    _tierUp = after.index > tierBefore.index ? after : null;
     if (!_oneOff) {
       await widget.progress.reachGameLevel(widget.game.id, _level + 1);
     }
-    final gained = AchievementBook.gained(before, book.unlockedIds);
-    _achievementLine = gained.isEmpty
-        ? ''
-        : '\nAchievement unlocked: ${gained.map((a) => a.name).join(', ')}';
+    _unlockLines = watch.lines;
   }
 
   /// What a screen reader says when the level ends.
@@ -510,7 +575,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   void _goTo(int level) {
     _level = level;
     _fails = 0;
-    _restartLevel();
+    _retry();
   }
 
   /// Moves on past a level the player keeps losing. It stays unwon, so
@@ -620,7 +685,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     setState(() => _paused = false);
   }
 
-  bool get _needsConfirm => _result == null && _game.hasProgress;
+  bool get _needsConfirm => _game.result.value == null && _game.hasProgress;
 
   Future<bool> _confirm(String title, String message, String label) async {
     if (_dialogOpen) return false;
@@ -695,7 +760,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     }
     await _saveUnfinishedRun();
     await _clearLevel();
-    if (mounted) _restartLevel();
+    if (mounted) _retry();
   }
 
   @override
@@ -709,6 +774,8 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         // Back closes the hint card first.
         if (_hint != null) {
           _closeHint();
+        } else if (_showsLostBoard) {
+          _toggleLostBoard();
         } else {
           _requestLeave();
         }
@@ -740,7 +807,9 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
               ),
               if (_paused && _result == null)
                 ModalCard(label: 'Paused', child: _pausedCard()),
-              if (_result != null)
+              if (_showsLostBoard)
+                _BackToCard(onPressed: _toggleLostBoard)
+              else if (_result != null)
                 ModalCard(
                   label: _resultLabel(_result!),
                   child: _resultCard(_result!),
@@ -782,6 +851,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   /// the others.
   void _backKey() {
     if (_hint != null) return _closeHint();
+    if (_showsLostBoard) return _toggleLostBoard();
     if (_result == null && _paused) return _resume();
     if (_result == null && _game.isRealTime) return _pauseFromButton();
     _requestLeave();
@@ -1021,7 +1091,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
             key: ObjectKey(_game),
             child: GameWidget<ArcadeLevelGame>(game: _game, autofocus: false),
           ),
-          if (_game is LoadingGame) const _LevelSpinner(),
+          if (_game is LoadingGame) const LevelSpinner(),
           BoardCursorView(cursor: _cursor),
           for (final node in _nodes)
             Positioned.fromRect(
@@ -1069,9 +1139,10 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
         title: 'Run over',
         message:
             '${result.reason}. Score ${result.score}, '
-            'best ${widget.progress.gameBest(widget.game.id)}.',
+            'best ${widget.progress.gameBest(widget.game.id)}.$_unlockLines',
         buttonLabel: 'Play again',
-        onPressed: _restartLevel,
+        onPressed: _retry,
+        onShowBoard: _toggleLostBoard,
         secondaryLabel: 'Home',
         onSecondary: _home,
         shareLabel: shareLabel,
@@ -1082,11 +1153,16 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       return LevelCompleteScreen(
         pill: _pillText,
         title: 'Level failed',
-        message: _canSkip
-            ? '${result.reason}\nStuck? Skip it and come back for it later.'
-            : result.reason,
+        message: [
+          result.reason,
+          if (_game.status.value.isNotEmpty) _game.status.value,
+          if (_canSkip) 'Stuck? Skip it and come back for it later.',
+        ].join('\n'),
         buttonLabel: 'Retry',
-        onPressed: _restartLevel,
+        onPressed: _retry,
+        onShowBoard: _toggleLostBoard,
+        extraLabel: _canTakeBack ? _takeBackLabel : null,
+        onExtra: _takeBack,
         secondaryLabel: _canSkip ? 'Skip level' : 'Home',
         onSecondary: _canSkip ? _skip : _home,
         tertiaryLabel: _canSkip ? 'Home' : null,
@@ -1096,12 +1172,13 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       );
     }
     final message =
-        _withTierUp(switch (result.stars) {
+        switch (result.stars) {
+          _ when _tookBack => 'Done. With a move taken back it is 1 star.',
           3 => 'Perfect run.',
           2 => 'Nice. Play it again for 3 stars.',
           _ => 'Done. There is room for more stars.',
-        }) +
-        _achievementLine +
+        } +
+        _unlockLines +
         (_starsCount ? '' : '\nStars count once you reach this level.');
     final again = result.stars < 3;
     return LevelCompleteScreen(
@@ -1114,7 +1191,7 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
       buttonLabel: _oneOff ? 'Home' : 'Next level',
       onPressed: _oneOff ? _home : _next,
       secondaryLabel: again ? 'Play again' : (_oneOff ? null : 'Home'),
-      onSecondary: again ? _restartLevel : _home,
+      onSecondary: again ? _retry : _home,
       tertiaryLabel: again && !_oneOff ? 'Home' : null,
       onTertiary: _home,
       shareLabel: shareLabel,
@@ -1139,16 +1216,17 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
     buttonLabel: 'Next level',
     onPressed: _next,
     secondaryLabel: 'Play again',
-    onSecondary: _restartLevel,
+    onSecondary: _retry,
     tertiaryLabel: 'Home',
     onTertiary: _home,
   );
 
-  /// Adds a 'Silver mastery!' line when this win reached a new tier.
-  String _withTierUp(String message) {
-    final tier = _tierUp;
-    return tier == null ? message : '$message\n${tier.reachedLabel}';
-  }
+  String get _takeBackLabel => widget.game.hasFreeUndo
+      ? 'Undo last building'
+      : 'Take back last move · 1 star';
+
+  /// Shows the board of the lost level without the card, or the card again.
+  void _toggleLostBoard() => setState(() => _showsLostBoard = !_showsLostBoard);
 
   /// Covers the whole screen, so the paused game and the top bar take no
   /// taps; its buttons resume, explain, restart or leave.
@@ -1213,25 +1291,31 @@ class _ArcadeLevelScreenState extends State<ArcadeLevelScreen>
   );
 }
 
-/// The spinner of a level that is being built. It fades in late, so a
-/// level that is ready soon shows none.
-class _LevelSpinner extends StatelessWidget {
-  const _LevelSpinner();
+/// Lies over the board of a lost level; a tap anywhere brings the result
+/// card back.
+class _BackToCard extends StatelessWidget {
+  const _BackToCard({required this.onPressed});
 
-  static const Duration _fade = Duration(milliseconds: 500);
+  final VoidCallback onPressed;
+
+  static const double _maxWidth = 240;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: _fade,
-    curve: Interval(
-      ArcadeLevelScreen.spinnerDelay.inMilliseconds / _fade.inMilliseconds,
-      1,
-    ),
-    builder: (context, opacity, child) =>
-        Opacity(opacity: opacity, child: child),
-    child: const Center(
-      child: CircularProgressIndicator(color: AppColors.accentMint),
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: onPressed,
+    child: SafeArea(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxWidth),
+            child: AccentButton(label: 'Back', onPressed: onPressed),
+          ),
+        ),
+      ),
     ),
   );
 }
