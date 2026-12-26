@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flame/game.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
@@ -115,6 +117,33 @@ Future<void> _win(WidgetTester tester, ColorFlowGame game) async {
   await _settle(tester);
 }
 
+/// Sends the app to the background and back.
+Future<void> _toBackground(WidgetTester tester) async {
+  tester.binding
+    ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pump();
+  final resume = find.text('Resume');
+  if (resume.evaluate().isNotEmpty) await tester.tap(resume);
+  await tester.pump();
+}
+
+/// Ends the level on screen as lost.
+Future<void> _lose(WidgetTester tester, ColorFlowGame game) async {
+  game.status = GameStatus.failed;
+  game.overlays.add('failed');
+  final hud = game.hud.value;
+  game.hud.value = HudState(
+    level: hud.level,
+    loopCount: hud.loopCount,
+    loopCapacity: hud.loopCapacity,
+    status: GameStatus.failed,
+    blockedTaps: hud.blockedTaps,
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
 void main() {
   /// Frames the screen draws in 3 seconds.
   Future<int> frames(WidgetTester tester) async {
@@ -163,6 +192,118 @@ void main() {
       game.retryLevel();
       expect(game.paused, isFalse);
     }, semanticsEnabled: false);
+  });
+
+  group('saves', () {
+    Future<Progress> progress() async =>
+        Progress(await SharedPreferences.getInstance());
+
+    /// Every level mode has its own stars, level and time.
+    for (final mode in GameMode.values.where((mode) => mode.hasLevels)) {
+      testWidgets('a win of ${mode.title}', (tester) async {
+        final game = await _open(tester, mode);
+        _play(game);
+        await _toBackground(tester);
+        expect((await progress()).hasSavedState(mode, DateTime.now()), isTrue);
+        await _win(tester, game);
+        final saved = await progress();
+        expect(saved.levelStars(mode, 1), 3);
+        expect(saved.level(mode), 2);
+        expect(saved.bestTime(mode), 20);
+        expect(saved.hasSavedState(mode, DateTime.now()), isFalse);
+      });
+    }
+
+    testWidgets('a daily win', (tester) async {
+      final game = await _open(tester, GameMode.daily);
+      _play(game);
+      await _toBackground(tester);
+      final today = DateTime.now();
+      expect((await progress()).hasSavedState(GameMode.daily, today), isTrue);
+      await _win(tester, game);
+      final saved = await progress();
+      expect(saved.dailySolved(today), isTrue);
+      expect(saved.dailyStars(today), 3);
+      expect(saved.bestTime(GameMode.daily), 20);
+      expect(saved.hasSavedState(GameMode.daily, today), isFalse);
+    });
+
+    testWidgets('every point of Endless', (tester) async {
+      final game = await _open(tester, GameMode.endless);
+      game.onScore!(1);
+      game.onScore!(2);
+      await tester.pump();
+      final saved = await progress();
+      expect(saved.endlessBest, 2);
+      expect(saved.endlessPoints, 2);
+    });
+
+    testWidgets('the best run of Rush', (tester) async {
+      final game = await _open(tester, GameMode.rush);
+      game.onScore!(7);
+      await tester.pump();
+      expect((await progress()).rushBest, 7);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the level that Continue reaches', (tester) async {
+      final game = await _open(tester, GameMode.levels, saved: {'level': 3});
+      unawaited(game.nextLevel());
+      await _settle(tester);
+      expect((await progress()).level(GameMode.levels), 4);
+    });
+
+    testWidgets('the unfinished level when the player leaves', (tester) async {
+      final game = await _open(tester, GameMode.levels);
+      _play(game);
+      await tester.pumpWidget(const SizedBox());
+      expect(
+        (await progress()).savedState(GameMode.levels, DateTime.now()),
+        isNotNull,
+      );
+    });
+
+    testWidgets('that the rules were read, and waits behind them', (
+      tester,
+    ) async {
+      final game = await _open(
+        tester,
+        GameMode.timed,
+        saved: {'tutorial_seen_timed': false},
+      );
+      expect(find.byType(TutorialCard), findsOneWidget);
+      expect(game.isPaused, isTrue);
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      expect(game.isPaused, isFalse);
+      expect((await progress()).tutorialSeen(GameMode.timed), isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('nothing of a lost level, and offers to skip the third time', (
+      tester,
+    ) async {
+      final game = await _open(tester, GameMode.moves);
+      _play(game);
+      await _toBackground(tester);
+      for (var loss = 1; loss <= 3; loss++) {
+        expect(find.text('Skip level'), findsNothing, reason: '$loss');
+        await _lose(tester, game);
+        expect(
+          (await progress()).hasSavedState(GameMode.moves, DateTime.now()),
+          isFalse,
+        );
+        if (loss == 3) break;
+        await tester.tap(find.text('Retry'));
+        await _settle(tester);
+      }
+      await tester.tap(find.text('Skip level'));
+      await _settle(tester);
+      expect(game.level, 2);
+      final saved = await progress();
+      expect(saved.level(GameMode.moves), 2);
+      expect(saved.levelStars(GameMode.moves, 1), 0);
+    });
   });
 
   group('the win card', () {
